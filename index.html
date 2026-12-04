@@ -466,6 +466,8 @@ const ART={dir:'assets/units/',keys:['infantry','at_infantry','recon','light_tan
   attack_heli:[{n:'hull',main:1,paint:1,thick:2},{n:'tail_rotor',rot:'spin',speed:45,at:[-150,-2],scale:.8},{n:'rotor',rot:'spin',speed:28,at:[28,0],scale:1.55}],
   fighter:[{n:'hull',main:1,paint:1,thick:2}],
   bomber:[{n:'hull',main:1,paint:1,thick:2},{n:'prop',rot:'spin',speed:35,scale:.45,ats:[[94,-108],[94,-58],[94,49],[94,99]]}]}};
+// 読み込み後、表示解像度へ縮小した版を軍ごとに1回だけ作ってキャッシュ（op: null=縮小のみ / ['paint',軍,濃さ] / ['tint',軍] / ['shade']）
+function bake(im,q,op){const cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.width*q));cv.height=Math.max(1,Math.round(im.height*q));const x=cv.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,cv.width,cv.height);if(op){x.globalCompositeOperation=op[0]==='paint'?'color':'multiply';x.globalAlpha=op[0]==='paint'?(op[2]??1):1;x.fillStyle=op[0]==='paint'?tc(op[1]).paint:op[0]==='tint'?tc(op[1]).mark:'#3a3a30';x.fillRect(0,0,cv.width,cv.height);x.globalAlpha=1;x.globalCompositeOperation='destination-in';x.drawImage(im,0,0,cv.width,cv.height)}return cv}
 function painted(im,t,al=1){const cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;const x=cv.getContext('2d');x.drawImage(im,0,0);x.globalCompositeOperation='color';x.globalAlpha=al;x.fillStyle=tc(t).paint;x.fillRect(0,0,cv.width,cv.height);x.globalAlpha=1;x.globalCompositeOperation='destination-in';x.drawImage(im,0,0);return cv}
 function shade(im){const cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;const x=cv.getContext('2d');x.drawImage(im,0,0);x.globalCompositeOperation='multiply';x.fillStyle='#3a3a30';x.fillRect(0,0,cv.width,cv.height);x.globalCompositeOperation='destination-in';x.drawImage(im,0,0);return cv}
 function tinted(im,t){const cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;const x=cv.getContext('2d');x.drawImage(im,0,0);x.globalCompositeOperation='multiply';x.fillStyle=tc(t).mark;x.fillRect(0,0,cv.width,cv.height);x.globalCompositeOperation='destination-in';x.drawImage(im,0,0);return cv}
@@ -474,7 +476,7 @@ function loadArt(){if(location.protocol==='about:')return;ART.keys.forEach((key,
  load(mainP,'',()=>{for(const p of P){if(p!==mainP)load(p,'');load(p,'_enemy')}})})}
 // パーツを組み立てて描画（ctx は単位中心に移動済み）
 function drawParts(ctx,i,team,hull,a,u){const L=ART.img[i],sc=ART.size[i]/L.main.width,tu=L.order.find(p=>p.rot==='turret'),tAt=tu&&tu.at||[0,0],rel=a-hull,k=L.main.width/512,tl=tiltOf(),fired=u?clamp((u.cd/T[i][6]-.7)/.3,0,1):0,odo=(u&&u.odo||0)/sc;
- for(const p of L.order){if(!L[p.n])continue;const base=(team&&L[p.n+'_enemy'])||(p.tint?L[p.n+'_t'+team]||(L[p.n+'_t'+team]=tinted(L[p.n],team)):p.paint&&cfg.teamPaint!==false?L[p.n+'_p'+team]||(L[p.n+'_p'+team]=painted(L[p.n],team,p.paintA)):L[p.n]);const s=p.scale||1,w=base.width*s,h=base.height*s,pv=p.pivot?[p.pivot[0]*s,p.pivot[1]*s]:[w/2,h/2],lift=(p.lift||0)*(tl<1?1:.35),th=tl<1&&cfg.quality!=='低'?(p.thick||0):0,dark=th?L[p.n+'_d'+team]||(L[p.n+'_d'+team]=shade(base)):null;
+ for(const p of L.order){const orig=L[p.n];if(!orig)continue;const q=L.q||(L.q=Math.min(1,ART.size[i]*2/L.main.width)),get=(key,src,op)=>L[key]||(L[key]=bake(src,q,op)),base=team&&L[p.n+'_enemy']?get(p.n+'_e',L[p.n+'_enemy']):p.tint?get(p.n+'_t'+team,orig,['tint',team]):p.paint&&cfg.teamPaint!==false?get(p.n+'_p'+team,orig,['paint',team,p.paintA]):get(p.n+'_s',orig);const s=p.scale||1,w=orig.width*s,h=orig.height*s,pv=p.pivot?[p.pivot[0]*s,p.pivot[1]*s]:[w/2,h/2],lift=(p.lift||0)*(tl<1?1:.35),th=tl<1&&cfg.quality!=='低'?(p.thick||0):0,dark=th?L[p.n+'_d'+team]||(L[p.n+'_d'+team]=bake(base,1,['shade'])):null;
   for(let d=th;d>=0;d--){const im=d?dark:base;if(!im)continue;
    for(const at of p.ats||[p.at||[0,0]]){ctx.save();ctx.translate(0,-(lift-d)/tl);ctx.rotate(hull);ctx.scale(sc,sc);
     if(p.rot==='turret'){ctx.translate(at[0]*k,at[1]*k);ctx.rotate(rel)}else if(p.rot==='barrel'){ctx.translate(tAt[0]*k,tAt[1]*k);ctx.rotate(rel);ctx.translate((at[0]-(p.recoil||0)*fired)*k,at[1]*k)}else if(p.rot==='spin'){ctx.translate(at[0]*k,at[1]*k);ctx.rotate(elapsed*(p.speed||20)%(Math.PI*2))}else ctx.translate(at[0]*k,at[1]*k);
@@ -482,10 +484,10 @@ function drawParts(ctx,i,team,hull,a,u){const L=ART.img[i],sc=ART.size[i]/L.main
     else ctx.drawImage(im,-pv[0],-pv[1],w,h);ctx.restore()}}}}
 
 // ---------- 15 起動 ----------
-let lastViewport=[innerWidth,innerHeight],layoutT=0,cmdT=0;
+let lastViewport=[innerWidth,innerHeight],layoutT=0,cmdT=0,perfT=0,perfN=0,autoLow=false;// 平均フレーム時間が24msを超え続けたら描画品質を自動で下げる
 function frame(now){if(lastViewport[0]!==innerWidth||lastViewport[1]!==innerHeight){lastViewport=[innerWidth,innerHeight];touchFire=false;joy=[0,0];for(const id of ["left","right"]){const el=document.getElementById(id);el.firstChild.style.transform="";el.classList.remove("firing")}layoutT=0}
  let dt=Math.min(.04,(now-last)/1000||0);last=now;pad(dt);
  if(running&&!paused&&dt>0){if(mode==='command'){const kx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),ky=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);if(kx||ky){cmdView.x+=kx*700/cmdView.zoom*dt;cmdView.y+=ky*700/cmdView.zoom*dt}}update(dt)}
- draw();if((layoutT-=dt)<=0){layoutT=.5;layoutUI()}if(running&&(miniTimer-=dt)<=0){miniTimer=.1;drawMini()}if(prodOpen&&(prodTimer-=dt)<=0){prodTimer=.2;refreshProd()}if(mode==='command'&&(cmdT-=dt)<=0){cmdT=.3;refreshCmdbar()}requestAnimationFrame(frame)}
+ draw();if(running&&!paused&&cfg.quality==='高'&&!autoLow){perfT+=dt;perfN++;if(perfT>=4){if(perfT/perfN>.024){autoLow=true;cfg.quality='低';mapDirty=true;toast('処理が重いため描画品質を自動で「低」にしました（設定で戻せます）')}perfT=perfN=0}}if((layoutT-=dt)<=0){layoutT=.5;layoutUI()}if(running&&(miniTimer-=dt)<=0){miniTimer=.1;drawMini()}if(prodOpen&&(prodTimer-=dt)<=0){prodTimer=.2;refreshProd()}if(mode==='command'&&(cmdT-=dt)<=0){cmdT=.3;refreshCmdbar()}requestAnimationFrame(frame)}
 buildCmdbar();loadArt();menu();requestAnimationFrame(frame);
 </script></body></html>

@@ -7,6 +7,11 @@ const srv=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.
 const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1100,height:700}});const errs=[];
 const open=async n=>{const p=await ctx.newPage();p.on('pageerror',e=>errs.push(n+' PAGEERR '+e.message));p.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource/.test(m.text()))errs.push(n+' CONSOLE '+m.text())});await p.goto(url);await p.waitForTimeout(300);return p};
 const H=await open('host'),G1=await open('g1'),G2=await open('g2'),G3=await open('g3');const out={};const wait=ms=>H.waitForTimeout(ms);
+// 名前：画面の文字ボタン（コントローラー用）で入力して保存
+await H.evaluate(()=>{nameEditor(menu);nameSet='カナ';renderName();for(const c of 'レム')nameKey(c);nameSave()});out.nameSaved=await H.evaluate(()=>cfg.name==='レム'&&JSON.parse(localStorage.tc).name==='レム');
+await H.evaluate(()=>{nameEditor(menu);nameSet='英数';renderName()});out.nameKbButtons=await H.evaluate(()=>panel.querySelectorAll('.kb button').length>60);await H.evaluate(()=>nameCancel());
+out.nameSanitized=await H.evaluate(()=>cleanName('<b>ラム&"</b>123456789')==='bラム/b1234567');
+for(const[n,G]of[['ラム',G1],['スバル',G2],['Emilia',G3]])await G.evaluate(n=>{cfg.name=n},n);
 await H.evaluate(()=>{cfg.fog=true;cfg.map='河川';netHost()});await wait(200);
 const code=await H.evaluate(()=>net.code);out.code6digits=/^\d{6}$/.test(code);
 for(const G of[G1,G2,G3]){await G.evaluate(c=>netJoin(c),code);await wait(500)}
@@ -18,6 +23,7 @@ await H.evaluate(()=>{const k=net.seats.findIndex((s,k)=>k<4&&s.kind==='empty');
 out.lobby=await H.evaluate(()=>net.seats.map(s=>s.kind[0]).join(''));out.guestsSeeLobby=await G1.evaluate(()=>net.seats.map(s=>s.kind[0]).join(''))===out.lobby;
 out.lobbyTable=await G2.evaluate(()=>panel.textContent.includes('Bチーム')&&panel.textContent.includes('★あなた'));
 const seats={H:0,G1:await G1.evaluate(()=>net.seat),G2:await G2.evaluate(()=>net.seat),G3:await G3.evaluate(()=>net.seat)};out.seats=JSON.stringify(seats);
+out.lobbyNames=await G1.evaluate(()=>net.seats.filter(s=>s.name).map(s=>s.name).join(','));out.lobbyNamesShown=await G2.evaluate(()=>panel.textContent.includes('レム（ホスト）')&&panel.textContent.includes('Emilia'));
 // 準備完了 → 開始
 await H.evaluate(()=>{formPicks=[3,0,0,0];netReady()});for(const G of[G1,G2,G3])await G.evaluate(()=>{formPicks=[2,1,0];netReady()});await wait(1200);
 out.allRunning=(await Promise.all([H,G1,G2,G3].map(p=>p.evaluate(()=>running)))).every(Boolean);
@@ -31,6 +37,10 @@ for(const[n,G]of[['G1',G1],['G3',G3]]){const t=await team(G);out['fog_'+n]=await
 const GA=(await team(G1))===0?G1:G2,GB=(await team(G1))===1?G1:G3;
 for(const[n,G]of[['A',GA],['B',GB]]){const s=await G.evaluate(()=>{mode='direct';return selected.id});const p0=await H.evaluate(id=>{const u=unitMap.get(id);return[u.x,u.y]},s);await G.evaluate(t=>{keys[t?'a':'d']=true;keys.s=true},await team(G));await wait(1500);await G.evaluate(()=>{keys.a=keys.d=keys.s=false});await wait(200);
  const p1=await H.evaluate(id=>{const u=unitMap.get(id);return[u.x,u.y]},s);out['direct_'+n]=Math.hypot(p1[0]-p0[0],p1[1]-p0[1])>30;out['dbg_'+n]=JSON.stringify([p0,p1].map(p=>p.map(Math.round)))}
+// 操作中のユニットの上の名前：ホストから見た参加者、参加者から見たホスト・味方・相手
+out.ctrlNameHost=await H.evaluate(()=>[...PL].map(([k,p])=>ctrlName(unitMap.get(p.sel))).sort().join(','));
+out.ctrlNameSelf=await GA.evaluate(()=>{mode='direct';return ctrlName(selected)});
+out.ctrlNameAllyHost=await GA.evaluate(()=>{const u=units.find(u=>u.dc===0);return u?ctrlName(u):'(none)'});
 // 他の人が操作中のユニットは切替で選べない
 out.noSteal=await H.evaluate(()=>{const taken=[...PL.values()].map(p=>p.sel);for(let k=0;k<12;k++){cycle();if(taken.includes(selected&&selected.id))return false}return true});
 // 味方（ホスト）のユニットに Aチーム参加者が命令

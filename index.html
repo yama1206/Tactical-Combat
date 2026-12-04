@@ -19,7 +19,7 @@
 .form{display:flex;flex-wrap:wrap;gap:6px;min-height:52px;align-items:center}
 </style></head><body><canvas id="c"></canvas><div id="hud"><span id="stats"><span>資金 <b id="hudMoney"></b></span><span id="hudCount"></span><span id="hudTime"></span><span id="hudMode"></span></span><button onclick="switchMode()">指揮</button><button onclick="cycle()">切替</button><button onclick="production()">生産</button><button onclick="orders()">全体指示</button><button onclick="menu()">メニュー</button><button id="swapBtn" onclick="swapPanel()" style="display:none">交代</button></div><canvas id="mini"></canvas><div id="cmdbar"></div><div id="guide"></div><div id="touch"><div class="stick" id="left"><i></i></div><div class="stick" id="right"><i></i></div></div><div id="panel"></div><div id="toast"></div><script>
 // バージョン：更新（プッシュ）のたびに VERSION と BUILD を上げ、CHANGELOG の見出しにも同じ番号を書く。画像URLにも付けてキャッシュを避ける
-const VERSION='0.3.1',BUILD='2026-12-04',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
+const VERSION='0.3.2',BUILD='2026-12-04',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
 'use strict';
 /* =====================================================================
    TACTICAL COMBAT v0.2  (単一ファイル構成)
@@ -480,11 +480,16 @@ function padUI(dt,a,b,items,back){if(!items.length)return;let cur=padF&&items.in
  if(dir&&fresh){uiDir=dir;uiRep=.35}else if(dir&&(dir!==uiDir||(uiRep-=dt)<=0)){uiRep=dir===uiDir?.12:.35;uiDir=dir;
   if((dir==='l'||dir==='r')&&cur.tagName==='INPUT'&&cur.type==='range'){const st=+cur.step||1;cur.value=+cur.value+(dir==='r'?st:-st);cur.dispatchEvent(new Event('input',{bubbles:true}))}
   else if((dir==='l'||dir==='r')&&cur.tagName==='SELECT'){cur.selectedIndex=clamp(cur.selectedIndex+(dir==='r'?1:-1),0,cur.options.length-1);cur.dispatchEvent(new Event('change',{bubbles:true}))}
-  else{const r0=cur.getBoundingClientRect(),cx=r0.x+r0.width/2,cy=r0.y+r0.height/2;let best=null,bs=1e9;for(const e of items){if(e===cur)continue;const r=e.getBoundingClientRect(),dx=r.x+r.width/2-cx,dy=r.y+r.height/2-cy,m=dir==='u'?-dy:dir==='d'?dy:dir==='l'?-dx:dx,side=dir==='u'||dir==='d'?Math.abs(dx):Math.abs(dy);if(m<=2)continue;const sc=m+side*2;if(sc<bs){bs=sc;best=e}}
-   if(!best)best=items[(uiIdx+(dir==='d'||dir==='r'?1:items.length-1))%items.length];padFocus(best);uiIdx=items.indexOf(best)}}
+  else{const best=padNext(items,cur,dir);if(best){padFocus(best);uiIdx=items.indexOf(best)}}}
  if(!dir)uiDir='';
  if(b[0]&&!prev[0]){if(cur.type==='checkbox'){cur.checked=!cur.checked;cur.dispatchEvent(new Event('change',{bubbles:true}))}else if(cur.tagName!=='SELECT'&&cur.type!=='range')cur.click()}
  if(b[1]&&!prev[1])back(items)}
+// 方向移動：左右は同じ行の隣（行端では読み順で次/前の行へ）、上下は一番近い行の中で横位置が最も近いもの（端では反対側へ回り込む）
+function padNext(items,cur,dir){const R=e=>{const r=e.getBoundingClientRect();return{l:r.left,r:r.right,t:r.top,b:r.bottom,cx:(r.left+r.right)/2,cy:(r.top+r.bottom)/2,h:r.height}},c=R(cur),same=o=>Math.min(o.b,c.b)-Math.max(o.t,c.t)>Math.min(o.h,c.h)*.5,list=items.filter(e=>e!==cur).map(e=>({e,o:R(e)}));
+ if(dir==='l'||dir==='r'){const sg=dir==='r'?1:-1,row=list.filter(({o})=>same(o)&&(o.cx-c.cx)*sg>2).sort((a,b)=>Math.abs(a.o.cx-c.cx)-Math.abs(b.o.cx-c.cx));if(row.length)return row[0].e;const k=items.indexOf(cur);return items[(k+sg+items.length)%items.length]}
+ const sg=dir==='d'?1:-1;let cand=list.filter(({o})=>!same(o)&&(o.cy-c.cy)*sg>2);if(!cand.length){cand=list.filter(({o})=>!same(o));if(!cand.length)return null;const edge=sg>0?Math.min(...cand.map(x=>x.o.cy)):Math.max(...cand.map(x=>x.o.cy));cand=cand.filter(x=>Math.abs(x.o.cy-edge)<x.o.h*.5)}
+ else{const near=cand.reduce((m,x)=>Math.abs(x.o.cy-c.cy)<Math.abs(m.o.cy-c.cy)?x:m);cand=cand.filter(x=>Math.min(x.o.b,near.o.b)-Math.max(x.o.t,near.o.t)>Math.min(x.o.h,near.o.h)*.5)}
+ return cand.sort((a,b)=>Math.abs(a.o.cx-c.cx)-Math.abs(b.o.cx-c.cx))[0].e}
 const panelBack=items=>{const e=items.find(e=>/戻る|閉じる|キャンセル/.test(e.textContent));if(e)e.click();else if(running)hide()};
 function pad(dt){const isPad=device==='pad';if(document.body.classList.contains('pad')!==isPad)document.body.classList.toggle('pad',isPad);const dg=document.getElementById('padDiag');if(dg&&(padDiagT-=dt)<=0){padDiagT=.25;dg.innerHTML=padDiagHTML()}let p=getPad();if(!p)return;let a=p.axes,b=p.buttons.map(x=>x.pressed),d=cfg.dead/100;{const k=b.findIndex((x,i)=>x&&!prev[i]);if(k>=0){padDiag.last=(PAD_NAME[k]||'ボタン'+k)+'（#'+p.index+'）';padDiag.lastAt=performance.now()}}if(a.some(x=>Math.abs(x)>Math.max(d,.2))||b.some(Boolean))device='pad';if(device!=='pad')return;if(panel.style.display!=='none'){padUI(dt,a,b,uiItems([panel]),panelBack);prev=b;return}if(uiBar&&running){padUI(dt,a,b,uiItems([mode==='command'?cmdbar:null,document.getElementById('hud')]),()=>{uiBar=false;padFocus(null)});if(b[4]&&!prev[4]){uiBar=false;padFocus(null)}prev=b;return}uiBar=false;joy=[Math.abs(a[0])>d?a[0]:0,Math.abs(a[1])>d?a[1]:0];if(Math.hypot(a[2],a[3])>d)aim=[a[2],a[3]];fire=b[7];
  if(running&&!paused){if(mode==='command'){const sp=600/cmdView.zoom*dt;cursor.x=clamp(cursor.x+joy[0]*sp,0,W);cursor.y=clamp(cursor.y+joy[1]*sp,0,H);if(Math.hypot(a[2],a[3])>d){cmdView.x+=a[2]*sp;cmdView.y+=a[3]*sp}const vw=c.clientWidth/2/cam.z-20,vh=c.clientHeight/2/(cam.z*tiltOf())-20;if(cursor.x<cam.x-vw)cmdView.x=cursor.x+vw;if(cursor.x>cam.x+vw)cmdView.x=cursor.x-vw;if(cursor.y<cam.y-vh)cmdView.y=cursor.y+vh;if(cursor.y>cam.y+vh)cmdView.y=cursor.y-vh;

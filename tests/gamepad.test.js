@@ -6,7 +6,7 @@ await pg.goto('file://'+path.resolve(__dirname,'..','index.html'));await pg.wait
 const B={x:0,o:1,sq:2,tri:3,L1:4,R1:5,opt:9,up:12,down:13,left:14,right:15};
 const press=async k=>{await pg.evaluate(k=>{__pad.buttons[k].pressed=true},B[k]);await pg.waitForTimeout(80);await pg.evaluate(k=>{__pad.buttons[k].pressed=false},B[k]);await pg.waitForTimeout(80)};
 const st=()=>pg.evaluate(()=>({panel:panel.style.display!=='none',h:(panel.querySelector('h1,h2')||{}).textContent,focus:padF?padF.textContent.trim().slice(0,12):null,hint:getComputedStyle(panel.querySelector('.padhint')||document.body).display,running,mode,uiBar,picks:formPicks.length}));
-const r={};await pg.evaluate(()=>settings());await press('tri');await pg.waitForTimeout(350);r.diag=await pg.evaluate(()=>document.getElementById('padDiag').innerText.includes('△'));await press('o');await press('down');r.title=await st();
+const r={};r.nav=await pg.evaluate(()=>{formation(false);const it=uiItems([panel]),f=t=>it.find(e=>e.textContent.startsWith(t)),n=(t,d)=>padNext(it,f(t),d).textContent.slice(0,4);const o={r1:n('対戦車歩兵','r'),l1:n('偵察車','l'),d1:n('対戦車歩兵','d'),rEnd:n('軽戦車','r'),u1:n('対空車両','u')};menu();return o});await pg.evaluate(()=>settings());await press('tri');await pg.waitForTimeout(350);r.diag=await pg.evaluate(()=>document.getElementById('padDiag').innerText.includes('△'));await press('o');await press('down');r.title=await st();
 // フォーカスを「フリーバトル」へ移して決定
 for(let i=0;i<6&&!(await st()).focus?.includes('フリー');i++)await press('down');await press('x');r.formation=await st();
 // ユニット欄の最初の購入可能ボタンへ移動して4回購入
@@ -22,5 +22,5 @@ await pg.evaluate(()=>padFocus(document.getElementById('cmdRetreat')||padF));con
 await press('up');r.orders=(await st()).h;await press('o');
 // OPTIONS → メニュー（一時停止）→ ○ で戦闘に戻る
 await press('opt');r.menu=(await st()).h;await press('o');r.resumed=!(await st()).panel;
-const ok=r.diag&&r.title.panel&&r.title.focus&&r.title.hint==='block'&&r.formation.h==='編成'&&r.picked.picks===4&&r.started.running&&!r.started.panel&&r.prodOpen&&r.prodClosed&&r.bar.mode==='command'&&r.bar.uiBar&&r.retreatChanged&&r.barOff&&r.orders==='全体指示'&&r.resumed&&!errs.length;
+const ok=r.nav.r1==='偵察車4'&&r.nav.l1==='対戦車歩'&&r.nav.d1==='対空車両'&&r.nav.rEnd==='自走砲9'&&r.nav.u1==='対戦車歩'&&r.diag&&r.title.panel&&r.title.focus&&r.title.hint==='block'&&r.formation.h==='編成'&&r.picked.picks===4&&r.started.running&&!r.started.panel&&r.prodOpen&&r.prodClosed&&r.bar.mode==='command'&&r.bar.uiBar&&r.retreatChanged&&r.barOff&&r.orders==='全体指示'&&r.resumed&&!errs.length;
 console.log(JSON.stringify(r),'ERR',errs,ok?'PASS':'FAIL');await b.close();process.exit(ok?0:1)})();

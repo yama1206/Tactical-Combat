@@ -12,6 +12,7 @@ node tests/stats.test.js        # 戦績：与ダメージ・撃破・損失・�
 node tests/gamepad.test.js      # 仮想パッドで タイトル→編成→出撃→生産→指揮モードのボタン操作→全体指示→メニュー
 node tests/keyconfig.test.js    # キーコンフィグ：ボタン割り当て・重複の入れ替え・取消・保存/再読み込み・戦闘で反映・初期化
 node tests/audio.test.js        # サウンド：解除・合成波形・兵種別発射音/爆発/占領/収入/クリック・発音数上限・音量/消音/Mキー・BGM切替
+node tests/difficulty.test.js   # CPUの強さ：編成画面のボタン・パッド・難易度ごとの命中数と購入数・撤退HP
 node tests/friends.test.js      # フレンド：3タブを ?net=local で接続し、申請・承認・状態・部屋への参加・招待・他人の招待の無視・削除
 node tests/online.test.js       # オンライン対戦：2タブを ?net=local で接続し、入室・開始・同期・ゲスト操作（直接/命令/生産/交代）・霧・勝敗・退出
 node tests/online.test.js       # オンライン対戦：4タブを ?net=local で接続し、ロビー（席・CPU・準備）・開始・出撃枠・直接操作（A/B）・同時操作禁止・味方への命令・生産の所有者・霧・切断でCPU化・勝敗・再戦・ホスト退出

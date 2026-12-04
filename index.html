@@ -20,7 +20,7 @@
 .seats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.seats h3{margin:4px 0}.seat{padding:3px 6px;margin:2px 0;border:1px solid #ffffff22;border-radius:4px;font-size:14px}.seat.me{border-color:#ffdf70}.seat small{margin-left:4px;color:#cde}#panel .seat button{padding:2px 8px;margin:0 0 0 4px;min-height:0;font-size:13px}
 </style></head><body><canvas id="c"></canvas><div id="hud"><span id="stats"><span>資金 <b id="hudMoney"></b></span><span id="hudCount"></span><span id="hudTime"></span><span id="hudMode"></span></span><button onclick="switchMode()">指揮</button><button onclick="cycle()">切替</button><button onclick="production()">生産</button><button onclick="orders()">全体指示</button><button onclick="menu()">メニュー</button><button id="swapBtn" onclick="swapPanel()" style="display:none">交代</button></div><canvas id="mini"></canvas><div id="cmdbar"></div><div id="guide"></div><div id="touch"><div class="stick" id="left"><i></i></div><div class="stick" id="right"><i></i></div></div><div id="panel"></div><div id="toast"></div><script>
 // バージョン：更新（プッシュ）のたびに VERSION と BUILD を上げ、CHANGELOG の見出しにも同じ番号を書く。画像URLにも付けてキャッシュを避ける
-const VERSION='0.6.0',BUILD='2026-12-04',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
+const VERSION='0.6.1',BUILD='2026-12-04',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
 'use strict';
 /* =====================================================================
    TACTICAL COMBAT v0.2  (単一ファイル構成)

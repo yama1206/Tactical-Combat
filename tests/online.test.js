@@ -14,10 +14,14 @@ out.nameSanitized=await H.evaluate(()=>cleanName('<b>ラム&"</b>123456789')==='
 for(const[n,G]of[['ラム',G1],['スバル',G2],['Emilia',G3]])await G.evaluate(n=>{cfg.name=n},n);
 await H.evaluate(()=>{cfg.fog=true;cfg.map='河川';netHost()});await wait(200);
 const code=await H.evaluate(()=>net.code);out.code6digits=/^\d{6}$/.test(code);
-for(const G of[G1,G2,G3]){await G.evaluate(c=>netJoin(c),code);await wait(500)}
+out.default1v1=await H.evaluate(()=>net.size===1&&net.seats.filter((s,k)=>seatOpen(k)).length===2&&panel.textContent.includes('1対1'));
+await G1.evaluate(c=>netJoin(c),code);await wait(500);out.v1Seat=await G1.evaluate(()=>net.seat===4&&panel.textContent.includes('1対1'));
+await H.evaluate(()=>netSetSize(4));await wait(200);out.size4=await G1.evaluate(()=>net.size===4);
+for(const G of[G2,G3]){await G.evaluate(c=>netJoin(c),code);await wait(500)}
+await H.evaluate(()=>netSetSize(1));await wait(200);out.shrinkRefused=await H.evaluate(()=>net.size===4);
 out.seatsAuto=await H.evaluate(()=>net.seats.map(s=>s.kind[0]).join(''));
 // G3 を Bチームの空席へ移す（参加は A/B に自動で振り分け）、ホストが CPU を1つ追加
-const g3seat=await G3.evaluate(()=>net.seat);const target=await G3.evaluate(()=>net.seats.findIndex((s,k)=>k>=4&&s.kind==='empty'));
+const g3seat=await G3.evaluate(()=>net.seat);const target=await G3.evaluate(()=>{const aGuest=net.seats.some((s,k)=>k<4&&s.kind==='guest'&&k!==net.seat);return net.seats.findIndex((s,k)=>(aGuest?k>=4:k<4)&&seatOpen(k)&&s.kind==='empty')});
 await G3.evaluate(k=>netSeat(k),target);await wait(300);out.seatMoved=await G3.evaluate(k=>net.seat===k,target);
 await H.evaluate(()=>{const k=net.seats.findIndex((s,k)=>k<4&&s.kind==='empty');if(k>=0)netSeatToggle(k)});await wait(300);
 out.lobby=await H.evaluate(()=>net.seats.map(s=>s.kind[0]).join(''));out.guestsSeeLobby=await G1.evaluate(()=>net.seats.map(s=>s.kind[0]).join(''))===out.lobby;
@@ -34,7 +38,7 @@ for(const[n,G]of[['G1',G1],['G2',G2],['G3',G3]]){out['own_'+n]=await G.evaluate(
 // 霧：各参加者に見えない敵は送られない
 for(const[n,G]of[['G1',G1],['G3',G3]]){const t=await team(G);out['fog_'+n]=await G.evaluate(()=>units.filter(u=>u.team===1).length)===await H.evaluate(t=>units.filter(u=>u.team!==t&&u.vis&&u.vis[t]).length,t)}
 // 直接操作（Aチーム参加者・Bチーム参加者）
-const GA=(await team(G1))===0?G1:G2,GB=(await team(G1))===1?G1:G3;
+const GS=[];for(const G of[G1,G2,G3])GS.push([G,await team(G)]);const GA=GS.find(x=>x[1]===0)[0],GB=GS.find(x=>x[1]===1)[0];
 for(const[n,G]of[['A',GA],['B',GB]]){const s=await G.evaluate(()=>{mode='direct';return selected.id});const p0=await H.evaluate(id=>{const u=unitMap.get(id);return[u.x,u.y]},s);await G.evaluate(t=>{keys[t?'a':'d']=true;keys.s=true},await team(G));await wait(1500);await G.evaluate(()=>{keys.a=keys.d=keys.s=false});await wait(200);
  const p1=await H.evaluate(id=>{const u=unitMap.get(id);return[u.x,u.y]},s);out['direct_'+n]=Math.hypot(p1[0]-p0[0],p1[1]-p0[1])>30;out['dbg_'+n]=JSON.stringify([p0,p1].map(p=>p.map(Math.round)))}
 // 操作中のユニットの上の名前：ホストから見た参加者、参加者から見たホスト・味方・相手

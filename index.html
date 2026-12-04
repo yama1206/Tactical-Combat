@@ -21,7 +21,7 @@
 .seats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.seats h3{margin:4px 0}.seat{padding:3px 6px;margin:2px 0;border:1px solid #ffffff22;border-radius:4px;font-size:14px}.seat.me{border-color:#ffdf70}.seat small{margin-left:4px;color:#cde}#panel .seat button{padding:2px 8px;margin:0 0 0 4px;min-height:0;font-size:13px}
 </style></head><body><canvas id="c"></canvas><div id="hud"><span id="stats"><span>資金 <b id="hudMoney"></b></span><span id="hudCount"></span><span id="hudTime"></span><span id="hudMode"></span></span><button onclick="switchMode()">指揮</button><button onclick="cycle()">切替</button><button onclick="production()">生産</button><button onclick="orders()">全体指示</button><button onclick="menu()">メニュー</button><button id="swapBtn" onclick="swapPanel()" style="display:none">交代</button></div><canvas id="mini"></canvas><div id="cmdbar"></div><div id="guide"></div><div id="touch"><div class="stick" id="left"><i></i></div><div class="stick" id="right"><i></i></div></div><div id="panel"></div><div id="toast"></div><script>
 // バージョン：更新（プッシュ）のたびに VERSION と BUILD を上げ、CHANGELOG の見出しにも同じ番号を書く。画像URLにも付けてキャッシュを避ける
-const VERSION='0.8.0',BUILD='2026-12-04',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
+const VERSION='0.9.0',BUILD='2026-12-04',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
 'use strict';
 /* =====================================================================
    TACTICAL COMBAT v0.2  (単一ファイル構成)
@@ -601,7 +601,7 @@ function drawParts(ctx,i,team,hull,a,u){const L=ART.img[i],sc=ART.size[i]/L.main
 // Bチームの参加者の画面では軍番号を入れ替えて受け取るので、UIや描画は「自軍=0」のまま動く（mirror）。その操作はホスト側で同様に入れ替えて実行する（withRemote）。
 // 接続は PeerJS（WebRTC）。初めて「オンライン対戦」を開いたときだけ CDN から読み込む。?net=local を付けると同じブラウザのタブ間（BroadcastChannel）で通信する（テスト用）。
 const NET_LIB='https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js',NET_PREFIX='tcombat-v2-',INPUT_DT=1/20,SEAT_N=8;
-const net={role:null,seat:0,team:0,conn:null,conns:new Map(),peer:null,code:'',state:'',seats:[],backup:null,snapT:0,inT:0,sentTv:[-1,-1],
+const net={size:1,role:null,seat:0,team:0,conn:null,conns:new Map(),peer:null,code:'',state:'',seats:[],backup:null,snapT:0,inT:0,sentTv:[-1,-1],
  transport:(new URLSearchParams(location.search).get('net')==='local')?'local':'peer',
  send(m){try{if(this.conn)this.conn.send(m)}catch(e){console.warn('net send',e)}},
  to(seat,m){const c=this.conns.get(seat);try{if(c)c.send(m)}catch(e){console.warn('net send',e)}},
@@ -678,12 +678,18 @@ function netTick(dt){
   for(const[k,c]of net.conns){const tm=seatTeam(k),s=snap[tm]||(snap[tm]=netSnap(tm)),p=PL.get(k);try{c.send(Object.assign({},s,{sel:p?p.sel:null}))}catch(e){console.warn('net send',e)}}}
  if(net.role==='guest'&&net.conn&&running&&(net.inT-=dt)<=0){net.inT=INPUT_DT;net.send(netInput())}}
 // 席
-function newSeats(){net.seats=Array.from({length:SEAT_N},(_,k)=>({team:seatTeam(k),kind:k===0?'host':'empty',ready:false,picks:null,name:k===0?playerName():''}));if(!net.seats.some(s=>s.team===1&&s.kind!=='empty'))net.seats[4].kind='cpu'}
-function lobbyMsg(k){return{t:'lobby',you:k,seats:net.seats.map(s=>({kind:s.kind,ready:s.ready,name:s.kind==='host'||s.kind==='guest'?s.name:''}))}}
+function newSeats(){net.seats=Array.from({length:SEAT_N},(_,k)=>({team:seatTeam(k),kind:k===0?'host':'empty',ready:false,picks:null,name:k===0?playerName():''}));net.size=1}
+function lobbyMsg(k){return{t:'lobby',you:k,size:net.size,seats:net.seats.map(s=>({kind:s.kind,ready:s.ready,name:s.kind==='host'||s.kind==='guest'?s.name:''}))}}
 function lobbyBroadcast(){for(const k of net.conns.keys())net.to(k,lobbyMsg(k));if(!running&&uiScreen==='編成')renderFormation()}
-function netSeatToggle(k){if(net.role!=='host'||running)return;const s=net.seats[k];if(!s)return;if(s.kind==='empty')s.kind='cpu';else if(s.kind==='cpu')s.kind='empty';lobbyBroadcast()}
+function netSeatToggle(k){if(net.role!=='host'||running)return;const s=net.seats[k];if(!s||!seatOpen(k))return;if(s.kind==='empty')s.kind='cpu';else if(s.kind==='cpu')s.kind='empty';lobbyBroadcast()}
+const seatOpen=k=>k%4<(net.size||4);
+// ホスト：1チームの人数（1〜4）を変える。閉じる席にいる参加者は開いている空席へ移す（移せないときは変えない）
+function netSetSize(n){if(net.role!=='host'||running)return;const old=net.size;net.size=n;const out=net.seats.map((s,k)=>k).filter(k=>!seatOpen(k)&&net.seats[k].kind==='guest');
+ for(const k of out){const to=[net.seats[k].team,1-net.seats[k].team].map(t=>net.seats.findIndex((s,j)=>s.team===t&&seatOpen(j)&&s.kind==='empty')).find(j=>j>=0);if(to==null||to<0){net.size=old;toast('参加者が多いため、その人数にはできません');lobbyBroadcast();return}moveSeat(k,to)}
+ net.seats.forEach((s,k)=>{if(!seatOpen(k)&&s.kind==='cpu')s.kind='empty'});lobbyBroadcast()}
+function netFillCpu(){if(net.role!=='host'||running)return;net.seats.forEach((s,k)=>{if(seatOpen(k)&&s.kind==='empty')s.kind='cpu'});lobbyBroadcast()}
 function netSeat(k){if(running)return;if(net.role==='guest'){net.send({t:'seat',k});return}}
-function moveSeat(from,to){const a=net.seats[from],b=net.seats[to];if(!a||!b||b.kind!=='empty'||a.kind!=='guest')return false;b.kind='guest';b.ready=false;b.picks=null;b.name=a.name;a.name='';a.kind='empty';a.ready=false;a.picks=null;const c=net.conns.get(from);net.conns.delete(from);net.conns.set(to,c);c._seat=to;return true}
+function moveSeat(from,to){const a=net.seats[from],b=net.seats[to];if(!a||!b||b.kind!=='empty'||a.kind!=='guest'||!seatOpen(to))return false;b.kind='guest';b.ready=false;b.picks=null;b.name=a.name;a.name='';a.kind='empty';a.ready=false;a.picks=null;const c=net.conns.get(from);net.conns.delete(from);net.conns.set(to,c);c._seat=to;return true}
 // 受信（ホスト側は送信元の席 seat 付き）
 function hostOnMsg(seat,m){if(!m||typeof m!=='object')return;const S=net.seats[seat];
  if(m.t==='hello'){if(m.v!==VERSION){net.to(seat,{t:'err',s:'バージョンが違います（ホスト v'+VERSION+'）。両方のページを再読み込みしてください'});return}if(S)S.name=cleanName(m.name)||'P'+(seat+1);net.to(seat,{t:'room',v:VERSION,cfg:Object.fromEntries(ROOM_KEYS.map(k=>[k,cfg[k]]))});toast(seatName(seat)+'が参加しました');net.state='lobby';lobbyBroadcast();if(!running&&uiScreen!=='編成')formation(false);return}
@@ -698,7 +704,7 @@ function hostDrop(seat,why){const c=net.conns.get(seat);net.conns.delete(seat);t
  if(running){S.kind='cpu';toast(seatName(seat)+why+'（ユニットはCPUが動かします）');net.all({t:'toast',s:seatName(seat)+why})}else{S.kind='empty';S.ready=false;toast(seatName(seat)+why)}lobbyBroadcast()}
 function guestOnMsg(m){if(!m||typeof m!=='object')return;
  if(m.t==='room'){if(m.v!==VERSION){netFail('バージョンが違います（ホスト v'+m.v+' / こちら v'+VERSION+'）。両方のページを再読み込みしてください');return}net.backup=net.backup||Object.fromEntries(ROOM_KEYS.map(k=>[k,cfg[k]]));Object.assign(cfg,m.cfg);net.state='lobby';mapDirty=true;formation(false);return}
- if(m.t==='lobby'){const was=net.seat;net.seat=m.you;net.team=seatTeam(m.you);net.seats=m.seats.map((s,k)=>({...s,team:seatTeam(k)}));if(was!==m.you)formPicks=formPicks||[];if(!running&&uiScreen==='編成')renderFormation();return}
+ if(m.t==='lobby'){const was=net.seat;net.size=m.size||4;net.seat=m.you;net.team=seatTeam(m.you);net.seats=m.seats.map((s,k)=>({...s,team:seatTeam(k)}));if(was!==m.you)formPicks=formPicks||[];if(!running&&uiScreen==='編成')renderFormation();return}
  if(m.t==='err'){netFail(m.s);return}
  if(m.t==='bye'){netFail('ホストが部屋を閉じました');return}
  if(m.t==='start'){netGuestStart(m);return}
@@ -707,7 +713,7 @@ function guestOnMsg(m){if(!m||typeof m!=='object')return;
  if(m.t==='toast'){toast(m.s);return}
  if(m.t==='end'){elapsed=m.e||elapsed;end(m.win);return}}
 function netTryStart(){if(net.role!=='host'||running)return;const humans=net.seats.filter(s=>s.kind==='host'||s.kind==='guest');if(!humans.every(s=>s.ready))return;
- for(const t of[0,1])if(!net.seats.some(s=>s.team===t&&s.kind!=='empty')){const k=net.seats.findIndex(s=>s.team===t&&s.kind==='empty');if(k>=0)net.seats[k].kind='cpu'}
+ for(const t of[0,1])if(!net.seats.some(s=>s.team===t&&s.kind!=='empty')){const k=net.seats.findIndex((s,k)=>s.team===t&&s.kind==='empty'&&seatOpen(k));if(k>=0)net.seats[k].kind='cpu'}
  const forces=[];net.seats.forEach((s,k)=>{if(s.kind==='empty')return;forces.push({team:s.team,pl:k,picks:s.kind==='cpu'?cpuFormation(cfg.funds):(s.picks&&s.picks.length?s.picks:[0])})});
  for(const s of net.seats)s.ready=false;start(false,null,null,forces);side1={order:'自由行動',autoDeploy:true};PL=new Map();net.sentTv=[-1,-1];net.snapT=0;
  selected=units.find(u=>u.team===0&&u.pl===0)||selected;
@@ -724,9 +730,9 @@ function netLoadLib(){if(window.Peer||net.transport==='local')return Promise.res
 // テスト用の接続（BroadcastChannel）。PeerJS の DataConnection と同じ on/send/close を持つ
 function localConn(name,me){const ch=new BroadcastChannel(name),c={open:true,h:{},on(ev,f){(this.h[ev]=this.h[ev]||[]).push(f);return this},emit(ev,x){(this.h[ev]||[]).forEach(f=>f(x))},send(m){ch.postMessage({from:me,m})},close(){if(!this.open)return;this.open=false;ch.postMessage({from:me,bye:1});ch.close();this.emit('close')}};
  ch.onmessage=e=>{const d=e.data;if(!d||d.from===me)return;if(d.bye){if(c.open){c.open=false;ch.close();c.emit('close')}return}c.emit('data',d.m)};return c}
-function hostAccept(c){const k=net.seats.findIndex(s=>s.kind==='empty'&&s.team===(net.seats.filter(s=>s.team===0&&s.kind!=='empty').length<=net.seats.filter(s=>s.team===1&&s.kind==='guest').length?0:1));
- const seat=k>=0?k:net.seats.findIndex(s=>s.kind==='empty');if(running||seat<0){try{c.send({t:'err',s:running?'対戦中のため参加できません':'この部屋は満員です'})}catch{}setTimeout(()=>{try{c.close()}catch{}},300);return}
- net.seats[seat].kind='guest';net.seats[seat].ready=false;c._seat=seat;net.conns.set(seat,c);c.on('data',m=>hostOnMsg(c._seat,m));c.on('close',()=>{if(net.conns.get(c._seat)===c)hostDrop(c._seat,'の接続が切れました')});c.on('error',e=>console.warn('conn',e))}
+function hostAccept(c){const hum=t=>net.seats.filter(s=>s.team===t&&(s.kind==='host'||s.kind==='guest')).length,want=hum(1)<hum(0)?1:hum(0)<hum(1)?0:1,free=(t,cpu)=>net.seats.findIndex((s,k)=>seatOpen(k)&&(t==null||s.team===t)&&(s.kind==='empty'||(cpu&&s.kind==='cpu')));
+ let seat=free(want);if(seat<0)seat=free(1-want);if(seat<0)seat=free(want,true);if(seat<0)seat=free(null,true);if(running||seat<0){try{c.send({t:'err',s:running?'対戦中のため参加できません':'この部屋は満員です'})}catch{}setTimeout(()=>{try{c.close()}catch{}},300);return}
+ net.seats[seat].kind='guest';net.seats[seat].ready=false;net.seats[seat].name='';c._seat=seat;net.conns.set(seat,c);c.on('data',m=>hostOnMsg(c._seat,m));c.on('close',()=>{if(net.conns.get(c._seat)===c)hostDrop(c._seat,'の接続が切れました')});c.on('error',e=>console.warn('conn',e))}
 function guestBind(conn){net.conn=conn;conn.on('data',guestOnMsg);conn.on('close',()=>{if(net.conn===conn){net.conn=null;if(net.role)netFail('ホストとの接続が切れました')}});conn.on('error',e=>console.warn('conn',e))}
 const newCode=()=>String(Math.floor(Math.random()*1e6)).padStart(6,'0');
 async function netHost(){netClose();net.role='host';net.seat=0;net.team=0;net.code=newCode();net.state='wait';newSeats();PL=new Map();formPicks=[];
@@ -745,7 +751,7 @@ function netReset(){if(net.backup){Object.assign(cfg,net.backup);net.backup=null
 function netLeave(){if(net.role==='guest')net.send({t:'bye'});else if(net.role==='host')net.all({t:'bye'});const wasGuest=net.role==='guest';const cl=[net.conn,...net.conns.values()],pe=net.peer;net.conn=null;net.conns=new Map();net.peer=null;PL=new Map();setTimeout(()=>{for(const c of cl)try{c&&c.close()}catch{}try{pe&&pe.destroy()}catch{}},150);netReset();if(wasGuest){units=[];shots=[];effects=[]}menu()}
 function netFail(msg){const was=net.role;netClose();netReset();if(was||msg)show('<h2>オンライン対戦</h2><p>'+msg+'</p><button onclick="menu()">タイトルへ</button>')}
 // 画面
-function onlineMenu(){show(`<h2>オンライン対戦</h2><p>最大4対4（8人）。1人が「部屋を作る」と表示される6桁の部屋コードを、ほかの人が入力して参加します。空いた席にはCPUを置けます。PC・スマホどうしでも遊べます。</p><p>プレイヤー名 <b>${escName(playerName())}</b> <button onclick="nameEditor(onlineMenu)">名前を変更</button></p><p><button onclick="netHost()">部屋を作る</button></p><p><label>部屋コード <input id="roomCode" maxlength="6" inputmode="numeric" pattern="[0-9]*" autocomplete="off" style="width:7em;font-size:18px;letter-spacing:.1em"></label> <button onclick="netJoin(document.getElementById('roomCode').value)">部屋に入る</button></p><p><small>同じチームの人は資金・拠点・倉庫・視界を共有し、それぞれ自分の編成で出撃します。通信は WebRTC（端末どうしの直接通信）で、接続の仲介に PeerJS の公開サーバーを使います。会社・学校のネットワークや一部のモバイル回線ではつながらないことがあります。</small></p><button onclick="menu()">戻る</button>`)}
+function onlineMenu(){show(`<h2>オンライン対戦</h2><p>1対1〜4対4（最大8人）。1人が「部屋を作る」と表示される6桁の部屋コードを、ほかの人が入力して参加します。人数は部屋を作った人がロビーで選べます（最初は1対1）。空いた席にはCPUを置けます。PC・スマホどうしでも遊べます。</p><p>プレイヤー名 <b>${escName(playerName())}</b> <button onclick="nameEditor(onlineMenu)">名前を変更</button></p><p><button onclick="netHost()">部屋を作る</button></p><p><label>部屋コード <input id="roomCode" maxlength="6" inputmode="numeric" pattern="[0-9]*" autocomplete="off" style="width:7em;font-size:18px;letter-spacing:.1em"></label> <button onclick="netJoin(document.getElementById('roomCode').value)">部屋に入る</button></p><p><small>同じチームの人は資金・拠点・倉庫・視界を共有し、それぞれ自分の編成で出撃します。通信は WebRTC（端末どうしの直接通信）で、接続の仲介に PeerJS の公開サーバーを使います。会社・学校のネットワークや一部のモバイル回線ではつながらないことがあります。</small></p><button onclick="menu()">戻る</button>`)}
 function netMenu(){if(running){show('<h1>オンライン対戦中</h1><p>部屋 '+net.code+'　'+seatName(net.seat)+'（'+(net.team?'B':'A')+'チーム）　'+VER_LABEL+'</p><p><small>対戦中は一時停止しません</small></p><button onclick="hide()">戦闘に戻る</button><button onclick="settings()">設定</button><button onclick="netLeave()">対戦をやめる</button>');return}
  if(net.state==='lobby'||(net.role==='host'&&net.peer)){formation(false);return}
  show('<h2>オンライン対戦</h2><p>'+(net.role==='host'?'部屋を準備しています…':'部屋 '+net.code+' に接続しています…')+'</p><button onclick="netLeave()">キャンセル</button>')}
@@ -753,7 +759,7 @@ function seatTableHTML(){const H=net.role==='host',cell=k=>{const s=net.seats[k]
   const st=s.kind==='host'||s.kind==='guest'?(s.ready?' ✔準備完了':' 編成中'):'';let act='';
   if(H&&s.kind==='empty')act=`<button onclick="netSeatToggle(${k})">CPUを置く</button>`;else if(H&&s.kind==='cpu')act=`<button onclick="netSeatToggle(${k})">空ける</button>`;else if(!H&&s.kind==='empty'&&!(net.seats[net.seat]||{}).ready)act=`<button onclick="netSeat(${k})">ここに移る</button>`;
   return`<div class="seat${me?' me':''}"><b>P${k+1}</b> ${label}<small>${st}</small> ${act}</div>`};
- return`<div class="seats"><div><h3 style="color:#8fc3ff">Aチーム</h3>${[0,1,2,3].map(cell).join('')}</div><div><h3 style="color:#ff9c8f">Bチーム</h3>${[4,5,6,7].map(cell).join('')}</div></div>`}
+ const open=a=>a.filter(seatOpen).map(cell).join('');return`<p>人数 <b>${net.size}対${net.size}</b> ${H?[1,2,3,4].map(n=>`<button ${n===net.size?'style="background:#a07a2c"':''} onclick="netSetSize(${n})">${n}対${n}</button>`).join('')+`<button onclick="netFillCpu()">空席をCPUにする</button>`:''}<br><small>人が足りない席は空席のまま始められます（片方のチームが空ならCPUが1人入ります）。人数がそろわない対戦（2対1など）もできます。</small></p><div class="seats"><div><h3 style="color:#8fc3ff">Aチーム</h3>${open([0,1,2,3])}</div><div><h3 style="color:#ff9c8f">Bチーム</h3>${open([4,5,6,7])}</div></div>`}
 function netFormHTML(){const me=net.seats[net.seat]||{},ok=formPicks.length>0,code=net.role==='host'?`<p>部屋コード <b style="font-size:28px;letter-spacing:.15em">${net.code}</b> <small>（参加する人に伝えてください）</small></p>`:`<p><small>部屋 ${net.code}</small></p>`;
  return code+seatTableHTML()+`<p><small>マップ ${cfg.map}・霧 ${cfg.fog?'あり':'なし'}。編成は1人${cfg.deploy}体・資金${cfg.funds.toLocaleString()}まで。チームの資金（各自の残りの合計）・出撃枠（${cfg.deploy}体×人数）・保有上限（${cfg.cap}体×人数）は同じチームで共有します。全員が準備完了になると開始します。</small></p><p>${me.ready?`<button onclick="netUnready()">準備を取り消す</button> <small>ほかの人を待っています…</small>`:`<button ${ok?'':'disabled style="opacity:.45"'} onclick="netReady()">準備完了</button>`}<button onclick="nameEditor(()=>formation(false))">名前を変更</button><button onclick="netLeave()">部屋を出る</button></p>`}
 function netReady(){if(!formPicks.length)return;const me=net.seats[net.seat];if(net.role==='guest'){net.send({t:'ready',picks:formPicks.slice()});if(me)me.ready=true}else{me.picks=formPicks.slice();me.ready=true;lobbyBroadcast();netTryStart()}if(!running)renderFormation()}

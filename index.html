@@ -19,7 +19,7 @@
 .form{display:flex;flex-wrap:wrap;gap:6px;min-height:52px;align-items:center}
 </style></head><body><canvas id="c"></canvas><div id="hud"><span id="stats"><span>資金 <b id="hudMoney"></b></span><span id="hudCount"></span><span id="hudTime"></span><span id="hudMode"></span></span><button onclick="switchMode()">指揮</button><button onclick="cycle()">切替</button><button onclick="production()">生産</button><button onclick="orders()">全体指示</button><button onclick="menu()">メニュー</button><button id="swapBtn" onclick="swapPanel()" style="display:none">交代</button></div><canvas id="mini"></canvas><div id="cmdbar"></div><div id="guide"></div><div id="touch"><div class="stick" id="left"><i></i></div><div class="stick" id="right"><i></i></div></div><div id="panel"></div><div id="toast"></div><script>
 // バージョン：更新（プッシュ）のたびに VERSION と BUILD を上げ、CHANGELOG の見出しにも同じ番号を書く。画像URLにも付けてキャッシュを避ける
-const VERSION='0.4.0',BUILD='2026-12-04',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
+const VERSION='0.4.1',BUILD='2026-12-04',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
 'use strict';
 /* =====================================================================
    TACTICAL COMBAT v0.2  (単一ファイル構成)
@@ -637,6 +637,8 @@ function netOnMsg(m){if(!m||typeof m!=='object')return;net.lastMsg=performance.n
  if(m.t==='sel'&&net.role==='guest'){const u=units.find(v=>v.id===m.id);if(u){selected=u}else RP.lastSel=m.id;return}
  if(m.t==='toast'&&net.role==='guest'){toast(m.s);return}
  if(m.t==='end'&&net.role==='guest'){elapsed=m.e||elapsed;net.ready=[null,null];end(m.win);return}}
+// 画面が裏に回る（タブ切替・アプリ切替）と requestAnimationFrame が止まるため、対戦中は setInterval で進行を続ける（ブラウザにより最短1秒間隔に制限される）
+setInterval(()=>{if(!net.role||!running)return;const now=performance.now();if(now-last<250)return;let t=Math.min(1,(now-last)/1000);last=now;while(t>1e-3){const d=Math.min(1/30,t);t-=d;if(net.role==='host')update(d);else netGuestTick(d);if(!running)break}netTick(1)},100);
 function netTryStart(){if(net.role!=='host'||running||!net.ready[0]||!net.ready[1])return;const a=net.ready[0],b=net.ready[1];net.ready=[null,null];
  start(false,a,b);RP={sel:(units.find(u=>u.team===1)||{}).id??null,mode:'direct',order:'自由行動',autoDeploy:true,in:{}};net.sentTv=-1;net.snapT=0;
  net.send({t:'start',ter:terrain.map(o=>({x:o.x,y:o.y,r:o.r,hp:o.hp,rock:!!o.rock,forest:!!o.forest})),cfg:Object.fromEntries(ROOM_KEYS.map(k=>[k,cfg[k]]))})}

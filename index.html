@@ -455,14 +455,14 @@ function pad(dt){let p=navigator.getGamepads?.()[0];if(!p)return;let a=p.axes,b=
 // pivot=[x,y] パーツ画像内の回転軸（省略時は画像中心）/ ats=複数位置に同じ絵を描く / scale=倍率 / z=描画順 / tint=白いパーツを軍の色で自動着色
 // 敵色の専用版は <パーツ名>_enemy.png（任意）。main のパーツが読めた兵種だけ画像描画、無ければ従来の図形描画。
 const ART={dir:'assets/units/',keys:['infantry','at_infantry','recon','light_tank','heavy_tank','artillery','anti_air','attack_heli','fighter','bomber'],size:[43,48,61,76,92,84,80,84,83,91],len:[22,24,40,42,52,48,44,54,54,56],turret:[0,0,1,1,1,1,1,0,0,0],img:[],
- parts:{// 2026-12-04 りょうさん提供の全兵種シートから切り出し（512pxキャンバス、シート画素1:1）
+ parts:{// 2026-12-04 りょうさん提供の全兵種シート（改訂版）から切り出し（512pxキャンバス、シート画素1:1）
   infantry:[{n:'body',main:1,paint:1,paintA:.7,lift:1,thick:1}],
   at_infantry:[{n:'body',main:1,paint:1,paintA:.7,lift:1,thick:1}],
   recon:[{n:'wheels',thick:2},{n:'hull',main:1,paint:1,lift:3,thick:3},{n:'barrel',paint:1,rot:'barrel',at:[96,0],recoil:8,lift:8,thick:1},{n:'turret',paint:1,rot:'turret',at:[-20,0],lift:8,thick:3}],
-  light_tank:[{n:'tracks',rot:'scroll',band:[185,352],pitch:25.1,thick:3},{n:'hull',main:1,paint:1,lift:3,thick:4},{n:'mark',tint:1,lift:3},{n:'barrel',paint:1,rot:'barrel',at:[108,0],recoil:14,lift:9,thick:2},{n:'turret',paint:1,rot:'turret',at:[-4,0],lift:9,thick:4}],
-  heavy_tank:[{n:'tracks',rot:'scroll',band:[182,354],pitch:25.3,thick:3},{n:'hull',main:1,paint:1,lift:3,thick:5},{n:'mark',tint:1,lift:3},{n:'turret',paint:1,rot:'turret',at:[-8,0],lift:10,thick:4}],
-  artillery:[{n:'tracks',rot:'scroll',band:[207,356],pitch:51.6,thick:3},{n:'hull',main:1,paint:1,lift:3,thick:4},{n:'mark',tint:1,lift:3},{n:'turret',paint:1,rot:'turret',at:[-30,0],lift:9,thick:4}],
-  anti_air:[{n:'tracks',rot:'scroll',band:[183,353],pitch:24.6,thick:3},{n:'hull',main:1,paint:1,lift:3,thick:4},{n:'mark',tint:1,lift:3},{n:'barrel',paint:1,rot:'barrel',at:[98,0],recoil:6,lift:9,thick:1},{n:'turret',paint:1,rot:'turret',at:[-12,0],lift:9,thick:4}],
+  light_tank:[{n:'tracks',rot:'scroll',band:[185,351],pitch:25.2,thick:3},{n:'hull',main:1,paint:1,lift:3,thick:4},{n:'mark',tint:1,lift:3},{n:'barrel',paint:1,rot:'barrel',at:[108,0],recoil:14,lift:9,thick:2},{n:'turret',paint:1,rot:'turret',at:[-4,0],lift:9,thick:4}],
+  heavy_tank:[{n:'tracks',rot:'scroll',band:[186,355],pitch:29.4,thick:3},{n:'hull',main:1,paint:1,lift:3,thick:5},{n:'mark',tint:1,lift:3},{n:'barrel',paint:1,rot:'barrel',at:[166,0],recoil:16,lift:10,thick:2},{n:'turret',paint:1,rot:'turret',at:[-8,0],lift:10,thick:4}],
+  artillery:[{n:'tracks',rot:'scroll',band:[181,357],pitch:26.2,thick:3},{n:'hull',main:1,paint:1,lift:3,thick:4},{n:'mark',tint:1,lift:3},{n:'barrel',paint:1,rot:'barrel',at:[148,0],recoil:22,lift:9,thick:2},{n:'turret',paint:1,rot:'turret',at:[-30,0],lift:9,thick:4}],
+  anti_air:[{n:'tracks',rot:'scroll',band:[209,352],pitch:49.7,thick:3},{n:'hull',main:1,paint:1,lift:3,thick:4},{n:'mark',tint:1,lift:3},{n:'barrel',paint:1,rot:'barrel',at:[98,0],recoil:6,lift:9,thick:1},{n:'turret',paint:1,rot:'turret',at:[-12,0],lift:9,thick:4}],
   attack_heli:[{n:'hull',main:1,paint:1,thick:2},{n:'tail_rotor',rot:'spin',speed:45,at:[-150,-2],scale:.8},{n:'rotor',rot:'spin',speed:28,at:[28,0],scale:1.55}],
   fighter:[{n:'hull',main:1,paint:1,thick:2}],
   bomber:[{n:'hull',main:1,paint:1,thick:2},{n:'prop',rot:'spin',speed:35,scale:.45,ats:[[94,-108],[94,-58],[94,49],[94,99]]}]}};

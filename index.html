@@ -22,7 +22,7 @@
 .seats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.seats h3{margin:4px 0}.seat{padding:3px 6px;margin:2px 0;border:1px solid #ffffff22;border-radius:4px;font-size:14px}.seat.me{border-color:#ffdf70}.seat small{margin-left:4px;color:#cde}#panel .seat button{padding:2px 8px;margin:0 0 0 4px;min-height:0;font-size:13px}
 </style></head><body><canvas id="c"></canvas><div id="hud"><span id="stats"><span>資金 <b id="hudMoney"></b></span><span id="hudCount"></span><span id="hudTime"></span><span id="hudMode"></span></span><button onclick="switchMode()">指揮</button><button onclick="cycle()">切替</button><button onclick="production()">生産</button><button onclick="orders()">全体指示</button><button onclick="menu()">メニュー</button><button id="swapBtn" onclick="swapPanel()" style="display:none">交代</button></div><canvas id="mini"></canvas><div id="cmdbar"></div><div id="guide"></div><div id="touch"><div class="stick" id="left"><i></i></div><div class="stick" id="right"><i></i></div></div><div id="panel"></div><div id="toast"></div><script>
 // バージョン：更新（プッシュ）のたびに VERSION と BUILD を上げ、CHANGELOG の見出しにも同じ番号を書く。画像URLにも付けてキャッシュを避ける
-const VERSION='0.10.4',BUILD='2026-12-04',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
+const VERSION='0.11.0',BUILD='2026-12-05',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
 'use strict';
 /* =====================================================================
    TACTICAL COMBAT v0.2  (単一ファイル構成)
@@ -56,7 +56,7 @@ const TEAM=[{name:'青',unit:'#6ba8df',paint:'#2a7de1',base:'#487eae',side:'#2f5
 const tc=t=>TEAM[t]||TEAM[1];
 const ALT=[0,0,0,0,0,0,0,14,24,24];// 疑似高度（描画のみ）
 const tiltOf=()=>cfg.view==='真上'?1:.75;// 斜め見下ろし視点：地面を縦方向に圧縮（0.75≒約50度）
-const RESPAWN=i=>Math.max(20,T[i][7]*2);// 撃破後の再出撃クールタイム(秒)
+
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),near=(a,arr)=>arr.reduce((b,v)=>!b||dist(a,v)<dist(a,b)?v:b,null);
 const cls=u=>T[u.i][8],isAir=u=>T[u.i][8]>=2,angDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b)),clampPt=p=>({x:clamp(p.x,30,W-30),y:clamp(p.y,30,H-30)});
 const facType=i=>T[i][8]>=2?'空港':'工場',spacing=u=>cls(u)===0?20:34;
@@ -72,7 +72,7 @@ function menu(){if(net.role)return netMenu();show('<h1>TACTICAL COMBAT</h1><p>�
 function settings(){const sl=([k,n,a,b,s])=>`<label>${n} <output>${cfg[k]}</output><br><input type="range" min="${a}" max="${b}" step="${s}" value="${cfg[k]}" oninput="cfg.${k}=+this.value;this.previousElementSibling.previousElementSibling.value=this.value;save()"></label>`;
  show('<h2>設定</h2><p><small>バージョン '+VER_LABEL+'</small></p><p>プレイヤー名 <b>'+escName(playerName())+'</b> <button onclick="nameEditor(settings)">名前を変更</button></p><h3>サウンド</h3>'+[['volume','音量（全体）',0,100,5],['bgm','BGM',0,100,5],['sfx','効果音',0,100,5]].map(sl).join('')+`<label><input type="checkbox" ${cfg.mute?'checked':''} onchange="cfg.mute=this.checked;save()"> 消音（PCは M キーでも切替）</label>`+'<h3>コントローラー</h3><button onclick="padConfig()">ボタン配置の設定（キーコンフィグ）</button><h3>コントローラー診断</h3><div id="padDiag">'+padDiagHTML()+'</div>'+[['funds','初期資金（編成用）',5000,100000,5000],['cap','保有上限（倉庫・出撃中を含む）',4,20,1],['income','拠点収入',500,5000,500],['interval','収入間隔（秒）',30,300,30],['repair','修理速度 %/秒',1,10,1],['dead','デッドゾーン %',0,40,1],['sens','照準感度',1,100,1]].map(([k,n,a,b,s])=>`<label>${n} <output>${cfg[k]}</output><br><input type="range" min="${a}" max="${b}" step="${s}" value="${cfg[k]}" oninput="cfg.${k}=+this.value;this.previousElementSibling.previousElementSibling.value=this.value;save()"></label>`).join('')+`<label>マップ <select onchange="cfg.map=this.value;save()">${['河川','平原','森林','市街地','山岳'].map(x=>`<option ${cfg.map===x?'selected':''}>${x}</option>`).join('')}</select></label><label>CPU <select onchange="cfg.difficulty=this.value;save()">${['初級','中級','上級','最上級'].map(x=>`<option ${cfg.difficulty===x?'selected':''}>${x}</option>`).join('')}</select></label><label>自動撤退（初期値） <select onchange="cfg.retreat=+this.value;save()">${RETREAT_OPTS.map(([v,n])=>`<option value="${v}" ${cfg.retreat===v?'selected':''}>${n}</option>`).join('')}</select></label><label>視点 <select onchange="cfg.view=this.value;save()">${['斜め','真上'].map(x=>`<option ${cfg.view===x?'selected':''}>${x}</option>`).join('')}</select></label><label>描画品質 <select onchange="cfg.quality=this.value;save();mapDirty=true">${['高','低'].map(x=>`<option ${cfg.quality===x?'selected':''}>${x}</option>`).join('')}</select></label><label><input type="checkbox" ${cfg.fog?'checked':''} onchange="cfg.fog=this.checked;save()"> 戦場の霧</label><button onclick="menu()">戻る</button>`)}
 function save(){try{localStorage.tc=JSON.stringify(cfg)}catch{}}
-function book(){show('<h2>ユニット図鑑</h2>'+T.map((t,i)=>`<p>${iconHTML(i,0,40)} <b>${t[0]}</b>　費用 ${t[1]} / HP ${t[2]} / 攻撃 ${t[3]} / 射程 ${t[5]}<br><small>${['歩兵','車両','ヘリ','飛行機'][t[8]]}・${facType(i)}から出撃・再出撃 ${RESPAWN(i)}秒</small></p>`).join('')+'<button onclick="menu()">戻る</button>')}
+function book(){show('<h2>ユニット図鑑</h2>'+T.map((t,i)=>`<p>${iconHTML(i,0,40)} <b>${t[0]}</b>　費用 ${t[1]} / HP ${t[2]} / 攻撃 ${t[3]} / 射程 ${t[5]}<br><small>${['歩兵','車両','ヘリ','飛行機'][t[8]]}・${facType(i)}から出撃・生産 ${t[7]}秒</small></p>`).join('')+'<button onclick="menu()">戻る</button>')}
 
 // ---------- 編成画面（出撃前に資金で4体まで編成） ----------
 function formation(tr){formTraining=tr;formPicks=[];renderFormation()}
@@ -285,7 +285,7 @@ function endRetreat(u,failed){u.retreating=false;u.order=u.savedOrder||{k:'free'
 function repairTick(u,dt,team=u.team){const t=T[u.i];if(u.hp<=0&&u.cool==null||u.hp>=t[2]||money[team]<=0)return;const h=Math.min(t[2]-u.hp,t[2]*cfg.repair/100*dt,money[team]*t[2]/(t[1]*.5));u.hp+=h;money[team]-=h/t[2]*t[1]*.5}
 
 // ---------- 8 出撃枠・倉庫・生産 ----------
-// 倉庫エントリ: {id,i,hp,cool,retreatAt,order?}  cool>0 は撃破後のクールタイム中
+// 倉庫エントリ: {id,i,hp,cool,retreatAt,order?}  cool は通信互換用（常に0）
 const resEntry=(i,hp,cool=0,retreatAt,o,pl)=>({id:nextId++,i,hp,cool,retreatAt,order:o||null,pl});
 // 封鎖：敵の歩兵（歩兵・対戦車歩兵）が工場・空港の上（中心から45以内）にいる間、その施設からは生産・出撃・交代ができない
 const sealer=(b,e)=>e.team!==b.team&&b.team>=0&&T[e.i][8]===0&&e.hp>0&&dist(e,b)<45,sealed=b=>!!b&&(b.type==='工場'||b.type==='空港')&&units.some(e=>sealer(b,e));
@@ -312,7 +312,7 @@ function autoPick(team,type){const foe=units.filter(u=>u.team!==team),mine=units
 // 交代：自軍の工場（地上）・空港（航空）の上にいるユニットを倉庫のユニットと入れ替える
 function swapBase(u){if(!u||u.team!==0)return null;return bases.find(b=>b.team===0&&(b.type==='工場'||b.type==='空港')&&dist(b,u)<45&&!sealed(b))||null}
 function swapPanel(){const u=selected,b=swapBase(u);if(!b){toast('自軍の工場・空港の上で交代できます');return}const air=b.type==='空港',list=reserve[0].map((r,k)=>[r,k]).filter(([r])=>(T[r.i][8]>=2)===air);
- show(`<h2>交代（${b.type}）</h2><p>出撃中の<b>${T[u.i][0]}</b>（HP ${Math.ceil(u.hp)}/${T[u.i][2]}）を倉庫へ戻し、選んだユニットと入れ替えます。</p><div class="units">${list.map(([r,k])=>`<button class="ub" ${r.cool>0?'disabled style="opacity:.45"':''} onclick="swapTo(${r.id})">${iconHTML(r.i,0,30)}<span>${T[r.i][0]}<br><small>${r.cool>0?'再出撃まで'+Math.ceil(r.cool)+'秒':'HP '+Math.ceil(r.hp)+'/'+T[r.i][2]}</small></span></button>`).join('')||`<small>${b.type}から出撃できる倉庫のユニットがいません</small>`}</div><p><button onclick="hide()">戻る</button></p>`);paused=false}
+ show(`<h2>交代（${b.type}）</h2><p>出撃中の<b>${T[u.i][0]}</b>（HP ${Math.ceil(u.hp)}/${T[u.i][2]}）を倉庫へ戻し、選んだユニットと入れ替えます。</p><div class="units">${list.map(([r,k])=>`<button class="ub" onclick="swapTo(${r.id})">${iconHTML(r.i,0,30)}<span>${T[r.i][0]}<br><small>HP ${Math.ceil(r.hp)}/${T[r.i][2]}</small></span></button>`).join('')||`<small>${b.type}から出撃できる倉庫のユニットがいません</small>`}</div><p><button onclick="hide()">戻る</button></p>`);paused=false}
 function swapTo(rid){const n=A('swap',rid);hide();if(n)toast(T[n.i][0]+'に交代しました')}
 function swapCore(rid){const u=selected,b=swapBase(u),k=reserve[0].findIndex(r=>r.id===rid),r=reserve[0][k];if(!u||!b||!r||r.cool>0||(T[r.i][8]>=2)!==(b.type==='空港'))return null;
  reserve[0].splice(k,1);reserve[0].push(resEntry(u.i,u.hp,0,u.retreatAt,u.retreating?u.savedOrder:u.order,u.pl));u.hp=0;units=units.filter(v=>v!==u);unitMap.delete(u.id);
@@ -330,8 +330,8 @@ function manualDeploy(rid){const r=A('deploy',rid);if(r!=='ok')toast({cool:'ク�
 function pickRally(k){rallyPick=k;pendingCmd=null;hide();if(mode!=='command')switchMode();rallyPick=k;toast('集合地点をタップしてください')}
 function stopAutoProduction(){A('stopAuto');production();toast('自動・繰り返し生産を停止しました')}
 function refreshProd(){if(!prodOpen)return;const set=(id,v)=>{const e=document.getElementById(id);if(e&&e.textContent!==v)e.textContent=v};set('pMoney',Math.floor(money[0]).toLocaleString());set('pDep',deployedCount(0)+'/'+capD(0));set('pRoster',rosterCount(0)+'/'+capR(0));
- const rl=document.getElementById('rsvList');if(rl){const sig=reserve[0].map(r=>r.id+(r.cool>0?'c':'r')).join();if(rl.dataset.sig!==sig){rl.dataset.sig=sig;rl.innerHTML=reserve[0].map(r=>`<div class="qi" data-id="${r.id}">${iconHTML(r.i,0,22)}<span>${T[r.i][0]}</span><span class="bar"><i></i></span><span class="qt"></span><button onclick="manualDeploy(${r.id})" ${r.cool>0?'disabled':''}>出撃</button></div>`).join('')||'<small>倉庫は空です</small>';paintIcons(rl)}
-  for(const r of reserve[0]){const el=rl.querySelector(`[data-id="${r.id}"]`);if(!el)continue;el.querySelector('.bar i').style.width=(r.cool>0?100*(1-r.cool/RESPAWN(r.i)):100*r.hp/T[r.i][2])+'%';el.querySelector('.qt').textContent=r.cool>0?'再出撃'+Math.ceil(r.cool)+'秒':'HP'+Math.ceil(100*r.hp/T[r.i][2])+'%'}}
+ const rl=document.getElementById('rsvList');if(rl){const sig=reserve[0].map(r=>r.id).join();if(rl.dataset.sig!==sig){rl.dataset.sig=sig;rl.innerHTML=reserve[0].map(r=>`<div class="qi" data-id="${r.id}">${iconHTML(r.i,0,22)}<span>${T[r.i][0]}</span><span class="bar"><i></i></span><span class="qt"></span><button onclick="manualDeploy(${r.id})">出撃</button></div>`).join('')||'<small>倉庫は空です</small>';paintIcons(rl)}
+  for(const r of reserve[0]){const el=rl.querySelector(`[data-id="${r.id}"]`);if(!el)continue;el.querySelector('.bar i').style.width=(100*r.hp/T[r.i][2])+'%';el.querySelector('.qt').textContent='HP'+Math.ceil(100*r.hp/T[r.i][2])+'%'}}
  bases.forEach((b,k)=>{const el=document.getElementById('q'+k);if(!el)return;const items=queue.filter(q=>q.bid===k),sig=items.map(q=>q.id).join();if(el.dataset.sig!==sig){el.dataset.sig=sig;el.innerHTML=items.map(q=>`<div class="qi" data-id="${q.id}">${iconHTML(q.i,0,22)}<span>${T[q.i][0]}</span><span class="bar"><i></i></span><span class="qt"></span><button onclick="A('cancel',${q.id});refreshProd()" title="キャンセル（全額返金）">×</button></div>`).join('')||'<small>予約なし</small>';paintIcons(el)}
   let eta=0;items.forEach((q,n)=>{eta+=q.left;const row=el.querySelector(`[data-id="${q.id}"]`);if(!row)return;row.querySelector('.bar i').style.width=(n?0:100*(1-q.left/q.total))+'%';row.querySelector('.qt').textContent=q.wait?(sealed(bases[q.bid])?'封鎖中':'出口待機'):Math.ceil(eta)+'秒'})})}
 function orders(){show('<h2>全体指示</h2><p><small>個別命令を持たない（自由行動の）味方に適用されます</small></p>'+['自由行動','総攻撃','防衛重視','占領重視','集合','総撤退'].map(x=>`<button ${order===x?'style="background:#a07a2c"':''} onclick="A('order','${x}');hide()">${x}</button>`).join('')+'<button onclick="hide()">戻る</button>');paused=false}
@@ -349,7 +349,7 @@ function start(tr,picks,foe,forces){training=tr;units=[];shots=[];effects=[];que
 function teamAlive(t){if(units.some(u=>u.team===t))return true;const fac=ty=>bases.some(b=>b.team===t&&b.type===ty);if(reserve[t].concat(queue.filter(q=>q.team===t)).some(r=>fac(facType(r.i))))return true;return(fac('工場')||fac('空港'))&&money[t]>=1000&&rosterCount(t)<capR(t)}
 function update(dt){elapsed+=dt;netRD=net.role==='host'?remoteDirect():null;income+=dt;if(income>=cfg.interval){income-=cfg.interval;for(let b of bases)if(b.team>=0)money[b.team]+=cfg.income}
  enemyTimer+=dt;if(cpuTeam(1)&&enemyTimer>({初級:12,中級:7,上級:4,最上級:2}[cfg.difficulty]||7)){enemyTimer=0;if(!training)buy(Math.floor(rand()*10),1)}
- tickProduction(dt);for(const t of[0,1])for(const r of reserve[t]){if(r.cool>0){r.cool-=dt;if(r.cool<=0){r.cool=0;r.hp=T[r.i][2];notify(t,T[r.i][0]+'が再出撃可能になりました')}}else repairTick(r,dt,t)}
+ tickProduction(dt);for(const t of[0,1])for(const r of reserve[t]){repairTick(r,dt,t)}
  if((deployTimer-=dt)<=0){deployTimer=.5;deployTick();for(const b of bases){const sd=sealed(b);if(sd&&!b.sealed)notify(b.team,b.type+'が敵の歩兵に封鎖されました（出撃・生産・交代できません）');else if(!sd&&b.sealed)notify(b.team,b.type+'の封鎖が解けました');b.sealed=sd}}
  if((frontTimer-=dt)<=0){frontTimer=1;computeFront(0);computeFront(1)}if((visTimer-=dt)<=0){visTimer=.2;updateVis()}
  processPaths();for(const u of units)u.moving=false;
@@ -362,7 +362,7 @@ function update(dt){elapsed+=dt;netRD=net.role==='host'?remoteDirect():null;inco
  for(let p of shots){if(p.kind){p.t+=dt;if(p.kind==='shell'){const k=Math.min(1,p.t/p.dur);p.x=p.sx+(p.tx-p.sx)*k;p.y=p.sy+(p.ty-p.sy)*k;if(k>=1){splash(p.tx,p.ty,32,p.team,p.i);p.life=0}}else if(p.t>=p.dur){splash(p.x,p.y,55,p.team,p.i);p.life=0}continue}
   p.life-=dt;p.x+=Math.cos(p.a)*p.speed*dt;p.y+=Math.sin(p.a)*p.speed*dt;let v=units.find(u=>u.team!==p.team&&M[p.i][T[u.i][8]]>0&&dist(u,p)<u.r+5);if(v){let angle=Math.abs(Math.atan2(Math.sin(p.a+Math.PI-v.hull),Math.cos(p.a+Math.PI-v.hull)));v.hp-=T[p.i][3]*M[p.i][T[v.i][8]]*(T[v.i][8]===1&&p.i!==5?(angle>2.35?1.5:angle>.78?1.25:1):1);p.life=0}else if(p.i!==5&&T[p.i][8]<2){let o=terrain.find(o=>o.hp>0&&!o.forest&&dist(o,p)<o.r);if(o){if(!o.rock){o.hp-=T[p.i][3];if(o.hp<=0)terrainBroken()}p.life=0}}}
  shots=shots.filter(p=>p.life>0);for(const e of effects)e.t+=dt;effects=effects.filter(e=>e.t<e.dur);
- for(const u of units)if(u.hp<=0){unitMap.delete(u.id);reserve[u.team].push(resEntry(u.i,T[u.i][2],RESPAWN(u.i),u.retreatAt,null,u.pl));effects.push({x:u.x,y:u.y,r:u.r*2.2,t:0,dur:.6});notify(u.team,T[u.i][0]+'が撃破されました（再出撃まで'+RESPAWN(u.i)+'秒）')}
+ for(const u of units)if(u.hp<=0){unitMap.delete(u.id);effects.push({x:u.x,y:u.y,r:u.r*2.2,t:0,dur:.6});notify(u.team,T[u.i][0]+'が撃破されました')}
  units=units.filter(u=>u.hp>0);chosen=chosen.filter(u=>u.hp>0);if(!units.includes(selected)){selected=null;if(mode!=='command'){mode='command';cmdView={x:W/2,y:H/2,zoom:1};pendingCmd=null}}
  if(!teamAlive(0)||!teamAlive(1))end(teamAlive(0))}
 // 視界：チームごとに見えている敵を更新（0.2秒ごと）。森の中の地上ユニットは近距離でしか見えない

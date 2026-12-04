@@ -28,8 +28,8 @@ const R=await pg.evaluate(()=>{const out={};const sim=(sec,step=1/60)=>{for(let 
  // production: reserve & queue & cancel
  money[0]=100000;const m0=money[0];ok('buy',buy(2,0,1)==='ok');const qid=queue[queue.length-1].id;cancelQ(qid);ok('cancelRefund',money[0]===m0);
  buy(0,0,1);buy(0,0,1);sim(T[0][7]*2+2);ok('fullGoesToReserve',reserve[0].length>=2);
- // kill a unit → cooldown → redeploy
- ok('runningBeforeKill',running);const victim=units.find(u=>u.team===0&&u!==tank);const vi=victim.i;victim.hp=0;sim(0.1);const ent=reserve[0].find(r=>r.i===vi&&r.cool>0);ok('cooldown',!!ent);
+ // kill a unit → permanent loss
+ ok('runningBeforeKill',running);const victim=units.find(u=>u.team===0&&u!==tank);const countBefore=rosterCount(0),reserveBefore=reserve[0].length;autoDeploy=false;victim.hp=0;sim(0.1);ok('permanentLoss',!units.includes(victim)&&!unitMap.has(victim.id)&&reserve[0].length===reserveBefore&&rosterCount(0)===countBefore-1);sim(110);ok('noRespawn',!units.includes(victim)&&reserve[0].length===reserveBefore&&rosterCount(0)===countBefore-1);if(!out.permanentLoss||!out.noRespawn)throw Error('Destroyed unit returned');autoDeploy=true;
  // swap at factory
  const fac=bases[1];tank.x=fac.x;tank.y=fac.y;selected=tank;mode='direct';ok('canSwap',!!swapBase(tank));reserve[0].push(resEntry(2,100,0,.25));const rr=reserve[0].find(r=>r.cool<=0&&T[r.i][8]<2);const before=deployedCount(0);swapTo(rr.id);paused=true;ok('swapped',selected.i===rr.i&&deployedCount(0)===before&&reserve[0].some(r=>r.i===tank.i));mode='command';
  // repeat production + auto deploy

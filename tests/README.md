@@ -10,5 +10,6 @@ node tests/forest.test.js       # 森（通行可・減速）、森の中は近�
 node tests/gamepad.test.js      # 仮想パッドで タイトル→編成→出撃→生産→指揮モードのボタン操作→全体指示→メニュー
 node tests/audio.test.js        # サウンド：解除・合成波形・兵種別発射音/爆発/占領/収入/クリック・発音数上限・音量/消音/Mキー・BGM切替
 node tests/online.test.js       # オンライン対戦：2タブを ?net=local で接続し、入室・開始・同期・ゲスト操作（直接/命令/生産/交代）・霧・勝敗・退出
+node tests/online.test.js       # オンライン対戦：4タブを ?net=local で接続し、ロビー（席・CPU・準備）・開始・出撃枠・直接操作（A/B）・同時操作禁止・味方への命令・生産の所有者・霧・切断でCPU化・勝敗・再戦・ホスト退出
 ```
 JSON の各項目が true（重なり数・川侵入数は 0）であれば合格。

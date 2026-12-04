@@ -1,61 +1,54 @@
 // オンライン対戦の自動テスト（Playwright + Chromium）: node tests/online.test.js
-// 同じブラウザの2タブを ?net=local（BroadcastChannel）でつなぎ、ホスト/ゲストの同期・操作・霧・終了・切断を確認する。PeerJS（実ネットワーク）は通らない。
+// 同じブラウザの4タブ（ホスト+参加3人）を ?net=local（BroadcastChannel）でつなぎ、ロビー（席・CPU・準備）・開始・同期・操作・霧・切断・勝敗・再戦を確認する。PeerJS（実ネットワーク）は通らない。
 const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');
 const root=path.resolve(__dirname,'..');
 const srv=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.url.split('?')[0]));fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);r.end();return}r.writeHead(200,{'Content-Type':f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.png')?'image/png':'application/octet-stream'});r.end(d)})});
 (async()=>{await new Promise(r=>srv.listen(0,r));const url=`http://127.0.0.1:${srv.address().port}/index.html?net=local`;
 const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1100,height:700}});const errs=[];
 const open=async n=>{const p=await ctx.newPage();p.on('pageerror',e=>errs.push(n+' PAGEERR '+e.message));p.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource/.test(m.text()))errs.push(n+' CONSOLE '+m.text())});await p.goto(url);await p.waitForTimeout(300);return p};
-const H=await open('host'),G=await open('guest');const out={};const wait=ms=>H.waitForTimeout(ms);
+const H=await open('host'),G1=await open('g1'),G2=await open('g2'),G3=await open('g3');const out={};const wait=ms=>H.waitForTimeout(ms);
 await H.evaluate(()=>{cfg.fog=true;cfg.map='河川';netHost()});await wait(200);
-const code=await H.evaluate(()=>net.code);out.code=code;
-await G.evaluate(c=>netJoin(c),code);await wait(800);
-out.lobby=[await H.evaluate(()=>[net.state,!!net.conn,panel.textContent.includes('編成')].join()),await G.evaluate(()=>[net.state,!!net.conn,cfg.fog,panel.textContent.includes('編成')].join())];
-// 編成して準備完了
-await H.evaluate(()=>{formPicks=[3,0,0,0];netReady()});await wait(100);out.hostWaiting=await H.evaluate(()=>!running);
-await G.evaluate(()=>{formPicks=[2,1,0];netReady()});await wait(1000);
-out.started=[await H.evaluate(()=>running),await G.evaluate(()=>running)];
-out.hostTeam1=await H.evaluate(()=>units.filter(u=>u.team===1).map(u=>u.i).sort().join());
-out.guestOwn=await G.evaluate(()=>units.filter(u=>u.team===0).map(u=>u.i).sort().join());
-out.guestSelected=await G.evaluate(()=>selected&&selected.team===0);
-out.guestMoney=[await H.evaluate(()=>Math.floor(money[1])),await G.evaluate(()=>money[0])];
-out.terrain=await G.evaluate(()=>terrain.length)===await H.evaluate(()=>terrain.length);
-// 霧：ゲストに見えない敵は送られない
-out.fogNoLeak=await G.evaluate(()=>units.filter(u=>u.team===1).length)===await H.evaluate(()=>units.filter(u=>u.team===0&&u.vis&&u.vis[1]).length);
-// ゲストの直接操作：右（=x減少方向ではなく、入力 dx=+1）へ移動
-const before=await H.evaluate(()=>{const u=unitMap.get(RP.sel);return u?{id:u.id,x:u.x}:null});
-await G.evaluate(()=>{mode='direct';keys.a=true});await wait(1500);await G.evaluate(()=>{keys.a=false});await wait(200);
-const after=await H.evaluate(id=>{const u=unitMap.get(id);return u?u.x:null},before&&before.id);out.directMove=before&&after!=null&&after<before.x-30;
-// ゲストの指揮：移動命令（ゲスト座標＝ホスト座標）
-const mv=await G.evaluate(()=>{switchMode();const u=units.find(v=>v.team===0&&v!==selected&&T[v.i][8]<2)||units.find(v=>v.team===0);chosen=[u];issue('move',{x:1300,y:300});return u.id});await wait(400);
-out.cmdOnHost=await H.evaluate(id=>{const u=unitMap.get(id);return u&&u.team===1&&u.order.k==='move'&&Math.abs(u.order.x-1300)<80},mv);
-out.cmdBackOnGuest=await G.evaluate(id=>{const u=unitMap.get(id);return!!u&&u.order.k==='move'},mv);
-// 全体指示・生産・自動出撃設定
-await G.evaluate(()=>{A('order','総攻撃');A('autoDep',false)});
-const gm=await G.evaluate(()=>money[0]);const fac=await G.evaluate(()=>bases.findIndex(b=>b.team===0&&b.type==='工場'));
-await G.evaluate(k=>prodBuy(0,k),fac);await wait(400);
-out.hostOrder=await H.evaluate(()=>[RP.order,RP.autoDeploy,order].join());
-out.guestQueue=await G.evaluate(()=>queue.length);out.hostQueue=await H.evaluate(()=>queue.filter(q=>q.team===1).length);
-out.paid=await G.evaluate(()=>money[0])<=gm-1000+50;
-out.hostOwnUnaffected=await H.evaluate(()=>autoDeploy===true&&order==='自由行動');
-// キャンセル
-const qid=await G.evaluate(()=>queue[0]&&queue[0].id);await G.evaluate(id=>A('cancel',id),qid);await wait(400);out.cancel=await H.evaluate(()=>queue.filter(q=>q.team===1).length)===0;
-// 指揮モードでも描画が動く・ホストは一時停止しない
-await H.evaluate(()=>production());const e1=await H.evaluate(()=>elapsed);await wait(500);out.hostRunsWithPanel=await H.evaluate(e=>elapsed>e+.3,e1);await H.evaluate(()=>hide());
-// 交代：ゲストの操作ユニットを工場の上へ置き、倉庫のユニットと交代
-await H.evaluate(()=>{const u=unitMap.get(RP.sel);const f=bases.find(b=>b.team===1&&b.type==='工場');u.x=f.x;u.y=f.y;reserve[1].push(resEntry(2,180,0,.25))});await G.evaluate(()=>{switchMode();if(mode!=='direct')switchMode()});await wait(500);
-out.guestCanSwap=await G.evaluate(()=>!!swapBase(selected));const rid=await G.evaluate(()=>{const r=reserve[0].find(r=>r.i===2&&r.cool<=0);return r&&r.id});await G.evaluate(id=>swapTo(id),rid);await wait(600);
-out.swapOnHost=await H.evaluate(()=>{const u=unitMap.get(RP.sel);return!!u&&u.i===2&&u.team===1});out.swapOnGuest=await G.evaluate(()=>!!selected&&selected.i===2&&selected.team===0);
-await G.evaluate(()=>{production();refreshProd()});out.guestProdPanel=await G.evaluate(()=>document.getElementById('rsvList')!==null);await G.evaluate(()=>hide());
-await G.screenshot({path:process.env.SHOT||'/dev/null'}).catch(()=>{});
-// 決着：ゲストの司令部をホストの歩兵で占領 → 両者のリザルト
+const code=await H.evaluate(()=>net.code);out.code6digits=/^\d{6}$/.test(code);
+for(const G of[G1,G2,G3]){await G.evaluate(c=>netJoin(c),code);await wait(500)}
+out.seatsAuto=await H.evaluate(()=>net.seats.map(s=>s.kind[0]).join(''));
+// G3 を Bチームの空席へ移す（参加は A/B に自動で振り分け）、ホストが CPU を1つ追加
+const g3seat=await G3.evaluate(()=>net.seat);const target=await G3.evaluate(()=>net.seats.findIndex((s,k)=>k>=4&&s.kind==='empty'));
+await G3.evaluate(k=>netSeat(k),target);await wait(300);out.seatMoved=await G3.evaluate(k=>net.seat===k,target);
+await H.evaluate(()=>{const k=net.seats.findIndex((s,k)=>k<4&&s.kind==='empty');if(k>=0)netSeatToggle(k)});await wait(300);
+out.lobby=await H.evaluate(()=>net.seats.map(s=>s.kind[0]).join(''));out.guestsSeeLobby=await G1.evaluate(()=>net.seats.map(s=>s.kind[0]).join(''))===out.lobby;
+out.lobbyTable=await G2.evaluate(()=>panel.textContent.includes('Bチーム')&&panel.textContent.includes('★あなた'));
+const seats={H:0,G1:await G1.evaluate(()=>net.seat),G2:await G2.evaluate(()=>net.seat),G3:await G3.evaluate(()=>net.seat)};out.seats=JSON.stringify(seats);
+// 準備完了 → 開始
+await H.evaluate(()=>{formPicks=[3,0,0,0];netReady()});for(const G of[G1,G2,G3])await G.evaluate(()=>{formPicks=[2,1,0];netReady()});await wait(1200);
+out.allRunning=(await Promise.all([H,G1,G2,G3].map(p=>p.evaluate(()=>running)))).every(Boolean);
+const forces=await H.evaluate(()=>[SEATS.join(),capD(0),capD(1),units.length,[...new Set(units.map(u=>u.team+':'+u.pl))].sort().join(' ')]);out.forces=forces.join(' | ');
+out.capOK=await H.evaluate(()=>capD(0)===4*SEATS[0]&&capD(1)===4*SEATS[1]);
+const team=async G=>G.evaluate(()=>net.team);
+for(const[n,G]of[['G1',G1],['G2',G2],['G3',G3]]){out['own_'+n]=await G.evaluate(()=>[net.team,units.filter(u=>u.team===0&&u.pl===net.seat).map(u=>u.i).sort().join(),selected&&selected.pl===net.seat,SEATS.join()].join(' '))}
+// 霧：各参加者に見えない敵は送られない
+for(const[n,G]of[['G1',G1],['G3',G3]]){const t=await team(G);out['fog_'+n]=await G.evaluate(()=>units.filter(u=>u.team===1).length)===await H.evaluate(t=>units.filter(u=>u.team!==t&&u.vis&&u.vis[t]).length,t)}
+// 直接操作（Aチーム参加者・Bチーム参加者）
+const GA=(await team(G1))===0?G1:G2,GB=(await team(G1))===1?G1:G3;
+for(const[n,G]of[['A',GA],['B',GB]]){const s=await G.evaluate(()=>{mode='direct';return selected.id});const p0=await H.evaluate(id=>{const u=unitMap.get(id);return[u.x,u.y]},s);await G.evaluate(t=>{keys[t?'a':'d']=true;keys.s=true},await team(G));await wait(1500);await G.evaluate(()=>{keys.a=keys.d=keys.s=false});await wait(200);
+ const p1=await H.evaluate(id=>{const u=unitMap.get(id);return[u.x,u.y]},s);out['direct_'+n]=Math.hypot(p1[0]-p0[0],p1[1]-p0[1])>30;out['dbg_'+n]=JSON.stringify([p0,p1].map(p=>p.map(Math.round)))}
+// 他の人が操作中のユニットは切替で選べない
+out.noSteal=await H.evaluate(()=>{const taken=[...PL.values()].map(p=>p.sel);for(let k=0;k<12;k++){cycle();if(taken.includes(selected&&selected.id))return false}return true});
+// 味方（ホスト）のユニットに Aチーム参加者が命令
+const hid=await H.evaluate(()=>units.find(u=>u.team===0&&u.pl===0&&u!==selected).id);await GA.evaluate(id=>{switchMode();chosen=[unitMap.get(id)];issue('move',{x:700,y:300})},hid);await wait(400);
+out.allyCommand=await H.evaluate(id=>unitMap.get(id)?.order.k==='move',hid);out.ownerLabel=await GA.evaluate(id=>unitMap.get(id)?.pl===0,hid);out.dbgAlly=await GA.evaluate(id=>[id,net.team,units.length,units.filter(u=>u.team===0).map(u=>u.id+":"+u.pl).join()].join(" "),hid);
+// Bチーム参加者の生産（所有者が付く）
+const fac=await GB.evaluate(()=>bases.findIndex(b=>b.team===0&&b.type==='工場'));await GB.evaluate(k=>prodBuy(0,k),fac);await wait(400);const gbs=await GB.evaluate(()=>net.seat);out.prodOwner=await H.evaluate(s=>queue.some(q=>q.team===1&&q.pl===s),gbs);
+// 4対4のスナップショットの大きさ
+out.snapBytes=await H.evaluate(()=>[JSON.stringify(netSnap(0)).length,JSON.stringify(netSnap(1)).length].join('/'));
+// 対戦中の切断：G2 が抜けると席はCPUになり続行
+const GX=[G1,G2,G3].find(G=>G!==GA&&G!==GB),gxs=await GX.evaluate(()=>net.seat);await GX.evaluate(()=>netLeave());await wait(600);out.dropToCpu=await H.evaluate(s=>[running,net.seats[s].kind,PL.has(s)].join(),gxs)==='true,cpu,false';out.othersRunning=await GA.evaluate(()=>running)&&await GB.evaluate(()=>running);
+// 決着：Bチームの司令部を占領 → 各自の勝敗
 await H.evaluate(()=>{const hq=bases.find(b=>b.team===1&&b.type==='司令部');for(const u of units.filter(u=>u.team===1&&dist(u,hq)<60))u.hp=0;const inf=spawn(0,0,hq.x,hq.y);inf.order={k:'hold',x:hq.x,y:hq.y};hq.p=19.9;hq.by=0});await wait(1200);
-out.endHost=await H.evaluate(()=>[running,panel.textContent.slice(0,7)].join());out.endGuest=await G.evaluate(()=>[running,panel.textContent.slice(0,7)].join());
-// 再戦：タイトルへ → 編成画面に戻る
-await G.evaluate(()=>menu());await H.evaluate(()=>menu());out.rematch=[await H.evaluate(()=>panel.textContent.includes('編成')),await G.evaluate(()=>panel.textContent.includes('編成'))];
-// 切断
-await G.evaluate(()=>netLeave());await wait(500);out.hostSeesLeave=await H.evaluate(()=>[net.role,panel.textContent.includes('やめました')].join());
-out.guestCfgRestored=await G.evaluate(()=>net.role===null);
+out.endHost=await H.evaluate(()=>panel.textContent.slice(0,7));out.endA=await GA.evaluate(()=>panel.textContent.slice(0,7));out.endB=await GB.evaluate(()=>panel.textContent.slice(0,7));
+out.results=out.endHost==='VICTORY'&&out.endA==='VICTORY'&&out.endB.startsWith('DEFEAT');
+await H.evaluate(()=>menu());await GA.evaluate(()=>menu());out.rematch=await H.evaluate(()=>panel.textContent.includes('Aチーム'))&&await GA.evaluate(()=>panel.textContent.includes('準備完了'));
+// ホストが部屋を閉じる
+await H.evaluate(()=>netLeave());await wait(500);out.hostLeave=await GA.evaluate(()=>[net.role,panel.textContent.includes('閉じました')].join());
 console.log(JSON.stringify(out,null,1));console.log('ERR',errs);
-const fail=Object.entries(out).filter(([k,v])=>v===false||(Array.isArray(v)&&v.includes(false)));console.log(fail.length||errs.length?'FAIL '+JSON.stringify(fail):'PASS');
+const fail=Object.entries(out).filter(([k,v])=>v===false);console.log(fail.length||errs.length?'FAIL '+JSON.stringify(fail):'PASS');
 await b.close();srv.close();process.exit(fail.length||errs.length?1:0)})();

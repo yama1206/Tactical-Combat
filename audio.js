@@ -13,7 +13,8 @@
    ===================================================================== */
 const SND=(()=>{
  // 差し替え用（例 battle:'bgm_battle.mp3', cannon:'cannon.ogg'）。空なら通信は一切しない
- const FILES={};
+ // ショーグンの特殊作戦中に流す曲（producer-wars から流用・りょうさん作）
+ const FILES={sk_nekketsu:'shogun_nekketsu.mp3',sk_binwan:'shogun_binwan.mp3',sk_sewayaki:'shogun_sewayaki.mp3',sk_gouka:'shogun_gouka.mp3',sk_yarikuri:'shogun_yarikuri.mp3'};
  const MAX_VOICES=16;
  let ac=null,sr=48000,out,master,sfxBus,bgmBus,bgmFade,noiseBuf=null,unlocked=false,lastTry=0;
  const buf={},fileBuf={},lastAt={},stats={played:{},dropped:0,voices:0,maxVoices:0,bgmNotes:0,genMs:0};
@@ -89,7 +90,10 @@ const SND=(()=>{
   if(ac.state==='running')unlocked=true}
  for(const ev of['pointerdown','touchend','keydown','mousedown'])addEventListener(ev,unlock,{capture:true,passive:true});
  document.addEventListener('visibilitychange',()=>{if(!ac)return;try{if(document.hidden)ac.suspend();else if(unlocked)ac.resume()}catch{}});
- async function loadFiles(){for(const[name,file]of Object.entries(FILES)){try{const r=await fetch('assets/audio/'+file+'?v='+(typeof VERSION!=='undefined'?VERSION:''));if(!r.ok)continue;fileBuf[name]=await ac.decodeAudioData(await r.arrayBuffer())}catch{}}}
+ const asked={};
+ async function loadOne(name){if(asked[name]||!FILES[name]||location.protocol==='file:')return;asked[name]=1;try{const r=await fetch('assets/audio/'+FILES[name]+'?v='+(typeof VERSION!=='undefined'?VERSION:''));if(!r.ok)return;fileBuf[name]=await ac.decodeAudioData(await r.arrayBuffer())}catch{}}
+ // ショーグン曲（sk_*）は試合で選ばれたものだけ、試合中に読み込む
+ async function loadFiles(){for(const name of Object.keys(FILES))if(!name.startsWith('sk_'))await loadOne(name)}
 
  // ---------- 音量 ----------
  let volKey='';
@@ -189,7 +193,7 @@ const SND=(()=>{
   if(!cur)return;if(nextT<t0-.1)nextT=t0+.05;
   const sp=60/cur.bpm/4;while(nextT<t0+.3){if((typeof cfg==='undefined'||(cfg.bgm??60)>0)&&!(typeof cfg!=='undefined'&&cfg.mute))cur.step(step,nextT,sp);nextT+=sp;step++;if(step>=cur.bars*16){step=0;if(cur.once){cur=null;break}}}}
  let fileSrc=null;function playFileBgm(){try{fileSrc&&fileSrc.stop()}catch{}fileSrc=null;const b=fileBuf[curName];if(!b)return;const s=ac.createBufferSource();s.buffer=b;s.loop=curName!=='victory'&&curName!=='defeat';s.connect(bgmFade);bgmFade.gain.setValueAtTime(1,ac.currentTime);s.start();fileSrc=s}
- function wantTrack(){const scr=typeof uiScreen!=='undefined'?uiScreen:'';if(running)return'battle';if(scr==='VICTORY')return'victory';if(scr==='DEFEAT')return'defeat';return'menu'}
+ function wantTrack(){const scr=typeof uiScreen!=='undefined'?uiScreen:'';if(running){const s=typeof shog!=='undefined'&&shog[0];if(s&&FILES['sk_'+s.id]){loadOne('sk_'+s.id);if(s.t>0&&fileBuf['sk_'+s.id])return'sk_'+s.id}return'battle'}if(scr==='VICTORY')return'victory';if(scr==='DEFEAT')return'defeat';return'menu'}
 
  return{
   frame(dt){if(!ac){if(typeof device!=='undefined'&&device==='pad'&&(padTry-=dt)<=0){padTry=1;unlock()}return}

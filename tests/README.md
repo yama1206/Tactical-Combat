@@ -18,5 +18,6 @@ node tests/friends.test.js      # フレンド：3タブを ?net=local で接続
 node tests/online.test.js       # オンライン対戦：2タブを ?net=local で接続し、入室・開始・同期・ゲスト操作（直接/命令/生産/交代）・霧・勝敗・退出
 node tests/online.test.js       # オンライン対戦：4タブを ?net=local で接続し、ロビー（席・CPU・準備）・開始・出撃枠・直接操作（A/B）・同時操作禁止・味方への命令・生産の所有者・霧・切断でCPU化・勝敗・再戦・ホスト退出
 node tests/maps.test.js         # マップと地形：全マップの地形判定・車両経路・CPU同士の戦闘で水や山に入らない・編成画面の選択・オンラインのマップ同期
+node tests/shogun.test.js       # ショーグン：設定画面の選択・常時効果・作戦ゲージ・特殊作戦・F/R3/HUD・CPUの発動・通信同期
 ```
 JSON の各項目が true（重なり数・川侵入数は 0）であれば合格。

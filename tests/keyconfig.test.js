@@ -7,7 +7,7 @@ const B={x:0,o:1,sq:2,tri:3,L1:4,R1:5,L2:6,R2:7,opt:9,up:12,down:13,left:14,righ
 const press=async k=>{await pg.evaluate(k=>{__pad.buttons[k].pressed=true},B[k]);await pg.waitForTimeout(80);await pg.evaluate(k=>{__pad.buttons[k].pressed=false},B[k]);await pg.waitForTimeout(80)};
 const st=()=>pg.evaluate(()=>({h:(panel.querySelector('h1,h2')||{}).textContent,panel:panel.style.display!=='none',focus:padF?padF.textContent.trim():null,binding:padBinding&&padBinding.k,map:cfg.padMap,mode,running}));
 const r={};
-const go=async(t,dirs=['down','right'])=>{for(let i=0;i<40&&!(await st()).focus?.startsWith(t);i++){const f=(await st()).focus;await press(dirs[0]);if((await st()).focus===f)await press(dirs[1])}};
+const go=async(t,dirs=['right','down'])=>{for(let i=0;i<40&&!(await st()).focus?.startsWith(t);i++){const f=(await st()).focus;await press(dirs[0]);if((await st()).focus===f)await press(dirs[1])}};
 // 設定画面をパッドで開き、↓ を押してキーコンフィグボタンへ
 await go('設定');await press('x');r.settings=(await st()).h;
 await go('ボタン配置');await press('x');r.cfg=(await st()).h;

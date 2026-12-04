@@ -10,6 +10,7 @@ node tests/forest.test.js       # 森（通行可・減速）、森の中は近�
 node tests/seal.test.js         # 敵歩兵が工場・空港の上にいる間は生産・出撃・交代できない（封鎖）
 node tests/stats.test.js        # 戦績：与ダメージ・撃破・損失・生産・占領の集計、範囲攻撃の持ち主、MVP、戦績画面
 node tests/gamepad.test.js      # 仮想パッドで タイトル→編成→出撃→生産→指揮モードのボタン操作→全体指示→メニュー
+node tests/tutorial.test.js     # チュートリアル：仮想パッドで開始・各ステップ達成・ボタン配置の表示反映・PC/タッチ表記・設定の復元・スキップ/中断
 node tests/keyconfig.test.js    # キーコンフィグ：ボタン割り当て・重複の入れ替え・取消・保存/再読み込み・戦闘で反映・初期化
 node tests/audio.test.js        # サウンド：解除・合成波形・兵種別発射音/爆発/占領/収入/クリック・発音数上限・音量/消音/Mキー・BGM切替
 node tests/difficulty.test.js   # CPUの強さ：編成画面のボタン・パッド・難易度ごとの命中数と購入数・撤退HP

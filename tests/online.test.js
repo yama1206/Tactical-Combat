@@ -14,11 +14,9 @@ out.nameSanitized=await H.evaluate(()=>cleanName('<b>ラム&"</b>123456789')==='
 for(const[n,G]of[['ラム',G1],['スバル',G2],['Emilia',G3]])await G.evaluate(n=>{cfg.name=n},n);
 await H.evaluate(()=>{cfg.fog=true;cfg.map='河川';netHost()});await wait(200);
 const code=await H.evaluate(()=>net.code);out.code6digits=/^\d{6}$/.test(code);
-out.default1v1=await H.evaluate(()=>net.size===1&&net.seats.filter((s,k)=>seatOpen(k)).length===2&&panel.textContent.includes('1対1'));
-await G1.evaluate(c=>netJoin(c),code);await wait(500);out.v1Seat=await G1.evaluate(()=>net.seat===4&&panel.textContent.includes('1対1'));
-await H.evaluate(()=>netSetSize(4));await wait(200);out.size4=await G1.evaluate(()=>net.size===4);
+out.noDefaultCpu=await H.evaluate(()=>net.seats.every(s=>s.kind!=='cpu'));
+await G1.evaluate(c=>netJoin(c),code);await wait(500);out.firstJoinTeamB=await G1.evaluate(()=>net.team===1);
 for(const G of[G2,G3]){await G.evaluate(c=>netJoin(c),code);await wait(500)}
-await H.evaluate(()=>netSetSize(1));await wait(200);out.shrinkRefused=await H.evaluate(()=>net.size===4);
 out.seatsAuto=await H.evaluate(()=>net.seats.map(s=>s.kind[0]).join(''));
 // G3 を Bチームの空席へ移す（参加は A/B に自動で振り分け）、ホストが CPU を1つ追加
 const g3seat=await G3.evaluate(()=>net.seat);const target=await G3.evaluate(()=>{const aGuest=net.seats.some((s,k)=>k<4&&s.kind==='guest'&&k!==net.seat);return net.seats.findIndex((s,k)=>(aGuest?k>=4:k<4)&&seatOpen(k)&&s.kind==='empty')});

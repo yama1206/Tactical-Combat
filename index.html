@@ -328,7 +328,7 @@ function update(dt){elapsed+=dt;income+=dt;if(income>=cfg.interval){income-=cfg.
  if((deployTimer-=dt)<=0){deployTimer=.5;deployTick()}
  if((frontTimer-=dt)<=0){frontTimer=1;computeFront(0);computeFront(1)}if((visTimer-=dt)<=0){visTimer=.2;for(const e of units)if(e.team!==0)e.vis=units.some(f=>f.team===0&&dist(f,e)<VISION[f.i])||bases.some(b=>b.team===0&&dist(b,e)<240)}
  processPaths();for(const u of units)u.moving=false;
- for(let u of units){let t=T[u.i];u.cd-=dt;u.vx=(u.x-u.px)/dt;u.vy=(u.y-u.py)/dt;u.px=u.x;u.py=u.y;
+ for(let u of units){let t=T[u.i];u.cd-=dt;u.odo=(u.odo||0)+Math.hypot(u.x-u.px,u.y-u.py);u.vx=(u.x-u.px)/dt;u.vy=(u.y-u.py)/dt;u.px=u.x;u.py=u.y;
   let home=near(u,bases.filter(b=>b.team===u.team&&REPAIR_AT[t[8]].includes(b.type)));if(home&&dist(u,home)<55)repairTick(u,dt);
   if(u===selected&&mode==='direct'){u.wasDirect=true;u.landed=false;let dx=(keys.d?1:0)-(keys.a?1:0)+joy[0],dy=(keys.s?1:0)-(keys.w?1:0)+joy[1];if(t[8]===3&&!dx&&!dy){dx=Math.cos(u.hull);dy=Math.sin(u.hull)}move(u,dx,dy,dt);u.a=device==='pc'?Math.atan2(mouse.y-u.y,mouse.x-u.x):Math.atan2(aim[1],aim[0]);if(device==="touch"?touchFire:device==="pad"?fire:mouse.down)shoot(u,u.a,directAimPoint(u));continue}
   if(training&&u.team===1)continue;if((u.thinkT-=dt)<=0){u.thinkT=.25;think(u)}act(u,dt)}
@@ -353,9 +353,8 @@ function buildMapLayer(){mapDirty=false;mapLayer=mapLayer||document.createElemen
   if(hi){m.fillStyle='#00000045';m.beginPath();m.ellipse(o.x+7,o.y+9,o.r*1.02,o.r*.9,0,0,7);m.fill();if(cfg.map==='市街地'){m.fillStyle='#6f6858';m.fillRect(o.x-o.r*.8,o.y-o.r*.8+8,o.r*1.6,o.r*1.6);m.fillStyle=col;m.fillRect(o.x-o.r*.8,o.y-o.r*.8,o.r*1.6,o.r*1.6);m.fillStyle='#ffffff22';m.fillRect(o.x-o.r*.8,o.y-o.r*.8,o.r*1.6,o.r*.25);continue}
    const lift=o.rock?o.r*.25:o.r*.35;m.fillStyle=o.rock?'#55554e':'#2a4428';m.beginPath();m.arc(o.x,o.y,o.r*.92,0,7);m.fill();const gr=m.createRadialGradient(o.x-o.r*.35,o.y-lift-o.r*.4,o.r*.1,o.x,o.y-lift,o.r);gr.addColorStop(0,o.rock?'#a5a59a':'#5b8a4e');gr.addColorStop(1,col);m.fillStyle=gr;m.beginPath();m.arc(o.x,o.y-lift,o.r,0,7);m.fill();continue}m.fillStyle=col;m.beginPath();m.arc(o.x,o.y,o.r,0,7);m.fill()}}
 function buildVignette(w,h){vignette=document.createElement('canvas');vignette.width=w;vignette.height=h;const v=vignette.getContext('2d'),gr=v.createRadialGradient(w/2,h/2,Math.min(w,h)*.35,w/2,h/2,Math.hypot(w,h)*.6);gr.addColorStop(0,'#0000');gr.addColorStop(1,'#0007');v.fillStyle=gr;v.fillRect(0,0,w,h)}
-function drawUnitShape(ctx,i,team,hull,a,r){const col=team?'#d46a59':'#6ba8df',art=ART.img[i]||{},body=(team&&art.body_enemy)||art.body,tur=(team&&art.turret_enemy)||art.turret;
- if(body){ctx.fillStyle=team?'#d46a5955':'#6ba8df55';ctx.beginPath();ctx.arc(0,0,r+4,0,7);ctx.fill();const sc=ART.size[i]/Math.max(body.width,body.height);ctx.save();ctx.rotate(hull);ctx.drawImage(body,-body.width*sc/2,-body.height*sc/2,body.width*sc,body.height*sc);ctx.restore();
-  if(tur){ctx.save();ctx.rotate(a);ctx.drawImage(tur,-tur.width*sc/2,-tur.height*sc/2,tur.width*sc,tur.height*sc);ctx.restore()}else if(ART.turret[i]){ctx.save();ctx.rotate(a);ctx.fillStyle=col;ctx.fillRect(-5,-5,10,10);ctx.fillStyle='#27352e';ctx.fillRect(0,-2,r+9,4);ctx.restore()}return}
+function drawUnitShape(ctx,i,team,hull,a,r,u){const col=team?'#d46a59':'#6ba8df',L=ART.img[i];
+ if(L&&L.main){ctx.fillStyle=team?'#d46a5955':'#6ba8df55';ctx.beginPath();ctx.arc(0,0,r+4,0,7);ctx.fill();drawParts(ctx,i,team,hull,a,u);if(ART.turret[i]&&!L.turret){ctx.save();ctx.rotate(a);ctx.fillStyle=col;ctx.fillRect(-5,-5,10,10);ctx.fillStyle='#27352e';ctx.fillRect(0,-2,r+9,4);ctx.restore()}return}
  ctx.save();ctx.rotate(hull);ctx.fillStyle='#28342c';ctx.fillRect(-r,-r,r*2,r*2);ctx.fillStyle=col;if(T[i][8]===0){ctx.beginPath();ctx.arc(0,0,7,0,7);ctx.fill()}else if(T[i][8]>=2){ctx.beginPath();ctx.moveTo(20,0);ctx.lineTo(-14,-15);ctx.lineTo(-7,0);ctx.lineTo(-14,15);ctx.closePath();ctx.fill()}else{ctx.fillRect(-12,-10,24,20)}ctx.rotate(a-hull);ctx.fillStyle=col;ctx.fillRect(-5,-5,10,10);ctx.fillStyle='#27352e';ctx.fillRect(0,-2,r+9,4);ctx.restore()}
 function orderPoint(u,o){switch(o.k){case'move':case'hold':return{x:o.x,y:o.y};case'attack':if(o.uid!=null){const e=unitMap.get(o.uid);return e&&seen(e)?e:null}return{x:o.x,y:o.y};case'defend':return o.bid!=null?bases[o.bid]:{x:o.x,y:o.y};case'capture':return bases[o.bid];case'follow':return unitMap.get(o.uid)||null;case'retreat':return u.repairBid!=null?bases[u.repairBid]:null}return null}
 function drawMarker(k,p,col,lw){g.strokeStyle=col;g.fillStyle=col;g.lineWidth=lw;g.beginPath();if(k==='move'){g.arc(p.x,p.y,6*lw,0,7);g.stroke();g.beginPath();g.moveTo(p.x,p.y);g.lineTo(p.x,p.y-14*lw);g.lineTo(p.x+9*lw,p.y-11*lw);g.lineTo(p.x,p.y-8*lw);g.fill()}else if(k==='attack'){const s=10*lw;g.arc(p.x,p.y,s,0,7);g.moveTo(p.x-s*1.5,p.y);g.lineTo(p.x+s*1.5,p.y);g.moveTo(p.x,p.y-s*1.5);g.lineTo(p.x,p.y+s*1.5);g.stroke()}else if(k==='defend'){g.arc(p.x,p.y,60,0,7);g.stroke()}else if(k==='capture'){g.rect(p.x-40,p.y-40,80,80);g.stroke()}else if(k==='follow'){g.arc(p.x,p.y,22,0,7);g.stroke()}else if(k==='retreat'){g.rect(p.x-38,p.y-38,76,76);g.stroke()}}
@@ -373,7 +372,7 @@ function draw(){let w=c.clientWidth,h=c.clientHeight;if(c.width!==w||c.height!==
  drawOrders();
  const vis=units.filter(seen).sort((a,b)=>ALT[a.i]-ALT[b.i]||a.y-b.y);
  if(hi)for(const u of vis){const al=ALT[u.i];g.fillStyle=al?'#00000030':'#00000048';g.beginPath();g.ellipse(u.x+3+al*.45,u.y+4+al*.7,u.r*(al?1.1:1.05),u.r*(al?.7:.8),0,0,7);g.fill()}
- for(let u of vis){let t=T[u.i],al=ALT[u.i]*(u.landed?0:1)/tl,y=u.y-al;g.save();g.translate(u.x,y);drawUnitShape(g,u.i,u.team,u.hull,u.a,u.r);g.restore();if(u===selected||chosen.includes(u)){g.strokeStyle='#ffdf70';g.lineWidth=2;g.beginPath();g.arc(u.x,y,u.r+7,0,7);g.stroke()}g.fillStyle='#25342b';g.fillRect(u.x-15,y-u.r-9,30,4);g.fillStyle='#a5e47e';g.fillRect(u.x-15,y-u.r-9,30*Math.max(0,u.hp)/t[2],4);if(u.team===0)drawBadge(u)}
+ for(let u of vis){let t=T[u.i],al=ALT[u.i]*(u.landed?0:1)/tl,y=u.y-al;g.save();g.translate(u.x,y);drawUnitShape(g,u.i,u.team,u.hull,u.a,u.r,u);g.restore();if(u===selected||chosen.includes(u)){g.strokeStyle='#ffdf70';g.lineWidth=2;g.beginPath();g.arc(u.x,y,u.r+7,0,7);g.stroke()}g.fillStyle='#25342b';g.fillRect(u.x-15,y-u.r-9,30,4);g.fillStyle='#a5e47e';g.fillRect(u.x-15,y-u.r-9,30*Math.max(0,u.hp)/t[2],4);if(u.team===0)drawBadge(u)}
  for(let p of shots){if(p.kind==='shell'){const k=p.t/p.dur,hgt=Math.sin(Math.PI*k)*60;g.fillStyle='#0005';g.beginPath();g.arc(p.x,p.y,3,0,7);g.fill();g.fillStyle='#ffe8a0';g.beginPath();g.arc(p.x,p.y-hgt,4+hgt/30,0,7);g.fill()}else if(p.kind==='bomb'){const k=1-p.t/p.dur;g.fillStyle='#222';g.beginPath();g.arc(p.x,p.y-24*k,3+3*k,0,7);g.fill()}else{g.fillStyle='#ffe8a0';g.beginPath();g.arc(p.x,p.y,2,0,7);g.fill()}}
  for(const e of effects){const k=e.t/e.dur;g.globalAlpha=1-k;g.fillStyle='#ffb35c';g.beginPath();g.arc(e.x,e.y,e.r*(.4+.6*k),0,7);g.fill();g.globalAlpha=1}
  if(mode==='command'&&device==='pad'){const s=12/cam.z;g.strokeStyle='#ffdf70';g.lineWidth=2/cam.z;g.beginPath();g.arc(cursor.x,cursor.y,s,0,7);g.moveTo(cursor.x-s*1.6,cursor.y);g.lineTo(cursor.x+s*1.6,cursor.y);g.moveTo(cursor.x,cursor.y-s*1.6);g.lineTo(cursor.x,cursor.y+s*1.6);g.stroke()}
@@ -412,7 +411,7 @@ let toastT=0;function toast(s){if(!s)return;toastEl.textContent=s;toastEl.style.
 function layoutUI(){const hb=hudEl.getBoundingClientRect();mini.style.top=(hb.bottom+6)+'px';const gb=guide.getBoundingClientRect();cmdbar.style.bottom=(innerHeight-gb.top+6)+'px';const cw=mini.clientWidth;if(cw){mini.style.height=Math.round(cw*H/W)+'px';const dpr=Math.min(2,devicePixelRatio||1),pw=Math.round(cw*dpr),ph=Math.round(cw*H/W*dpr);if(mini.width!==pw||mini.height!==ph){mini.width=pw;mini.height=ph;miniDirty=true}}}
 function cycleZoom(){const z=cmdView.zoom<1.5?2:cmdView.zoom<2.5?3:1;cmdView.zoom=z;const s=getSel();if(z>1&&s.length){cmdView.x=s.reduce((a,u)=>a+u.x,0)/s.length;cmdView.y=s.reduce((a,u)=>a+u.y,0)/s.length}}
 function iconHTML(i,team=0,s=36){return`<canvas class="uicon" width="${s*2}" height="${s*2}" style="width:${s}px;height:${s}px" data-i="${i}" data-team="${team}"></canvas>`}
-function paintIcons(root=panel){root.querySelectorAll('canvas.uicon').forEach(cv=>{const x=cv.getContext('2d'),i=+cv.dataset.i,s=cv.width,r=T[i][8]===0?8:15,size=ART.img[i]&&ART.img[i].body?ART.size[i]+8:r*2+16;x.clearRect(0,0,s,s);x.save();x.translate(s/2,s/2);x.scale(s*.92/size,s*.92/size);drawUnitShape(x,i,+cv.dataset.team,-Math.PI/2,-Math.PI/2,r);x.restore()})}
+function paintIcons(root=panel){root.querySelectorAll('canvas.uicon').forEach(cv=>{const x=cv.getContext('2d'),i=+cv.dataset.i,s=cv.width,r=T[i][8]===0?8:15,size=ART.img[i]&&ART.img[i].main?ART.size[i]+8:r*2+16;x.clearRect(0,0,s,s);x.save();x.translate(s/2,s/2);x.scale(s*.92/size,s*.92/size);drawUnitShape(x,i,+cv.dataset.team,-Math.PI/2,-Math.PI/2,r);x.restore()})}
 
 // ---------- 13 入力 ----------
 function cycle(){let a=units.filter(u=>u.team===0);selected=a[(a.indexOf(selected)+1)%a.length]||null;mode='direct';pendingCmd=null;rallyPick=-1}
@@ -443,11 +442,38 @@ function pad(dt){let p=navigator.getGamepads?.()[0];if(!p)return;let a=p.axes,b=
   else if(b[0]&&!prev[0]&&swapBase(selected))swapPanel();
   if(b[5]&&!prev[5])cycle();if(b[3]&&!prev[3])switchMode();if(b[2]&&!prev[2])production();if(b[9]&&!prev[9])menu()}prev=b}
 
-// ---------- 14 ユニット画像（assets/units/、無ければ従来描画） ----------
-// 命名: {key}_body.png（車体）/{key}_turret.png（砲塔、任意）/ 敵色版 {key}_body_enemy.png・{key}_turret_enemy.png（任意）
-// 画像は右向き(0度)の真上視点。車体と砲塔は同じキャンバスサイズで、回転中心＝画像中心。
-const ART={dir:'assets/units/',keys:['infantry','at_infantry','recon','light_tank','heavy_tank','artillery','anti_air','attack_heli','fighter','bomber'],size:[24,24,40,44,52,46,44,50,52,60],turret:[0,0,1,1,1,1,1,0,0,0],img:[]};
-function loadArt(){if(location.protocol==='about:')return;ART.keys.forEach((key,i)=>{const slot=ART.img[i]={},load=(name,then)=>{const im=new Image();im.onload=()=>{slot[name]=im;paintIcons();if(then)then()};im.onerror=()=>{};im.src=ART.dir+key+'_'+name+'.png'};load('body',()=>{load('body_enemy');if(ART.turret[i]){load('turret',()=>load('turret_enemy'))}})})}
+// ---------- 14 ユニット画像（パーツ分割・組み立て・アニメーション） ----------
+// 画像は assets/units/<key>/<パーツ名>.png（詳細は ASSETS.md）。真上視点・右向き(0度)・透過PNG。
+// 座標(at・recoil)は「512x512 キャンバス換算のピクセル」、原点はキャンバス中心。1024px等で作っても全パーツ同サイズなら自動換算。size=表示する車体キャンバス幅(ワールドpx)。
+// rot: hull=車体と一緒に回る / turret=照準方向へ回る（at=車体上の取付位置） / barrel=砲塔に付いて回る（at=砲塔回転軸からの位置、recoil=射撃時の後退量）
+//      spin=常時回転（speed rad/s、ローター・プロペラ） / scroll=移動距離に応じて模様が流れる（履帯・タイヤ。左右方向に繰り返せる絵）
+// pivot=[x,y] パーツ画像内の回転軸（省略時は画像中心）/ ats=複数位置に同じ絵を描く / scale=倍率 / z=描画順 / tint=白いパーツを軍の色で自動着色
+// 敵色の専用版は <パーツ名>_enemy.png（任意）。main のパーツが読めた兵種だけ画像描画、無ければ従来の図形描画。
+const ART={dir:'assets/units/',keys:['infantry','at_infantry','recon','light_tank','heavy_tank','artillery','anti_air','attack_heli','fighter','bomber'],size:[30,30,46,50,60,54,50,60,62,72],turret:[0,0,1,1,1,1,1,0,0,0],img:[],
+ parts:{
+  infantry:[{n:'body',main:1},{n:'mark',tint:1}],
+  at_infantry:[{n:'body',main:1},{n:'mark',tint:1}],
+  recon:[{n:'wheels',rot:'scroll'},{n:'hull',main:1},{n:'mark',tint:1},{n:'barrel',rot:'barrel',at:[60,0],recoil:6},{n:'turret',rot:'turret',at:[-30,0]}],
+  light_tank:[{n:'tracks',rot:'scroll'},{n:'hull',main:1},{n:'mark',tint:1},{n:'barrel',rot:'barrel',at:[110,0],recoil:24},{n:'turret',rot:'turret',at:[-20,0]}],
+  heavy_tank:[{n:'tracks',rot:'scroll'},{n:'hull',main:1},{n:'mark',tint:1},{n:'barrel',rot:'barrel',at:[120,0],recoil:30},{n:'turret',rot:'turret',at:[-25,0]}],
+  artillery:[{n:'tracks',rot:'scroll'},{n:'hull',main:1},{n:'mark',tint:1},{n:'barrel',rot:'barrel',at:[130,0],recoil:36},{n:'turret',rot:'turret',at:[-60,0]}],
+  anti_air:[{n:'tracks',rot:'scroll'},{n:'hull',main:1},{n:'mark',tint:1},{n:'barrel',rot:'barrel',at:[80,0],recoil:10},{n:'turret',rot:'turret',at:[-20,0]}],
+  attack_heli:[{n:'hull',main:1},{n:'mark',tint:1},{n:'tail_rotor',rot:'spin',speed:45,at:[-200,0]},{n:'rotor',rot:'spin',speed:28,at:[20,0]}],
+  fighter:[{n:'hull',main:1},{n:'mark',tint:1}],
+  bomber:[{n:'hull',main:1},{n:'mark',tint:1},{n:'prop',rot:'spin',speed:35,ats:[[20,-110],[20,110],[0,-180],[0,180]]}]}};
+function tinted(im,t){const cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;const x=cv.getContext('2d');x.drawImage(im,0,0);x.globalCompositeOperation='multiply';x.fillStyle=t?'#e0503f':'#3f8fe8';x.fillRect(0,0,cv.width,cv.height);x.globalCompositeOperation='destination-in';x.drawImage(im,0,0);return cv}
+function loadArt(){if(location.protocol==='about:')return;ART.keys.forEach((key,i)=>{const P=ART.parts[key],L=ART.img[i]={order:P.map((p,k)=>({...p,z:p.z??k})).sort((a,b)=>a.z-b.z)},mainP=P.find(p=>p.main);
+ const load=(p,suf,then)=>{const im=new Image();im.onload=()=>{L[p.n+suf]=im;if(!suf&&p.tint){L[p.n+'_t0']=tinted(im,0);L[p.n+'_t1']=tinted(im,1)}if(!suf&&p.main)L.main=im;paintIcons();if(then)then()};im.onerror=()=>{};im.src=ART.dir+key+'/'+p.n+suf+'.png'};
+ load(mainP,'',()=>{for(const p of P){if(p!==mainP)load(p,'');load(p,'_enemy')}})})}
+// パーツを組み立てて描画（ctx は単位中心に移動済み）
+function drawParts(ctx,i,team,hull,a,u){const L=ART.img[i],sc=ART.size[i]/L.main.width,tu=L.order.find(p=>p.rot==='turret'),tAt=tu&&tu.at||[0,0],rel=a-hull,k=L.main.width/512,fired=u?clamp((u.cd/T[i][6]-.7)/.3,0,1):0;
+ ctx.save();ctx.rotate(hull);ctx.scale(sc,sc);
+ for(const p of L.order){const im=(team&&L[p.n+'_enemy'])||(p.tint&&L[p.n+'_t'+team])||L[p.n];if(!im)continue;const s=p.scale||1,w=im.width*s,h=im.height*s,pv=p.pivot?[p.pivot[0]*s,p.pivot[1]*s]:[w/2,h/2];
+  for(const at of p.ats||[p.at||[0,0]]){ctx.save();
+   if(p.rot==='turret'){ctx.translate(at[0]*k,at[1]*k);ctx.rotate(rel)}else if(p.rot==='barrel'){ctx.translate(tAt[0]*k,tAt[1]*k);ctx.rotate(rel);ctx.translate((at[0]-(p.recoil||0)*fired)*k,at[1]*k)}else if(p.rot==='spin'){ctx.translate(at[0]*k,at[1]*k);ctx.rotate(elapsed*(p.speed||20)%(Math.PI*2))}else ctx.translate(at[0]*k,at[1]*k);
+   if(p.rot==='scroll'){const off=((u&&u.odo||0)/sc*(p.speed||1))%w;ctx.beginPath();ctx.rect(-pv[0],-pv[1],w,h);ctx.clip();ctx.drawImage(im,-pv[0]-off,-pv[1],w,h);ctx.drawImage(im,-pv[0]-off+w,-pv[1],w,h)}else ctx.drawImage(im,-pv[0],-pv[1],w,h);
+   ctx.restore()}}
+ ctx.restore()}
 
 // ---------- 15 起動 ----------
 let lastViewport=[innerWidth,innerHeight],layoutT=0,cmdT=0;

@@ -60,6 +60,10 @@ const GX=[G1,G2,G3].find(G=>G!==GA&&G!==GB),gxs=await GX.evaluate(()=>net.seat);
 await H.evaluate(()=>{const hq=bases.find(b=>b.team===1&&b.type==='司令部');for(const u of units.filter(u=>u.team===1&&dist(u,hq)<60))u.hp=0;const inf=spawn(0,0,hq.x,hq.y);inf.order={k:'hold',x:hq.x,y:hq.y};hq.p=19.9;hq.by=0});await wait(1200);
 out.endHost=await H.evaluate(()=>panel.textContent.slice(0,7));out.endA=await GA.evaluate(()=>panel.textContent.slice(0,7));out.endB=await GB.evaluate(()=>panel.textContent.slice(0,7));
 out.results=out.endHost==='VICTORY'&&out.endA==='VICTORY'&&out.endB.startsWith('DEFEAT');
+// 戦績画面：全員に同じ集計（席ごと・名前つき）が届き、自分のチームが「味方」として先頭に出る
+const hostRows=await H.evaluate(()=>JSON.stringify(lastResult.rows));out.statsSame=await GB.evaluate(r=>JSON.stringify(lastResult.rows)===r,hostRows)&&await GA.evaluate(r=>JSON.stringify(lastResult.rows)===r,hostRows);
+out.statsTable=await GB.evaluate(()=>{const t=panel.querySelector('table.res'),tm=[...t.querySelectorAll('tr.tm')].map(x=>x.textContent);return lastResult.rows.length===net.seats.filter(s=>s.kind!=='empty').length&&tm[0].startsWith('味方')&&tm[0].includes('敗北')&&t.textContent.includes('レム')&&!!t.querySelector('tr.me')&&panel.querySelectorAll('button').length>=1});
+out.statsCap=await H.evaluate(()=>lastResult.rows.filter(r=>r.team===0).reduce((s,r)=>s+r.cap,0)>=1&&lastResult.rows.some(r=>r.dmg>0||r.prod>0));
 await H.evaluate(()=>menu());await GA.evaluate(()=>menu());out.rematch=await H.evaluate(()=>panel.textContent.includes('Aチーム'))&&await GA.evaluate(()=>panel.textContent.includes('準備完了'));
 // ホストが部屋を閉じる
 await H.evaluate(()=>netLeave());await wait(500);out.hostLeave=await GA.evaluate(()=>[net.role,panel.textContent.includes('閉じました')].join());

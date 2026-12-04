@@ -8,6 +8,7 @@ node tests/parts.test.js        # パーツ画像の読み込み・自動着色�
 node tests/background.test.js   # 背景・拠点画像の読み込み、チーム色、画像なし時の従来描画
 node tests/forest.test.js       # 森（通行可・減速）、森の中は近距離でのみ発見、発砲で露見、CPUにも霧
 node tests/seal.test.js         # 敵歩兵が工場・空港の上にいる間は生産・出撃・交代できない（封鎖）
+node tests/stats.test.js        # 戦績：与ダメージ・撃破・損失・生産・占領の集計、範囲攻撃の持ち主、MVP、戦績画面
 node tests/gamepad.test.js      # 仮想パッドで タイトル→編成→出撃→生産→指揮モードのボタン操作→全体指示→メニュー
 node tests/keyconfig.test.js    # キーコンフィグ：ボタン割り当て・重複の入れ替え・取消・保存/再読み込み・戦闘で反映・初期化
 node tests/audio.test.js        # サウンド：解除・合成波形・兵種別発射音/爆発/占領/収入/クリック・発音数上限・音量/消音/Mキー・BGM切替

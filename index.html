@@ -5,7 +5,7 @@
 @media(orientation:landscape) and (max-height:480px){#mini{width:clamp(100px,20vw,160px)}}
 #cmdbar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(48px + env(safe-area-inset-bottom));display:none;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px;width:max-content;max-width:calc(100% - 16px);background:#17221dd8;padding:6px;border-radius:8px}
 #cmdbar button,#cmdbar select{padding:6px 9px}
-.padf{outline:3px solid #ffdf70!important;outline-offset:2px;box-shadow:0 0 0 6px #0009!important}.diag{font-size:12px;text-align:left;border-collapse:collapse;margin:4px auto 10px}.diag th{white-space:nowrap;padding:2px 8px;opacity:.75;font-weight:normal;vertical-align:top}.diag td{padding:2px 8px}.keycfg{display:grid;gap:4px;max-width:460px;margin:0 auto 6px}.keycfg button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;margin:0;text-align:left}.keycfg b{min-width:70px;text-align:center;padding:1px 8px;border:1px solid #fff6;border-radius:6px}.bindwait{background:#a07a2c55;padding:6px;border-radius:6px}.padhint{display:none;font-size:12px;opacity:.8;margin-top:10px}body.pad .padhint{display:block}#cmdbar .on{background:#a07a2c;border-color:#e6d9ad}
+.padf{outline:3px solid #ffdf70!important;outline-offset:2px;box-shadow:0 0 0 6px #0009!important}.reswrap{max-width:100%;overflow-x:auto;margin:6px auto}.res{border-collapse:collapse;font-size:13px;margin:0 auto;white-space:nowrap}.res th,.res td{padding:3px 8px;border-bottom:1px solid #fff2}.res td{text-align:right}.res th{text-align:left;font-weight:normal}.res tr.tm th{font-weight:bold;padding-top:8px;color:#ffdf70}.res tr.me{background:#2a5aa033}.res tr.mvp{background:#ffd84a26}.res tr.tm th{white-space:normal}@media(max-width:520px){.res{font-size:11px}.res th,.res td{padding:2px 3px}}.mvpb{background:#ffd84a;color:#222;border-radius:4px;padding:0 4px;font-size:11px}.diag{font-size:12px;text-align:left;border-collapse:collapse;margin:4px auto 10px}.diag th{white-space:nowrap;padding:2px 8px;opacity:.75;font-weight:normal;vertical-align:top}.diag td{padding:2px 8px}.keycfg{display:grid;gap:4px;max-width:460px;margin:0 auto 6px}.keycfg button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;margin:0;text-align:left}.keycfg b{min-width:70px;text-align:center;padding:1px 8px;border:1px solid #fff6;border-radius:6px}.bindwait{background:#a07a2c55;padding:6px;border-radius:6px}.padhint{display:none;font-size:12px;opacity:.8;margin-top:10px}body.pad .padhint{display:block}#cmdbar .on{background:#a07a2c;border-color:#e6d9ad}
 #cmdSel{padding:0 4px;min-width:5ch;text-align:center;font-variant-numeric:tabular-nums}
 @media(pointer:coarse){#cmdbar button,#cmdbar select{min-height:40px;padding:4px 8px;font-size:13px}}
 #toast{position:absolute;left:50%;top:36%;transform:translate(-50%,-50%);background:#17221df0;border:1px solid #71836b;padding:8px 14px;border-radius:8px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:5;max-width:90vw;text-align:center}
@@ -22,7 +22,7 @@
 .seats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.seats h3{margin:4px 0}.seat{padding:3px 6px;margin:2px 0;border:1px solid #ffffff22;border-radius:4px;font-size:14px}.seat.me{border-color:#ffdf70}.seat small{margin-left:4px;color:#cde}#panel .seat button{padding:2px 8px;margin:0 0 0 4px;min-height:0;font-size:13px}
 </style></head><body><canvas id="c"></canvas><div id="hud"><span id="stats"><span>資金 <b id="hudMoney"></b></span><span id="hudCount"></span><span id="hudTime"></span><span id="hudMode"></span></span><button onclick="switchMode()">指揮</button><button onclick="cycle()">切替</button><button onclick="production()">生産</button><button onclick="orders()">全体指示</button><button onclick="menu()">メニュー</button><button id="swapBtn" onclick="swapPanel()" style="display:none">交代</button></div><canvas id="mini"></canvas><div id="cmdbar"></div><div id="guide"></div><div id="touch"><div class="stick" id="left"><i></i></div><div class="stick" id="right"><i></i></div></div><div id="panel"></div><div id="toast"></div><script>
 // バージョン：更新（プッシュ）のたびに VERSION と BUILD を上げ、CHANGELOG の見出しにも同じ番号を書く。画像URLにも付けてキャッシュを避ける
-const VERSION='0.11.0',BUILD='2026-12-05',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
+const VERSION='0.12.0',BUILD='2026-12-05',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
 'use strict';
 /* =====================================================================
    TACTICAL COMBAT v0.2  (単一ファイル構成)
@@ -146,10 +146,10 @@ function muzzle(u,a=u.a){const i=u.i,L=ART.img[i],tl=tiltOf();let x=u.x,y=u.y,h=
  else{x+=Math.cos(a)*(u.r+9);y+=Math.sin(a)*(u.r+9)}
  return{x,y,h}}
 function shoot(u,a,pt){let t=T[u.i];if(u.cd>0)return false;u.cd=t[6];u.a=a;u.revealT=REVEAL_T;const mz=muzzle(u,a);if(u.i!==9&&(net.role==='host'||seen(u)||u.team===0))effects.push({x:mz.x,y:mz.y,h:mz.h,r:u.i<2?4:8,t:0,dur:.12,flash:1,vt:[visTo(0,u),visTo(1,u)]});
- if(u.i===5){const d=pt?clamp(Math.hypot(pt.x-u.x,pt.y-u.y),120,t[5]):t[5]*.7;shots.push({kind:'shell',x:mz.x,y:mz.y,sx:mz.x,sy:mz.y,h:mz.h,tx:clamp(u.x+Math.cos(a)*d,0,W),ty:clamp(u.y+Math.sin(a)*d,0,H),t:0,dur:2,team:u.team,i:u.i,life:1})}
- else if(u.i===9)shots.push({kind:'bomb',x:u.x,y:u.y,h:mz.h,t:0,dur:.6,team:u.team,i:u.i,life:1});
- else shots.push({x:mz.x,y:mz.y,h:mz.h,a,team:u.team,i:u.i,life:t[5]/450,speed:450});return true}
-function splash(x,y,R,team,i){effects.push({x,y,r:R,t:0,dur:.45});for(const v of units){if(v.team===team||T[v.i][8]>=2)continue;const m=M[i][T[v.i][8]];if(!m)continue;const d=Math.hypot(v.x-x,v.y-y);if(d>R+v.r)continue;v.hp-=T[i][3]*m*(1-.5*clamp(d/R,0,1))}
+ if(u.i===5){const d=pt?clamp(Math.hypot(pt.x-u.x,pt.y-u.y),120,t[5]):t[5]*.7;shots.push({kind:'shell',x:mz.x,y:mz.y,sx:mz.x,sy:mz.y,h:mz.h,tx:clamp(u.x+Math.cos(a)*d,0,W),ty:clamp(u.y+Math.sin(a)*d,0,H),t:0,dur:2,team:u.team,pl:u.pl,i:u.i,life:1})}
+ else if(u.i===9)shots.push({kind:'bomb',x:u.x,y:u.y,h:mz.h,t:0,dur:.6,team:u.team,pl:u.pl,i:u.i,life:1});
+ else shots.push({x:mz.x,y:mz.y,h:mz.h,a,team:u.team,pl:u.pl,i:u.i,life:t[5]/450,speed:450});return true}
+function splash(x,y,R,team,i,pl){effects.push({x,y,r:R,t:0,dur:.45});for(const v of units){if(v.team===team||T[v.i][8]>=2)continue;const m=M[i][T[v.i][8]];if(!m)continue;const d=Math.hypot(v.x-x,v.y-y);if(d>R+v.r)continue;hurt(v,T[i][3]*m*(1-.5*clamp(d/R,0,1)),team,pl)}
  for(const o of terrain)if(o.hp>0&&!o.rock&&!o.forest&&Math.hypot(o.x-x,o.y-y)<R+o.r){o.hp-=T[i][3]*.5;if(o.hp<=0)terrainBroken()}}
 // 直接操作中の自走砲の着弾点（PC=マウス位置、パッド/タッチ=照準方向の敵を補助）
 function directAimPoint(u){if(u.i!==5)return null;if(device==='pc')return{x:mouse.x,y:mouse.y};let best=null,bd=1e9;for(const e of units){if(e.team===u.team||isAir(e)||!seen(e))continue;const d=dist(u,e);if(d<120||d>T[5][5])continue;if(Math.abs(angDiff(Math.atan2(e.y-u.y,e.x-u.x),u.a))<.22&&d<bd){bd=d;best=e}}return best?{x:best.x,y:best.y}:null}
@@ -299,13 +299,13 @@ function deployEntry(team,k,quiet){const r=reserve[team][k];if(!r||r.cool>0)retu
  reserve[team].splice(k,1);const u=spawn(r.i,team,p.x,p.y,r.hp);u.pl=r.pl;if(r.retreatAt!=null)u.retreatAt=r.retreatAt;if(r.order&&r.order.k!=='free')u.order=r.order;else applyAfter(u,bases[fb],fb);if(!quiet)notify(team,T[r.i][0]+'が出撃しました');return'ok'}
 function deployTick(){for(const team of[0,1]){if(!autoDep(team))continue;if(team===1&&training)continue;let guard=10;while(guard--&&deployedCount(team)<capD(team)){const k=reserve[team].findIndex(r=>r.cool<=0&&bases.some(b=>b.team===team&&b.type===facType(r.i)));if(k<0||deployEntry(team,k,team===1&&!net.role)!=='ok')break}}}
 function buy(i,team,bid){const t=T[i],ty=facType(i);if(bid==null){let best=-1,bq=1e9;bases.forEach((b,k)=>{if(b.team===team&&b.type===ty){const q=queue.filter(v=>v.bid===k).length+(sealed(b)?100:0);if(q<bq){bq=q;best=k}}});bid=best}
- const b=bases[bid];if(!b||b.team!==team||b.type!==ty)return'nofac';if(money[team]<t[1])return'money';if(rosterCount(team)>=capR(team))return'cap';money[team]-=t[1];queue.push({id:nextId++,i,team,bid,left:t[7],total:t[7],wait:false,pl:actorPl});return'ok'}
+ const b=bases[bid];if(!b||b.team!==team||b.type!==ty)return'nofac';if(money[team]<t[1])return'money';if(rosterCount(team)>=capR(team))return'cap';money[team]-=t[1];queue.push({id:nextId++,i,team,bid,left:t[7],total:t[7],wait:false,pl:actorPl});stOf(stKey(team,actorPl)).prod++;return'ok'}
 function cancelQ(id){const k=queue.findIndex(q=>q.id===id);if(k<0)return;const q=queue[k];money[q.team]+=T[q.i][1];queue.splice(k,1);refreshProd()}
 // 生産完了：出撃枠に空きがあり（プレイヤーは自動出撃ON時）出口が空いていれば出撃、枠が無ければ倉庫へ
 function tickProduction(dt){for(const q of[...queue]){const b=bases[q.bid];if(!b||b.team!==q.team){cancelQ(q.id);continue}if(queue.find(v=>v.bid===q.bid)!==q)continue;q.left-=dt;if(q.left>0)continue;q.left=0;
   const want=deployedCount(q.team)<capD(q.team)&&autoDep(q.team);if(want){const p=exitPoint(b,q.i,q.team);if(!p){q.wait=true;if(!sealed(b))clearExit(b,q.team);continue}q.wait=false;queue.splice(queue.indexOf(q),1);const u=spawn(q.i,q.team,p.x,p.y);u.pl=q.pl;applyAfter(u,b,q.bid)}
   else{queue.splice(queue.indexOf(q),1);reserve[q.team].push(resEntry(q.i,T[q.i][2],0,q.team===0||net.role?cfg.retreat/100:.25,null,q.pl));notify(q.team,T[q.i][0]+'を倉庫へ格納しました')}}
- bases.forEach((b,k)=>{if(b.team<0||!(b.repeat>=0||b.auto)||queue.some(q=>q.bid===k))return;const i=b.repeat>=0?b.repeat:autoPick(b.team,b.type);if(i>=0&&!(b.team===1&&!net.role&&sealed(b)&&bases.some(o=>o!==b&&o.team===1&&o.type===b.type&&!sealed(o))))buy(i,b.team,k)})}
+ bases.forEach((b,k)=>{if(b.team<0||!(b.repeat>=0||b.auto)||queue.some(q=>q.bid===k))return;const i=b.repeat>=0?b.repeat:autoPick(b.team,b.type);if(i>=0&&!(b.team===1&&!net.role&&sealed(b)&&bases.some(o=>o!==b&&o.team===1&&o.type===b.type&&!sealed(o)))){const sv=actorPl;actorPl=b.setBy;try{buy(i,b.team,k)}finally{actorPl=sv}}})}
 function autoPick(team,type){const foe=units.filter(u=>u.team!==team),mine=units.filter(u=>u.team===team).concat(reserve[team],queue.filter(q=>q.team===team)),n=(a,f)=>a.filter(f).length,has=i=>n(mine,u=>u.i===i),eAir=n(foe,u=>T[u.i][8]>=2),eVeh=n(foe,u=>T[u.i][8]===1);let wish;
  if(type==='空港')wish=eAir>has(8)?[8,7]:[7,9,8];else if(eAir>has(6)*2+has(8))wish=[6,0];else if(has(0)+has(1)<2)wish=[0,1];else if(eVeh>has(1)+has(3)+has(4))wish=[1,3,4];else wish=[3,2,5,1,4,0].sort((a,b)=>has(a)-has(b));
  const ok=wish.filter(i=>T[i][1]<=money[team]);return ok.length?ok[0]:-1}
@@ -337,7 +337,7 @@ function refreshProd(){if(!prodOpen)return;const set=(id,v)=>{const e=document.g
 function orders(){show('<h2>全体指示</h2><p><small>個別命令を持たない（自由行動の）味方に適用されます</small></p>'+['自由行動','総攻撃','防衛重視','占領重視','集合','総撤退'].map(x=>`<button ${order===x?'style="background:#a07a2c"':''} onclick="A('order','${x}');hide()">${x}</button>`).join('')+'<button onclick="hide()">戻る</button>');paused=false}
 
 // ---------- 9 開始・更新 ----------
-function start(tr,picks,foe,forces){training=tr;units=[];shots=[];effects=[];queue=[];terrain=[];reserve=[[],[]];unitMap=new Map();lastSeen[0].clear();lastSeen[1].clear();nextId=1;seed=(Date.now()>>>0)||1;
+function start(tr,picks,foe,forces){training=tr;ST={};units=[];shots=[];effects=[];queue=[];terrain=[];reserve=[[],[]];unitMap=new Map();lastSeen[0].clear();lastSeen[1].clear();nextId=1;seed=(Date.now()>>>0)||1;
  const fund=tr?999999:cfg.funds,cpu=foe&&foe.length?foe.slice(0,cfg.deploy):cpuFormation(cfg.funds),cost=a=>a.reduce((s,i)=>s+T[i][1],0);picks=(picks&&picks.length?picks:[0]).slice(0,cfg.deploy);money=[tr?999999:Math.max(0,fund-cost(picks)),Math.max(0,cfg.funds-cost(cpu))];
  elapsed=income=enemyTimer=0;order='自由行動';mode='direct';pendingCmd=null;rallyPick=-1;chosen=[];cmdView={x:W/2,y:H/2,zoom:1};
  bases=[[180,550,0,'司令部'],[300,350,0,'工場'],[300,750,0,'空港'],[1620,550,1,'司令部'],[1500,350,1,'工場'],[1500,750,1,'空港'],[650,250,-1,'都市'],[1150,850,-1,'都市'],[900,550,-1,'都市']].map(([x,y,team,type])=>({x,y,team,type,p:0,by:-1,rally:null,after:'free',repeat:-1,auto:false}));
@@ -358,18 +358,35 @@ function update(dt){elapsed+=dt;netRD=net.role==='host'?remoteDirect():null;inco
   if(u===selected&&mode==='direct'){u.wasDirect=true;u.landed=false;let dx=(keys.d?1:0)-(keys.a?1:0)+joy[0],dy=(keys.s?1:0)-(keys.w?1:0)+joy[1];if(t[8]===3&&!dx&&!dy){dx=Math.cos(u.hull);dy=Math.sin(u.hull)}move(u,dx,dy,dt);u.a=device==='pc'?Math.atan2(mouse.y-u.y,mouse.x-u.x):Math.atan2(aim[1],aim[0]);if(device==="touch"?touchFire:device==="pad"?fire:mouse.down)shoot(u,u.a,directAimPoint(u));continue}
   if(netRD&&netRD.has(u.id)){const I=netRD.get(u.id).in||{};u.wasDirect=true;u.landed=false;let dx=clamp(+I.dx||0,-1.5,1.5),dy=clamp(+I.dy||0,-1.5,1.5);if(t[8]===3&&!dx&&!dy){dx=Math.cos(u.hull);dy=Math.sin(u.hull)}move(u,dx,dy,dt);if(Number.isFinite(I.a))u.a=I.a;if(I.f)shoot(u,u.a,I.pt&&Number.isFinite(I.pt.x)?clampPt(I.pt):null);continue}
   if(training&&u.team===1)continue;if((u.thinkT-=dt)<=0){u.thinkT=.25;think(u)}act(u,dt)}
- for(let b of bases){let a=units.filter(u=>T[u.i][8]===0&&dist(u,b)<42),s=new Set(a.map(u=>u.team));if(s.size===1&&a[0].team!==b.team){if(b.by!==a[0].team){b.by=a[0].team;b.p=0}b.p+=dt;if(b.p>=(b.team<0?10:20)){let old=b.team;b.team=b.by;b.p=0;b.repeat=-1;b.auto=false;b.rally=null;b.after='free';miniDirty=true;if(b.type==='司令部'&&old>=0){end(b.team===0);return}}}else if(s.size===0)b.p=Math.max(0,b.p-dt)}
- for(let p of shots){if(p.kind){p.t+=dt;if(p.kind==='shell'){const k=Math.min(1,p.t/p.dur);p.x=p.sx+(p.tx-p.sx)*k;p.y=p.sy+(p.ty-p.sy)*k;if(k>=1){splash(p.tx,p.ty,32,p.team,p.i);p.life=0}}else if(p.t>=p.dur){splash(p.x,p.y,55,p.team,p.i);p.life=0}continue}
-  p.life-=dt;p.x+=Math.cos(p.a)*p.speed*dt;p.y+=Math.sin(p.a)*p.speed*dt;let v=units.find(u=>u.team!==p.team&&M[p.i][T[u.i][8]]>0&&dist(u,p)<u.r+5);if(v){let angle=Math.abs(Math.atan2(Math.sin(p.a+Math.PI-v.hull),Math.cos(p.a+Math.PI-v.hull)));v.hp-=T[p.i][3]*M[p.i][T[v.i][8]]*(T[v.i][8]===1&&p.i!==5?(angle>2.35?1.5:angle>.78?1.25:1):1);p.life=0}else if(p.i!==5&&T[p.i][8]<2){let o=terrain.find(o=>o.hp>0&&!o.forest&&dist(o,p)<o.r);if(o){if(!o.rock){o.hp-=T[p.i][3];if(o.hp<=0)terrainBroken()}p.life=0}}}
+ for(let b of bases){let a=units.filter(u=>T[u.i][8]===0&&dist(u,b)<42),s=new Set(a.map(u=>u.team));if(s.size===1&&a[0].team!==b.team){if(b.by!==a[0].team){b.by=a[0].team;b.p=0}b.p+=dt;if(b.p>=(b.team<0?10:20)){let old=b.team;stOf(stKey(b.by,a[0].pl)).cap++;b.team=b.by;b.p=0;b.repeat=-1;b.auto=false;b.rally=null;b.after='free';miniDirty=true;if(b.type==='司令部'&&old>=0){end(b.team===0);return}}}else if(s.size===0)b.p=Math.max(0,b.p-dt)}
+ for(let p of shots){if(p.kind){p.t+=dt;if(p.kind==='shell'){const k=Math.min(1,p.t/p.dur);p.x=p.sx+(p.tx-p.sx)*k;p.y=p.sy+(p.ty-p.sy)*k;if(k>=1){splash(p.tx,p.ty,32,p.team,p.i,p.pl);p.life=0}}else if(p.t>=p.dur){splash(p.x,p.y,55,p.team,p.i,p.pl);p.life=0}continue}
+  p.life-=dt;p.x+=Math.cos(p.a)*p.speed*dt;p.y+=Math.sin(p.a)*p.speed*dt;let v=units.find(u=>u.team!==p.team&&M[p.i][T[u.i][8]]>0&&dist(u,p)<u.r+5);if(v){let angle=Math.abs(Math.atan2(Math.sin(p.a+Math.PI-v.hull),Math.cos(p.a+Math.PI-v.hull)));hurt(v,T[p.i][3]*M[p.i][T[v.i][8]]*(T[v.i][8]===1&&p.i!==5?(angle>2.35?1.5:angle>.78?1.25:1):1),p.team,p.pl);p.life=0}else if(p.i!==5&&T[p.i][8]<2){let o=terrain.find(o=>o.hp>0&&!o.forest&&dist(o,p)<o.r);if(o){if(!o.rock){o.hp-=T[p.i][3];if(o.hp<=0)terrainBroken()}p.life=0}}}
  shots=shots.filter(p=>p.life>0);for(const e of effects)e.t+=dt;effects=effects.filter(e=>e.t<e.dur);
- for(const u of units)if(u.hp<=0){unitMap.delete(u.id);effects.push({x:u.x,y:u.y,r:u.r*2.2,t:0,dur:.6});notify(u.team,T[u.i][0]+'が撃破されました')}
+ for(const u of units)if(u.hp<=0){unitMap.delete(u.id);stOf(stKey(u.team,u.pl)).loss++;if(u.lastBy!=null)stOf(u.lastBy).kills++;effects.push({x:u.x,y:u.y,r:u.r*2.2,t:0,dur:.6});notify(u.team,T[u.i][0]+'が撃破されました')}
  units=units.filter(u=>u.hp>0);chosen=chosen.filter(u=>u.hp>0);if(!units.includes(selected)){selected=null;if(mode!=='command'){mode='command';cmdView={x:W/2,y:H/2,zoom:1};pendingCmd=null}}
  if(!teamAlive(0)||!teamAlive(1))end(teamAlive(0))}
 // 視界：チームごとに見えている敵を更新（0.2秒ごと）。森の中の地上ユニットは近距離でしか見えない
 function updateVis(){for(const o of units){o.forest=!isAir(o)&&inForestPt(o.x,o.y);if(o.revealT>0)o.revealT-=.2}
  for(const e of units){const v=e.vis||(e.vis=[false,false]),hid=e.forest&&!(e.revealT>0);for(let t=0;t<2;t++){if(e.team===t){v[t]=true;continue}
   v[t]=units.some(f=>f.team===t&&dist(f,e)<(hid?FOREST_SEE:VISION[f.i]))||bases.some(b=>b.team===t&&dist(b,e)<(hid?FOREST_SEE:240));if(v[t])lastSeen[t].set(e.id,{x:e.x,y:e.y,at:elapsed})}}}
-function end(win){running=false;if(net.role==='host'){for(const k of net.conns.keys())net.to(k,{t:'end',win:seatTeam(k)===0?win:!win,e:elapsed})}show('<h1>'+(win?'VICTORY':'DEFEAT')+'</h1><p>戦闘時間 '+Math.floor(elapsed)+' 秒</p><button onclick="menu()">タイトルへ</button>')}
+// ---------- 9b 戦績（撃破・損失・生産・与ダメージ・占領・MVP） ----------
+// 席番号ごとに集計（オフラインは 0=あなた / 4=CPU）。ホストだけが集計し、終了時に全員へ送る。持ち主の無い生産（CPU軍の自動生産など）は同じチームのCPU席→最初の席に入れる
+let ST={};
+function stKey(team,pl){if(pl!=null)return pl;if(!net.role)return team?4:0;const S=net.seats||[];let k=S.findIndex(s=>s&&s.team===team&&s.kind==='cpu');if(k<0)k=S.findIndex(s=>s&&s.team===team&&s.kind!=='empty');return k>=0?k:team*4}
+const stOf=k=>ST[k]||(ST[k]={kills:0,loss:0,prod:0,dmg:0,cap:0});
+// 被弾：実際に減ったHPだけを与ダメージに数え、最後に当てた人を撃破者にする
+function hurt(v,d,team,pl){if(v.hp>0&&d>0){const k=stKey(team,pl);stOf(k).dmg+=Math.min(v.hp,d);v.lastBy=k}v.hp-=d}
+const stScore=r=>Math.round(r.dmg+r.kills*100+r.cap*150);
+function statRows(){const ks=new Set(Object.keys(ST).map(Number));if(net.role)net.seats.forEach((s,k)=>{if(s&&s.kind!=='empty')ks.add(k)});else{ks.add(0);ks.add(4)}
+ return[...ks].sort((a,b)=>a-b).map(k=>{const r=stOf(k),s=net.role?net.seats[k]:null,cpu=net.role?!s||s.kind==='cpu':k>=4;return{k,team:seatTeam(k),n:cpu?(net.role?'CPU-'+(k%4+1):'CPU'):net.role?seatName(k):playerName(),cpu,kills:r.kills,loss:r.loss,prod:r.prod,dmg:Math.round(r.dmg),cap:r.cap}})}
+function resultHTML(win,rows){const me=net.role?net.seat:0,my=net.role?net.team:0,time=Math.floor(elapsed),best=rows.reduce((b,r)=>stScore(r)>(b?stScore(b):0)?r:b,null);
+ const row=r=>`<tr class="${r===best?'mvp':''}${r.k===me?' me':''}"><th>${r===best?'<b class="mvpb">MVP</b> ':''}${escName(r.n)}${r.k===me?' ★':''}</th><td>${r.kills}</td><td>${r.loss}</td><td>${r.prod}</td><td>${r.dmg}</td><td>${r.cap}</td><td>${stScore(r)}</td></tr>`;
+ const team=t=>{const rs=rows.filter(r=>r.team===t);if(!rs.length)return'';const sum=f=>rs.reduce((s,r)=>s+r[f],0),won=t===my?win:!win;return`<tr class="tm"><th colspan="7">${t===my?'味方':'敵'}チーム（${won?'勝利':'敗北'}）　撃破${sum('kills')}・損失${sum('loss')}</th></tr>`+rs.map(row).join('')};
+ return'<h1>'+(win?'VICTORY':'DEFEAT')+'</h1><p>戦闘時間 '+Math.floor(time/60)+'分'+String(time%60).padStart(2,'0')+'秒'+(best?'　MVP <b>'+escName(best.n)+'</b>（スコア'+stScore(best)+'）':'')+'</p>'
+ +(rows.length?'<div class="reswrap"><table class="res"><tr><th>プレイヤー</th><td>撃破</td><td>損失</td><td>生産</td><td>ダメージ</td><td>占領</td><td>スコア</td></tr>'+team(my)+team(1-my)+'</table></div><p><small>スコア＝与ダメージ＋撃破×100＋占領×150</small></p>':'')
+ +'<button onclick="menu()">タイトルへ</button>'}
+function end(win,rows){running=false;if(!rows)rows=net.role==='guest'?[]:statRows();lastResult={win,rows};if(net.role==='host'){for(const k of net.conns.keys())net.to(k,{t:'end',win:seatTeam(k)===0?win:!win,e:elapsed,st:rows})}show(resultHTML(win,rows))}
+let lastResult=null;
 
 // ---------- 10 描画（疑似HD-2D：影・高度・地形陰影・ビネット） ----------
 let mapLayer=null,vignette=null;
@@ -618,7 +635,7 @@ const ACT={
  issue(k,p,ids,rad){if(ids)chosen=ids.map(id=>unitMap.get(id)).filter(u=>u&&u.team===0);netRad=rad||0;try{return issueCore(k,p)}finally{netRad=0}},
  retreat(v,ids){if(ids)chosen=ids.map(id=>unitMap.get(id)).filter(u=>u&&u.team===0);setRetreatCore(v)},
  rally(k,p){const b=bases[k];if(b&&b.team===0)b.rally=p?clampPt(p):null},
- bopt(k,key,v){const b=bases[k];if(b&&b.team===0&&['repeat','auto','after'].includes(key))b[key]=v},
+ bopt(k,key,v){const b=bases[k];if(b&&b.team===0&&['repeat','auto','after'].includes(key)){b[key]=v;if(key!=='after')b.setBy=actorPl}},
  order(x){order=x},autoDep(v){autoDeploy=!!v},
  buy(i,k){return buy(i,0,k)},
  cancel(id){const q=queue.find(q=>q.id===id);if(q&&q.team===0)cancelQ(id)},
@@ -711,7 +728,7 @@ function guestOnMsg(m){if(!m||typeof m!=='object')return;
  if(m.t==='s'){if(running)netApply(m);return}
  if(m.t==='sel'){const u=units.find(v=>v.id===m.id);if(u)selected=u;return}
  if(m.t==='toast'){toast(m.s);return}
- if(m.t==='end'){elapsed=m.e||elapsed;end(m.win);return}}
+ if(m.t==='end'){elapsed=m.e||elapsed;end(m.win,Array.isArray(m.st)?m.st.filter(r=>r&&typeof r==='object').map(r=>({k:+r.k|0,team:seatTeam(+r.k|0),n:String(r.n||'').slice(0,24),cpu:!!r.cpu,kills:+r.kills||0,loss:+r.loss||0,prod:+r.prod||0,dmg:+r.dmg||0,cap:+r.cap||0})):[]);return}}
 function netTryStart(){if(net.role!=='host'||running)return;const humans=net.seats.filter(s=>s.kind==='host'||s.kind==='guest');if(!humans.every(s=>s.ready))return;
  for(const t of[0,1])if(!net.seats.some(s=>s.team===t&&s.kind!=='empty')){const k=net.seats.findIndex((s,k)=>s.team===t&&s.kind==='empty'&&seatOpen(k));if(k>=0)net.seats[k].kind='cpu'}
  const forces=[];net.seats.forEach((s,k)=>{if(s.kind==='empty')return;forces.push({team:s.team,pl:k,picks:s.kind==='cpu'?cpuFormation(cfg.funds):(s.picks&&s.picks.length?s.picks:[0])})});

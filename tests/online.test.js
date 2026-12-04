@@ -22,6 +22,8 @@ out.seatsAuto=await H.evaluate(()=>net.seats.map(s=>s.kind[0]).join(''));
 const g3seat=await G3.evaluate(()=>net.seat);const target=await G3.evaluate(()=>{const aGuest=net.seats.some((s,k)=>k<4&&s.kind==='guest'&&k!==net.seat);return net.seats.findIndex((s,k)=>(aGuest?k>=4:k<4)&&seatOpen(k)&&s.kind==='empty')});
 await G3.evaluate(k=>netSeat(k),target);await wait(300);out.seatMoved=await G3.evaluate(k=>net.seat===k,target);
 await H.evaluate(()=>{const k=net.seats.findIndex((s,k)=>k<4&&s.kind==='empty');if(k>=0)netSeatToggle(k)});await wait(300);
+// 「CPUで人数をそろえる」は少ないチームだけを埋める（4対4まで埋めない）
+out.fillBalanced=await H.evaluate(()=>{const n=t=>net.seats.filter(s=>s.team===t&&s.kind!=='empty').length,b=[n(0),n(1)];netFillCpu();const a=[n(0),n(1)];return a[0]===a[1]&&a[0]===Math.max(...b)});
 out.lobby=await H.evaluate(()=>net.seats.map(s=>s.kind[0]).join(''));out.guestsSeeLobby=await G1.evaluate(()=>net.seats.map(s=>s.kind[0]).join(''))===out.lobby;
 out.lobbyTable=await G2.evaluate(()=>panel.textContent.includes('Bチーム')&&panel.textContent.includes('★あなた'));
 const seats={H:0,G1:await G1.evaluate(()=>net.seat),G2:await G2.evaluate(()=>net.seat),G3:await G3.evaluate(()=>net.seat)};out.seats=JSON.stringify(seats);

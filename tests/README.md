@@ -5,5 +5,6 @@ Playwright（Chromium）でゲームを読み込み、`update()` を直接回し
 node tests/behavior.test.js     # 編成・経路(川回避)・個別命令・自動撤退/修理/復帰・直接操作中の撤退抑止・占領・追従・重なり・生産/返金・倉庫・クールタイム・交代・繰り返し生産・上限・霧・180秒戦闘・負荷・ミニマップ・画像描画
 node tests/production.test.js   # 出口閉塞待機・集合地点→生産後行動・攻撃命令・自走砲曲射・爆撃
 node tests/parts.test.js        # パーツ画像の読み込み・自動着色・砲塔旋回・反動・履帯スクロール
+node tests/background.test.js   # 背景・拠点画像の読み込み、チーム色、画像なし時の従来描画
 ```
 JSON の各項目が true（重なり数・川侵入数は 0）であれば合格。

@@ -4,10 +4,10 @@ const {chromium}=require('playwright');
 (async()=>{const b=await chromium.launch();const pg=await b.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
 await pg.goto('file://'+require('path').resolve(__dirname,'../index.html'));
 const r=await pg.evaluate(()=>{const o={};
- formation(false);const btns=[...document.querySelectorAll('.diff button')];o.buttons=btns.map(e=>e.textContent).join(',');
+ matchSetup('free');const btns=[...document.querySelectorAll('.diff button')];o.buttons=btns.map(e=>e.textContent).join(',');
  btns[2].click();o.picked=cfg.difficulty;o.highlighted=document.querySelector('.diff button.on')?.textContent;
  o.padReachable=uiItems([panel]).some(e=>e.textContent==='最上級');
- formation(true);o.hiddenInTraining=!document.querySelector('.diff');
+ matchSetup('train');o.hiddenInTraining=!document.querySelector('.diff');
  // 命中率：同じ距離・横移動する敵に対して、CPUの戦車が何発当てるか
  const cb=cpuBuy;cpuBuy=()=>{};cfg.fog=false;const hits={};for(const k of DIFF_KEYS){cfg.difficulty=k;start(false,[0]);money=[1e6,1e6];units.forEach(u=>u.hp=0);update(1/60);reserve=[[],[]];queue=[];
   const sh=spawn(3,1,900,500);sh.order={k:'hold',x:900,y:500};let hp=0,shots=0;

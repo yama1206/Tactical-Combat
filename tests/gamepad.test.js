@@ -8,7 +8,9 @@ const press=async k=>{await pg.evaluate(k=>{__pad.buttons[k].pressed=true},B[k])
 const st=()=>pg.evaluate(()=>({panel:panel.style.display!=='none',h:(panel.querySelector('h1,h2')||{}).textContent,focus:padF?padF.textContent.trim().slice(0,12):null,hint:getComputedStyle(panel.querySelector('.padhint')||document.body).display,running,mode,uiBar,picks:formPicks.length}));
 const r={};r.nav=await pg.evaluate(()=>{formation(false);const it=uiItems([panel]),f=t=>it.find(e=>e.textContent.startsWith(t)),n=(t,d)=>padNext(it,f(t),d).textContent.slice(0,4);const o={r1:n('対戦車歩兵','r'),l1:n('偵察車','l'),d1:n('対戦車歩兵','d'),rEnd:n('軽戦車','r'),u1:n('対空車両','u')};menu();return o});await pg.evaluate(()=>settings());await press('tri');await pg.waitForTimeout(350);r.diag=await pg.evaluate(()=>document.getElementById('padDiag').innerText.includes('△'));await press('o');await press('down');r.title=await st();
 // フォーカスを「フリーバトル」へ移して決定
-for(let i=0;i<6&&!(await st()).focus?.includes('フリー');i++)await press('down');await press('x');r.formation=await st();
+for(let i=0;i<6&&!(await st()).focus?.includes('フリー');i++)await press('down');await press('x');r.setup=await st();
+// 試合の設定：十字キー下で「次へ（編成）」まで移動して×
+for(let i=0;i<40&&!(await st()).focus?.includes('次へ');i++)await press('down');r.setupNext=(await st()).focus;await press('x');r.formation=await st();
 // ユニット欄の最初の購入可能ボタンへ移動して4回購入
 await pg.evaluate(()=>{padFocus([...panel.querySelectorAll('.units button')].find(e=>!e.disabled))});for(let i=0;i<4;i++){await press('x');}r.picked=await st();
 // 出撃開始へ
@@ -22,5 +24,5 @@ await pg.evaluate(()=>padFocus(document.getElementById('cmdRetreat')||padF));con
 await press('up');r.orders=(await st()).h;await press('o');
 // OPTIONS → メニュー（一時停止）→ ○ で戦闘に戻る
 await press('opt');r.menu=(await st()).h;await press('o');r.resumed=!(await st()).panel;
-const ok=r.nav.r1==='偵察車4'&&r.nav.l1==='対戦車歩'&&r.nav.d1==='対空車両'&&r.nav.rEnd==='自走砲9'&&r.nav.u1==='対戦車歩'&&r.diag&&r.title.panel&&r.title.focus&&r.title.hint==='block'&&r.formation.h==='編成'&&r.picked.picks===4&&r.started.running&&!r.started.panel&&r.prodOpen&&r.prodClosed&&r.bar.mode==='command'&&r.bar.uiBar&&r.retreatChanged&&r.barOff&&r.orders==='全体指示'&&r.resumed&&!errs.length;
+const ok=r.nav.r1==='偵察車4'&&r.nav.l1==='対戦車歩'&&r.nav.d1==='対空車両'&&r.nav.rEnd==='自走砲9'&&r.nav.u1==='対戦車歩'&&r.diag&&r.title.panel&&r.title.focus&&r.title.hint==='block'&&r.setup.h==='試合の設定'&&r.formation.h==='編成'&&r.picked.picks===4&&r.started.running&&!r.started.panel&&r.prodOpen&&r.prodClosed&&r.bar.mode==='command'&&r.bar.uiBar&&r.retreatChanged&&r.barOff&&r.orders==='全体指示'&&r.resumed&&!errs.length;
 console.log(JSON.stringify(r),'ERR',errs,ok?'PASS':'FAIL');await b.close();process.exit(ok?0:1)})();

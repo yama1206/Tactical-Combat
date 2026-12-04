@@ -25,7 +25,7 @@ const R=await pg.evaluate(()=>{const out={};
  cfg.map='峠';out.mount=[groundAt(900,330),terrainSpeed(0,900,330),terrainSpeed(1,900,330),groundAt(900,550)].join();
  cfg.map='河川';out.legacyRiver=[isRiver(900,200),isBridge(900,550),isRiver(840,200)].join();
  // 編成画面のマップ選択
- formation(false);out.pickShown=panel.textContent.includes('マップ')&&panel.querySelectorAll('[onclick^="pickMap"]').length===MAP_NAMES.length;pickMap('湖沼');out.picked=cfg.map==='湖沼'&&panel.textContent.includes('湖沼');
+ matchSetup('free');out.pickShown=panel.textContent.includes('マップ')&&panel.querySelectorAll('[onclick^="pickMap"]').length===MAP_NAMES.length;pickMap('湖沼');out.picked=cfg.map==='湖沼'&&panel.textContent.includes('湖沼');
  return out});
 console.log(JSON.stringify(R,null,1));console.log('errors',errs.length?errs:'none');
 let ok=!errs.length&&R.types==='2,3,4,0'&&R.mount==='5,0.5,0,1'&&R.legacyRiver==='true,true,false'&&R.pickShown&&R.picked;
@@ -33,9 +33,10 @@ for(const n in R){const r=R[n];if(typeof r!=='object')continue;if(!(r.basesPassa
 // オンライン：ホストがロビーでマップを変えると参加者にも伝わり、開始後の地形も同じになる（?net=local）
 const root=path.resolve(__dirname,'..'),srv=http.createServer((q,r)=>{fs.readFile(path.join(root,decodeURIComponent(q.url.split('?')[0])),(e,d)=>{if(e){r.writeHead(404);r.end();return}r.writeHead(200,{'Content-Type':q.url.includes('.html')?'text/html; charset=utf-8':'application/octet-stream'});r.end(d)})});
 await new Promise(r=>srv.listen(0,r));const url=`http://127.0.0.1:${srv.address().port}/index.html?net=local`,ctx=await b.newContext(),H=await ctx.newPage(),G=await ctx.newPage();for(const p of[H,G]){p.on('pageerror',e=>errs.push('NET '+e.message));await p.goto(url);await p.waitForTimeout(300)}
-await H.evaluate(()=>{cfg.map='河川';netHost()});await H.waitForTimeout(200);const code=await H.evaluate(()=>net.code);await G.evaluate(c=>netJoin(c),code);await G.waitForTimeout(600);
-const guestNoPick=await G.evaluate(()=>panel.querySelectorAll('[onclick^="pickMap"]').length===0&&panel.textContent.includes('ホストが選びます'));
-await H.evaluate(()=>pickMap('峠'));await G.waitForTimeout(400);const guestSees=await G.evaluate(()=>cfg.map==='峠'&&panel.textContent.includes('峠'));
+const flow=await H.evaluate(()=>{const r=[];menu();panel.querySelector('[onclick="matchSetup(\'free\')"]').click();r.push(uiScreen);setupNext();r.push(uiScreen);onlineMenu();panel.querySelector('[onclick="matchSetup(\'host\')"]').click();r.push(uiScreen);settings();r.push(!panel.textContent.includes('初期資金'));return r.join()});console.log('flow',flow);ok=ok&&flow==='試合の設定,編成,試合の設定,true';
+await H.evaluate(()=>{cfg.map='河川';matchSetup('host');setupNext()});await H.waitForTimeout(200);const code=await H.evaluate(()=>net.code);await G.evaluate(c=>netJoin(c),code);await G.waitForTimeout(600);
+const guestNoPick=await G.evaluate(()=>panel.querySelectorAll('[onclick^="pickMap"],[onclick^="matchSetup"]').length===0&&panel.textContent.includes('ホストが決めます'));
+await H.evaluate(()=>{matchSetup('lobby');pickMap('峠');setOpt('funds',20000);setupNext()});await G.waitForTimeout(400);const guestSees=await G.evaluate(()=>cfg.map==='峠'&&cfg.funds===20000&&panel.textContent.includes('峠'))&&await H.evaluate(()=>uiScreen==='編成');
 await H.evaluate(()=>{formPicks=[3,0];netReady()});await G.evaluate(()=>{formPicks=[3,0];netReady()});await G.waitForTimeout(1200);
 const same=await G.evaluate(()=>running&&cfg.map==='峠'&&terrainSpeed(1,900,330)===0)&&await H.evaluate(()=>running&&cfg.map==='峠');
 console.log('online',{guestNoPick,guestSees,same});ok=ok&&guestNoPick&&guestSees&&same&&!errs.length;srv.close();

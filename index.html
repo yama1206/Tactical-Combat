@@ -43,7 +43,8 @@ const AFTER_OPTS=[['free','自由行動'],['defend','拠点防衛'],['front','�
 const REPAIR_AT=[['都市','司令部'],['工場'],['空港'],['空港']];
 // AI用: 兵種ごとの標的優先度[歩兵,車両,ヘリ,飛行機] / 交戦距離 / 視界
 const PRIO=[[1.5,.2,.3,0],[.6,3,0,0],[3,.5,.5,0],[1,1.6,0,0],[1,2,0,0],[1.2,1.5,0,0],[1,.3,4,4],[1.2,1.5,.6,0],[0,0,1.2,1.6],[1,1,0,0]];
-const ENGAGE=[300,350,450,420,380,500,380,500,700,900],VISION=[260,280,420,300,300,260,320,340,380,340];
+const ENGAGE=[300,350,450,420,380,500,380,500,700,900],VISION=[260,280,420,300,300,260,320,340,380,340],FOREST_SEE=110,REVEAL_T=2,MEMORY_T=15;// 森の中の地上ユニットは FOREST_SEE 以内でしか見えない（発砲後 REVEAL_T 秒は通常どおり）。CPUは最後に見た位置を MEMORY_T 秒覚える
+const lastSeen=[new Map(),new Map()];
 // 軍ごとの配色（最大8軍）。unit=従来図形の色 / paint=画像の塗装を置き換える色（明暗・輪郭は保持）/ base=拠点 / side=拠点側面 / mini=ミニマップ / mark=軍マーク
 const TEAM=[{name:'青',unit:'#6ba8df',paint:'#2a7de1',base:'#487eae',side:'#2f5878',mini:'#bfe3ff',mark:'#3f8fe8'},{name:'赤',unit:'#d46a59',paint:'#e23b2e',base:'#b75c50',side:'#7d3c34',mini:'#ff8b7a',mark:'#e0503f'},{name:'緑',unit:'#6cc46a',paint:'#2fae3a',base:'#4f9a4c',side:'#2f6a2d',mini:'#c4f5c0',mark:'#3fcf4a'},{name:'黄',unit:'#e3c75a',paint:'#e8b81c',base:'#b89a3c',side:'#7a6424',mini:'#fff0a8',mark:'#f2c81e'},{name:'紫',unit:'#a47be0',paint:'#8a4fe0',base:'#7d5cae',side:'#4f3878',mini:'#e2ccff',mark:'#9b5cf0'},{name:'橙',unit:'#ef9a4f',paint:'#f07a1a',base:'#c07a3c',side:'#7f4c22',mini:'#ffd6ac',mark:'#ff8a20'},{name:'水',unit:'#5fd0d6',paint:'#16b7c4',base:'#3f9ea4',side:'#286a6e',mini:'#c2f6fa',mark:'#20d0dc'},{name:'桃',unit:'#ec8ac0',paint:'#e8509f',base:'#b8668e',side:'#7a3f5c',mini:'#ffd0ea',mark:'#ff5cb0'}];
 const tc=t=>TEAM[t]||TEAM[1];
@@ -55,7 +56,7 @@ const cls=u=>T[u.i][8],isAir=u=>T[u.i][8]>=2,angDiff=(a,b)=>Math.atan2(Math.sin(
 const facType=i=>T[i][8]>=2?'空港':'工場',spacing=u=>cls(u)===0?20:34;
 function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}// 将来の同期用に乱数を一元化
 function slot(id,sp){const a=id*2.39996,r=sp*(.6+(id%3)*.7);return{x:Math.cos(a)*r,y:Math.sin(a)*r}}
-const seen=u=>u.team===0||!cfg.fog||u.vis;
+const visTo=(t,u)=>u.team===t||!cfg.fog||!!(u.vis&&u.vis[t]),seen=u=>visTo(0,u);
 const deployedCount=t=>units.reduce((n,u)=>n+(u.team===t),0),rosterCount=t=>deployedCount(t)+reserve[t].length+queue.filter(q=>q.team===t).length;
 
 // ---------- 1 メニュー・設定・図鑑 ----------
@@ -75,13 +76,14 @@ function cpuFormation(budget){const plans=[[3,0,0,0],[2,1,0,0],[1,1,1,0],[2,2,0,
 // ---------- 2 地形 ----------
 const isRiver=(x,y)=>cfg.map==='河川'&&Math.abs(x-900)<45&&Math.abs(y-550)>65,isBridge=(x,y)=>cfg.map==='河川'&&Math.abs(x-900)<45&&Math.abs(y-550)<=65,isRoad=(x,y)=>Math.abs(y-550)<40;
 // 区分ごとの地形速度倍率（0=通行不可）。航空は影響なし
-function terrainSpeed(k,x,y){if(k>=2)return 1;if(isRiver(x,y))return k===1?0:.3;if(isBridge(x,y))return 1;if(isRoad(x,y))return k===1?1.3:1.2;return 1}
+function terrainSpeed(k,x,y){if(k>=2)return 1;if(isRiver(x,y))return k===1?0:.3;if(isBridge(x,y))return 1;if(isRoad(x,y))return k===1?1.3:1.2;if(inForestPt(x,y))return k===1?.6:.85;return 1}
+const inForestPt=(x,y)=>terrain.some(o=>o.forest&&Math.hypot(o.x-x,o.y-y)<o.r*.9);
 function terrainBroken(){NAV.dirty=true;miniDirty=true;mapDirty=true}
 
 // ---------- 3 経路探索（A*・格子25px・地上2層） ----------
 const NAV={cs:25,cols:Math.ceil(W/25),rows:Math.ceil(H/25),grid:[null,null],dirty:true},NAV_N=NAV.cols*NAV.rows;
 const nG=new Float32Array(NAV_N),nCame=new Int32Array(NAV_N),nStamp=new Uint32Array(NAV_N),nClosed=new Uint32Array(NAV_N),HK=[],HI=[],DX=[1,-1,0,0,1,1,-1,-1],DY=[0,0,1,-1,1,-1,1,-1];let nGen=0;
-function buildNav(){NAV.dirty=false;for(let L=0;L<2;L++){const cl=L?15:8,gr=NAV.grid[L]||(NAV.grid[L]=new Float32Array(NAV_N));for(let r=0;r<NAV.rows;r++)for(let q=0;q<NAV.cols;q++){const x=(q+.5)*NAV.cs,y=(r+.5)*NAV.cs;let cost=0;if(x>=cl&&x<=W-cl&&y>=cl&&y<=H-cl){const s=terrainSpeed(L,x,y);if(s>0){cost=1/s;for(const o of terrain)if(o.hp>0&&Math.hypot(o.x-x,o.y-y)<o.r+cl){cost=0;break}}}gr[r*NAV.cols+q]=cost}}}
+function buildNav(){NAV.dirty=false;for(let L=0;L<2;L++){const cl=L?15:8,gr=NAV.grid[L]||(NAV.grid[L]=new Float32Array(NAV_N));for(let r=0;r<NAV.rows;r++)for(let q=0;q<NAV.cols;q++){const x=(q+.5)*NAV.cs,y=(r+.5)*NAV.cs;let cost=0;if(x>=cl&&x<=W-cl&&y>=cl&&y<=H-cl){const s=terrainSpeed(L,x,y);if(s>0){cost=1/s;for(const o of terrain)if(o.hp>0&&!o.forest&&Math.hypot(o.x-x,o.y-y)<o.r+cl){cost=0;break}}}gr[r*NAV.cols+q]=cost}}}
 const cellIdx=(x,y)=>clamp(Math.floor(y/NAV.cs),0,NAV.rows-1)*NAV.cols+clamp(Math.floor(x/NAV.cs),0,NAV.cols-1),cellPt=i=>({x:(i%NAV.cols+.5)*NAV.cs,y:((i/NAV.cols|0)+.5)*NAV.cs});
 function nearestOpen(L,i){const gr=NAV.grid[L],C=NAV.cols,cx=i%C,cy=i/C|0;for(let r=1;r<14;r++){let best=-1,bd=1e9;for(let y=cy-r;y<=cy+r;y++)for(let x=cx-r;x<=cx+r;x++){if(Math.max(Math.abs(x-cx),Math.abs(y-cy))!==r||x<0||y<0||x>=C||y>=NAV.rows)continue;const k=y*C+x;if(gr[k]>0){const d=(x-cx)**2+(y-cy)**2;if(d<bd){bd=d;best=k}}}if(best>=0)return best}return-1}
 // 直線で通れるか（低速地形はA*に任せるため不可扱い）
@@ -126,15 +128,15 @@ function spawn(i,team,x,y,hp){let u={id:nextId++,i,team,x,y,hp:hp??T[i][2],a:tea
 function bump(v,u){v.push={x:v.x-u.x,y:v.y-u.y};v.pushT=.35}
 function move(u,dx,dy,dt){let l=Math.hypot(dx,dy);if(l<.01)return false;let t=T[u.i],k=t[8],s=t[4]*terrainSpeed(k,u.x,u.y);if(s<=0)s=t[4]*.3;const f=s*dt/Math.max(1,l);let nx=clamp(u.x+dx*f,15,W-15),ny=clamp(u.y+dy*f,15,H-15);
  const blocked=(x,y)=>{if(k===1&&isRiver(x,y))return true;if(k===3)return false;for(const v of units){if(v===u||v.hp<=0)continue;const vk=T[v.i][8];if(k<2?vk>=2:vk!==2)continue;const rs=v.r+u.r,dn=Math.hypot(v.x-x,v.y-y);if(dn<rs&&dn<Math.hypot(v.x-u.x,v.y-u.y)){if(v.team===u.team&&!v.moving&&!(v===selected&&mode==='direct'))bump(v,u);return true}}
-  if(k<2)for(const o of terrain){if(o.hp<=0)continue;const dn=Math.hypot(o.x-x,o.y-y);if(dn<o.r+u.r&&dn<Math.hypot(o.x-u.x,o.y-u.y))return true}return false};
+  if(k<2)for(const o of terrain){if(o.hp<=0||o.forest)continue;const dn=Math.hypot(o.x-x,o.y-y);if(dn<o.r+u.r&&dn<Math.hypot(o.x-u.x,o.y-u.y))return true}return false};
  let moved=true;if(!blocked(nx,ny)){u.x=nx;u.y=ny}else if(!blocked(nx,u.y))u.x=nx;else if(!blocked(u.x,ny))u.y=ny;else moved=false;u.hull=Math.atan2(dy,dx);if(moved)u.moving=true;return moved}
 // 自走砲は地点指定の曲射（2秒後に着弾・範囲）、爆撃機は真下へ投下（範囲）、他は直射弾
-function shoot(u,a,pt){let t=T[u.i];if(u.cd>0)return false;u.cd=t[6];u.a=a;
+function shoot(u,a,pt){let t=T[u.i];if(u.cd>0)return false;u.cd=t[6];u.a=a;u.revealT=REVEAL_T;
  if(u.i===5){const d=pt?clamp(Math.hypot(pt.x-u.x,pt.y-u.y),120,t[5]):t[5]*.7;shots.push({kind:'shell',x:u.x,y:u.y,sx:u.x,sy:u.y,tx:clamp(u.x+Math.cos(a)*d,0,W),ty:clamp(u.y+Math.sin(a)*d,0,H),t:0,dur:2,team:u.team,i:u.i,life:1})}
  else if(u.i===9)shots.push({kind:'bomb',x:u.x,y:u.y,t:0,dur:.6,team:u.team,i:u.i,life:1});
  else shots.push({x:u.x,y:u.y,a,team:u.team,i:u.i,life:t[5]/450,speed:450});return true}
 function splash(x,y,R,team,i){effects.push({x,y,r:R,t:0,dur:.45});for(const v of units){if(v.team===team||T[v.i][8]>=2)continue;const m=M[i][T[v.i][8]];if(!m)continue;const d=Math.hypot(v.x-x,v.y-y);if(d>R+v.r)continue;v.hp-=T[i][3]*m*(1-.5*clamp(d/R,0,1))}
- for(const o of terrain)if(o.hp>0&&!o.rock&&Math.hypot(o.x-x,o.y-y)<R+o.r){o.hp-=T[i][3]*.5;if(o.hp<=0)terrainBroken()}}
+ for(const o of terrain)if(o.hp>0&&!o.rock&&!o.forest&&Math.hypot(o.x-x,o.y-y)<R+o.r){o.hp-=T[i][3]*.5;if(o.hp<=0)terrainBroken()}}
 // 直接操作中の自走砲の着弾点（PC=マウス位置、パッド/タッチ=照準方向の敵を補助）
 function directAimPoint(u){if(u.i!==5)return null;if(device==='pc')return{x:mouse.x,y:mouse.y};let best=null,bd=1e9;for(const e of units){if(e.team===u.team||isAir(e)||!seen(e))continue;const d=dist(u,e);if(d<120||d>T[5][5])continue;if(Math.abs(angDiff(Math.atan2(e.y-u.y,e.x-u.x),u.a))<.22&&d<bd){bd=d;best=e}}return best?{x:best.x,y:best.y}:null}
 const lead=(e,s)=>clampPt({x:e.x+e.vx*s,y:e.y+e.vy*s});
@@ -179,16 +181,16 @@ function selectAll(){chosen=units.filter(u=>u.team===0);if(!selected&&chosen.len
 function setRetreat(v){if(v<0)return;const sel=getSel();for(const u of sel)u.retreatAt=v/100;if(sel.length)toast('撤退条件: '+RETREAT_OPTS.find(o=>o[0]===v)[1])}
 
 // ---------- 6 兵種別AI ----------
-function nearestEnemy(u,f,maxD){let b=null,bd=maxD;for(const e of units){if(e.team===u.team||!f(e))continue;const d=dist(u,e);if(d<bd){bd=d;b=e}}return b}
+function nearestEnemy(u,f,maxD){let b=null,bd=maxD;for(const e of units){if(e.team===u.team||!visTo(u.team,e)||!f(e))continue;const d=dist(u,e);if(d<bd){bd=d;b=e}}return b}
 function nearestFriend(u,f,maxD){let b=null,bd=maxD;for(const e of units){if(e===u||e.team!==u.team||!f(e))continue;const d=dist(u,e);if(d<bd){bd=d;b=e}}return b}
 const clusterCount=(e,r)=>units.reduce((n,v)=>n+(v!==e&&v.team===e.team&&!isAir(v)&&dist(v,e)<r),0);
-function pickTarget(u,maxD,C,cr){let best=null,bs=Infinity;for(const e of units){if(e.team===u.team||e.hp<=0)continue;const ek=T[e.i][8];if(!M[u.i][ek])continue;const d=dist(u,e);if(d>maxD||(C&&dist(C,e)>cr))continue;
+function pickTarget(u,maxD,C,cr){let best=null,bs=Infinity;for(const e of units){if(e.team===u.team||e.hp<=0||!visTo(u.team,e))continue;const ek=T[e.i][8];if(!M[u.i][ek])continue;const d=dist(u,e);if(d>maxD||(C&&dist(C,e)>cr))continue;
   let p=PRIO[u.i][ek];if(u.i===3&&e.i===5)p*=2;if(u.i===7&&units.some(v=>v.team===e.team&&v.i===6&&dist(v,e)<300))p*=.4;if(u.i===9)p*=1+clusterCount(e,70);if(e.id===u.tgt)p*=1.3;if(p<=0)continue;const s=d/p;if(s<bs){bs=s;best=e}}return best}
-function bestCluster(team){let best=null,bn=-1;for(const e of units){if(e.team===team||isAir(e))continue;const n=clusterCount(e,70);if(n>bn){bn=n;best=e}}return best?{x:best.x,y:best.y}:null}
-function segClear(a,b){for(const o of terrain){if(o.hp<=0)continue;const vx=b.x-a.x,vy=b.y-a.y,l2=vx*vx+vy*vy||1,t=clamp(((o.x-a.x)*vx+(o.y-a.y)*vy)/l2,0,1);if(Math.hypot(a.x+vx*t-o.x,a.y+vy*t-o.y)<o.r-2)return false}return true}
+function bestCluster(team){let best=null,bn=-1;for(const e of units){if(e.team===team||isAir(e)||!visTo(team,e))continue;const n=clusterCount(e,70);if(n>bn){bn=n;best=e}}return best?{x:best.x,y:best.y}:null}
+function segClear(a,b){for(const o of terrain){if(o.hp<=0||o.forest)continue;const vx=b.x-a.x,vy=b.y-a.y,l2=vx*vx+vy*vy||1,t=clamp(((o.x-a.x)*vx+(o.y-a.y)*vy)/l2,0,1);if(Math.hypot(a.x+vx*t-o.x,a.y+vy*t-o.y)<o.r-2)return false}return true}
 // 遮蔽物の脇（射線は通る位置）を探す：歩兵・対戦車歩兵用
-function coverPoint(u,e,R){let best=null,bs=1e9;for(const o of terrain){if(o.hp<=0||Math.hypot(o.x-u.x,o.y-u.y)>170)continue;const base=Math.atan2(o.y-e.y,o.x-e.x),rr=o.r+u.r+4;for(const sg of[1,-1]){const a=base+sg*1.15,p={x:o.x+Math.cos(a)*rr,y:o.y+Math.sin(a)*rr},de=Math.hypot(p.x-e.x,p.y-e.y);if(de>R*.95||de<50||!segClear(p,e))continue;const s=Math.hypot(p.x-u.x,p.y-u.y);if(s<bs){bs=s;best=p}}}return best}
-function coverNear(u,x,y,F){let best=null,bd=200;for(const o of terrain){if(o.hp<=0)continue;const d=Math.hypot(o.x-x,o.y-y);if(d<bd){bd=d;best=o}}return best?{x:best.x-F.dx*(best.r+u.r+4),y:best.y-F.dy*(best.r+u.r+4)}:null}
+function coverPoint(u,e,R){let best=null,bs=1e9;for(const o of terrain){if(o.hp<=0||o.forest||Math.hypot(o.x-u.x,o.y-u.y)>170)continue;const base=Math.atan2(o.y-e.y,o.x-e.x),rr=o.r+u.r+4;for(const sg of[1,-1]){const a=base+sg*1.15,p={x:o.x+Math.cos(a)*rr,y:o.y+Math.sin(a)*rr},de=Math.hypot(p.x-e.x,p.y-e.y);if(de>R*.95||de<50||!segClear(p,e))continue;const s=Math.hypot(p.x-u.x,p.y-u.y);if(s<bs){bs=s;best=p}}}return best}
+function coverNear(u,x,y,F){let best=null,bd=200;for(const o of terrain){if(o.hp<=0||o.forest)continue;const d=Math.hypot(o.x-x,o.y-y);if(d<bd){bd=d;best=o}}return best?{x:best.x-F.dx*(best.r+u.r+4),y:best.y-F.dy*(best.r+u.r+4)}:null}
 // 交戦時の位置取り（null=その場で射撃）
 function combatPos(u,e){const R=T[u.i][5],d=dist(u,e)||1,ax=(u.x-e.x)/d,ay=(u.y-e.y)/d,keep=f=>({x:e.x+ax*R*f,y:e.y+ay*R*f});
  switch(u.i){
@@ -196,11 +198,11 @@ function combatPos(u,e){const R=T[u.i][5],d=dist(u,e)||1,ax=(u.x-e.x)/d,ay=(u.y-
   case 2:{const a=Math.atan2(ay,ax)+(u.id%2?.7:-.7);return{x:e.x+Math.cos(a)*R*.75,y:e.y+Math.sin(a)*R*.75}}
   case 3:{if(cls(e)===1){let best=null;for(const sg of[1,-1]){const a=e.hull+sg*Math.PI/2,p={x:e.x+Math.cos(a)*R*.7,y:e.y+Math.sin(a)*R*.7};if(!best||dist(u,p)<dist(u,best))best=p}return best}return d>R*.85?keep(.75):null}
   case 5:return d<220?{x:u.x+ax*160,y:u.y+ay*160}:d>R*.95?keep(.85):null;
-  case 7:{let p=d>R*.9?keep(.8):{x:u.x,y:u.y};const aa=units.find(v=>v.team!==u.team&&(v.i===6)&&dist(v,p)<320);if(aa){const l=dist(aa,p)||1;p={x:p.x+(p.x-aa.x)/l*(320-l),y:p.y+(p.y-aa.y)/l*(320-l)}}return p}
+  case 7:{let p=d>R*.9?keep(.8):{x:u.x,y:u.y};const aa=units.find(v=>v.team!==u.team&&(v.i===6)&&visTo(u.team,v)&&dist(v,p)<320);if(aa){const l=dist(aa,p)||1;p={x:p.x+(p.x-aa.x)/l*(320-l),y:p.y+(p.y-aa.y)/l*(320-l)}}return p}
   case 8:case 9:return{x:e.x,y:e.y};
   default:return d>R*.9?keep(.8):null}}
 function engagePos(u,e){const p=combatPos(u,e);if(p){const q=clampPt(p);setDest(u,q.x,q.y,cls(u)===3?30:10)}else if(cls(u)!==3)clearDest(u)}
-function computeFront(team){const mine=units.filter(u=>u.team===team&&!isAir(u)),foe=units.filter(u=>u.team!==team&&!isAir(u)),hq=bases.find(b=>b.team===team&&b.type==='司令部')||{x:team?1620:180,y:550},eh=bases.find(b=>b.team>=0&&b.team!==team&&b.type==='司令部')||{x:team?180:1620,y:550},cen=a=>({x:a.reduce((s,u)=>s+u.x,0)/a.length,y:a.reduce((s,u)=>s+u.y,0)/a.length});
+function computeFront(team){const mine=units.filter(u=>u.team===team&&!isAir(u)),foe=units.filter(u=>u.team!==team&&!isAir(u)).map(u=>visTo(team,u)?u:((m)=>m&&elapsed-m.at<MEMORY_T?m:null)(lastSeen[team]&&lastSeen[team].get(u.id))).filter(Boolean),hq=bases.find(b=>b.team===team&&b.type==='司令部')||{x:team?1620:180,y:550},eh=bases.find(b=>b.team>=0&&b.team!==team&&b.type==='司令部')||{x:team?180:1620,y:550},cen=a=>({x:a.reduce((s,u)=>s+u.x,0)/a.length,y:a.reduce((s,u)=>s+u.y,0)/a.length});
  const fo=foe.length?cen(foe):{x:eh.x,y:eh.y},own=mine.length?cen(mine):{x:hq.x,y:hq.y};let dx=fo.x-own.x,dy=fo.y-own.y,l=Math.hypot(dx,dy);if(l<1){dx=eh.x-hq.x;dy=eh.y-hq.y;l=Math.hypot(dx,dy)||1}
  const p=clampPt({x:(own.x+fo.x)/2,y:(own.y+fo.y)/2});front[team]={x:p.x,y:p.y,dx:dx/l,dy:dy/l,fx:fo.x,fy:fo.y}}
 function assignCapture(u){if(u.capBid!=null&&bases[u.capBid]&&bases[u.capBid].team!==u.team)return u.capBid;let best=-1,bs=1e9;bases.forEach((b,k)=>{if(b.team===u.team)return;const claim=units.filter(v=>v!==u&&v.team===u.team&&v.capBid===k&&cls(v)===0).length,s=dist(u,b)+claim*400+(b.team>=0?250:0);if(s<bs){bs=s;best=k}});u.capBid=best>=0?best:null;return best}
@@ -269,7 +271,7 @@ function repairTick(u,dt,team=u.team){const t=T[u.i];if(u.hp<=0&&u.cool==null||u
 // ---------- 8 出撃枠・倉庫・生産 ----------
 // 倉庫エントリ: {id,i,hp,cool,retreatAt,order?}  cool>0 は撃破後のクールタイム中
 const resEntry=(i,hp,cool=0,retreatAt,o)=>({id:nextId++,i,hp,cool,retreatAt,order:o||null});
-function exitPoint(b,i,team){const sgn=team?-1:1,r=T[i][8]===0?8:15,air=T[i][8]>=2;for(const[x,y]of[[55,0],[55,-42],[55,42],[0,55],[0,-55],[-55,0],[40,75],[40,-75]]){const p={x:b.x+x*sgn,y:b.y+y};if(p.x<20||p.y<20||p.x>W-20||p.y>H-20)continue;if(!air&&(terrain.some(o=>o.hp>0&&dist(o,p)<o.r+r)||(T[i][8]===1&&isRiver(p.x,p.y))))continue;if(units.some(v=>isAir(v)===air&&dist(v,p)<v.r+r+4))continue;return p}return null}
+function exitPoint(b,i,team){const sgn=team?-1:1,r=T[i][8]===0?8:15,air=T[i][8]>=2;for(const[x,y]of[[55,0],[55,-42],[55,42],[0,55],[0,-55],[-55,0],[40,75],[40,-75]]){const p={x:b.x+x*sgn,y:b.y+y};if(p.x<20||p.y<20||p.x>W-20||p.y>H-20)continue;if(!air&&(terrain.some(o=>o.hp>0&&!o.forest&&dist(o,p)<o.r+r)||(T[i][8]===1&&isRiver(p.x,p.y))))continue;if(units.some(v=>isAir(v)===air&&dist(v,p)<v.r+r+4))continue;return p}return null}
 function clearExit(b,team){for(const v of units)if(v.team===team&&!isAir(v)&&dist(v,b)<90&&!v.moving&&!(v===selected&&mode==='direct'))bump(v,b)}
 function applyAfter(u,b,bid){let o;switch(b.after){case'defend':o={k:'defend',bid};break;case'front':{const F=front[u.team];o=F?{k:'attack',x:F.x,y:F.y,front:1}:{k:'free'};break}case'rally':o=b.rally?{k:'move',x:b.rally.x,y:b.rally.y}:{k:'free'};break;case'follow':o=selected&&selected.team===u.team&&selected.hp>0?{k:'follow',uid:selected.id}:{k:'free'};break;default:o={k:'free'}}
  if(b.rally&&b.after!=='rally'&&b.after!=='follow')o={k:'move',x:b.rally.x,y:b.rally.y,then:o};u.order=o}
@@ -316,12 +318,12 @@ function refreshProd(){if(!prodOpen)return;const set=(id,v)=>{const e=document.g
 function orders(){show('<h2>全体指示</h2><p><small>個別命令を持たない（自由行動の）味方に適用されます</small></p>'+['自由行動','総攻撃','防衛重視','占領重視','集合','総撤退'].map(x=>`<button ${order===x?'style="background:#a07a2c"':''} onclick="order='${x}';hide()">${x}</button>`).join('')+'<button onclick="hide()">戻る</button>');paused=false}
 
 // ---------- 9 開始・更新 ----------
-function start(tr,picks){training=tr;units=[];shots=[];effects=[];queue=[];terrain=[];reserve=[[],[]];unitMap=new Map();nextId=1;seed=(Date.now()>>>0)||1;
+function start(tr,picks){training=tr;units=[];shots=[];effects=[];queue=[];terrain=[];reserve=[[],[]];unitMap=new Map();lastSeen[0].clear();lastSeen[1].clear();nextId=1;seed=(Date.now()>>>0)||1;
  const fund=tr?999999:cfg.funds,cpu=cpuFormation(cfg.funds),cost=a=>a.reduce((s,i)=>s+T[i][1],0);picks=(picks&&picks.length?picks:[0]).slice(0,cfg.deploy);money=[tr?999999:Math.max(0,fund-cost(picks)),Math.max(0,cfg.funds-cost(cpu))];
  elapsed=income=enemyTimer=0;order='自由行動';mode='direct';pendingCmd=null;rallyPick=-1;chosen=[];cmdView={x:W/2,y:H/2,zoom:1};
  bases=[[180,550,0,'司令部'],[300,350,0,'工場'],[300,750,0,'空港'],[1620,550,1,'司令部'],[1500,350,1,'工場'],[1500,750,1,'空港'],[650,250,-1,'都市'],[1150,850,-1,'都市'],[900,550,-1,'都市']].map(([x,y,team,type])=>({x,y,team,type,p:0,by:-1,rally:null,after:'free',repeat:-1,auto:false}));
  [picks,cpu].forEach((a,t)=>a.forEach((i,k)=>{const air=T[i][8]>=2,b=bases[t*3+(air?2:0)];spawn(i,t,b.x+(t?-150:150),(air?b.y:460)+k*48)}));
- if(cfg.map!=='平原')for(let i=0;i<24;i++){let x=440+(i*173)%920,y=100+(i*239)%900;if(Math.abs(x-900)>90&&bases.every(b=>dist(b,{x,y})>90))terrain.push({x,y,r:22+i%4*8,hp:cfg.map==='市街地'?300:100,rock:cfg.map==='山岳'})}
+ if(cfg.map!=='平原')for(let i=0;i<24;i++){let x=440+(i*173)%920,y=100+(i*239)%900;const fo=cfg.map==='河川'||cfg.map==='森林',r=(22+i%4*8)*(fo?1.5:1);if(Math.abs(x-900)>(fo?60+r:90)&&bases.every(b=>dist(b,{x,y})>(fo?70+r:90)))terrain.push({x,y,r,hp:cfg.map==='市街地'?300:100,rock:cfg.map==='山岳',forest:fo})}
  NAV.dirty=true;miniDirty=true;mapDirty=true;selected=units.find(u=>u.team===0)||null;computeFront(0);computeFront(1);running=true;hide()}
 // 敗北判定：司令部占領、または出撃中0体かつ（倉庫・生産予約から出撃できる施設が無く、購入もできない）
 function teamAlive(t){if(units.some(u=>u.team===t))return true;const fac=ty=>bases.some(b=>b.team===t&&b.type===ty);if(reserve[t].concat(queue.filter(q=>q.team===t)).some(r=>fac(facType(r.i))))return true;return(fac('工場')||fac('空港'))&&money[t]>=1000&&rosterCount(t)<cfg.cap}
@@ -329,7 +331,7 @@ function update(dt){elapsed+=dt;income+=dt;if(income>=cfg.interval){income-=cfg.
  enemyTimer+=dt;if(enemyTimer>({初級:12,中級:7,上級:4,最上級:2}[cfg.difficulty]||7)){enemyTimer=0;if(!training)buy(Math.floor(rand()*10),1)}
  tickProduction(dt);for(const t of[0,1])for(const r of reserve[t]){if(r.cool>0){r.cool-=dt;if(r.cool<=0){r.cool=0;r.hp=T[r.i][2];if(t===0)toast(T[r.i][0]+'が再出撃可能になりました')}}else repairTick(r,dt,t)}
  if((deployTimer-=dt)<=0){deployTimer=.5;deployTick()}
- if((frontTimer-=dt)<=0){frontTimer=1;computeFront(0);computeFront(1)}if((visTimer-=dt)<=0){visTimer=.2;for(const e of units)if(e.team!==0)e.vis=units.some(f=>f.team===0&&dist(f,e)<VISION[f.i])||bases.some(b=>b.team===0&&dist(b,e)<240)}
+ if((frontTimer-=dt)<=0){frontTimer=1;computeFront(0);computeFront(1)}if((visTimer-=dt)<=0){visTimer=.2;updateVis()}
  processPaths();for(const u of units)u.moving=false;
  for(let u of units){let t=T[u.i];u.cd-=dt;u.odo=(u.odo||0)+Math.hypot(u.x-u.px,u.y-u.py);u.vx=(u.x-u.px)/dt;u.vy=(u.y-u.py)/dt;u.px=u.x;u.py=u.y;
   let home=near(u,bases.filter(b=>b.team===u.team&&REPAIR_AT[t[8]].includes(b.type)));if(home&&dist(u,home)<55)repairTick(u,dt);
@@ -337,11 +339,15 @@ function update(dt){elapsed+=dt;income+=dt;if(income>=cfg.interval){income-=cfg.
   if(training&&u.team===1)continue;if((u.thinkT-=dt)<=0){u.thinkT=.25;think(u)}act(u,dt)}
  for(let b of bases){let a=units.filter(u=>T[u.i][8]===0&&dist(u,b)<42),s=new Set(a.map(u=>u.team));if(s.size===1&&a[0].team!==b.team){if(b.by!==a[0].team){b.by=a[0].team;b.p=0}b.p+=dt;if(b.p>=(b.team<0?10:20)){let old=b.team;b.team=b.by;b.p=0;b.repeat=-1;b.auto=false;b.rally=null;b.after='free';miniDirty=true;if(b.type==='司令部'&&old>=0){end(b.team===0);return}}}else if(s.size===0)b.p=Math.max(0,b.p-dt)}
  for(let p of shots){if(p.kind){p.t+=dt;if(p.kind==='shell'){const k=Math.min(1,p.t/p.dur);p.x=p.sx+(p.tx-p.sx)*k;p.y=p.sy+(p.ty-p.sy)*k;if(k>=1){splash(p.tx,p.ty,32,p.team,p.i);p.life=0}}else if(p.t>=p.dur){splash(p.x,p.y,55,p.team,p.i);p.life=0}continue}
-  p.life-=dt;p.x+=Math.cos(p.a)*p.speed*dt;p.y+=Math.sin(p.a)*p.speed*dt;let v=units.find(u=>u.team!==p.team&&M[p.i][T[u.i][8]]>0&&dist(u,p)<u.r+5);if(v){let angle=Math.abs(Math.atan2(Math.sin(p.a+Math.PI-v.hull),Math.cos(p.a+Math.PI-v.hull)));v.hp-=T[p.i][3]*M[p.i][T[v.i][8]]*(T[v.i][8]===1&&p.i!==5?(angle>2.35?1.5:angle>.78?1.25:1):1);p.life=0}else if(p.i!==5&&T[p.i][8]<2){let o=terrain.find(o=>o.hp>0&&dist(o,p)<o.r);if(o){if(!o.rock){o.hp-=T[p.i][3];if(o.hp<=0)terrainBroken()}p.life=0}}}
+  p.life-=dt;p.x+=Math.cos(p.a)*p.speed*dt;p.y+=Math.sin(p.a)*p.speed*dt;let v=units.find(u=>u.team!==p.team&&M[p.i][T[u.i][8]]>0&&dist(u,p)<u.r+5);if(v){let angle=Math.abs(Math.atan2(Math.sin(p.a+Math.PI-v.hull),Math.cos(p.a+Math.PI-v.hull)));v.hp-=T[p.i][3]*M[p.i][T[v.i][8]]*(T[v.i][8]===1&&p.i!==5?(angle>2.35?1.5:angle>.78?1.25:1):1);p.life=0}else if(p.i!==5&&T[p.i][8]<2){let o=terrain.find(o=>o.hp>0&&!o.forest&&dist(o,p)<o.r);if(o){if(!o.rock){o.hp-=T[p.i][3];if(o.hp<=0)terrainBroken()}p.life=0}}}
  shots=shots.filter(p=>p.life>0);for(const e of effects)e.t+=dt;effects=effects.filter(e=>e.t<e.dur);
  for(const u of units)if(u.hp<=0){unitMap.delete(u.id);reserve[u.team].push(resEntry(u.i,T[u.i][2],RESPAWN(u.i),u.retreatAt));effects.push({x:u.x,y:u.y,r:u.r*2.2,t:0,dur:.6});if(u.team===0)toast(T[u.i][0]+'が撃破されました（再出撃まで'+RESPAWN(u.i)+'秒）')}
  units=units.filter(u=>u.hp>0);chosen=chosen.filter(u=>u.hp>0);if(!units.includes(selected)){selected=null;if(mode!=='command'){mode='command';cmdView={x:W/2,y:H/2,zoom:1};pendingCmd=null}}
  if(!teamAlive(0)||!teamAlive(1))end(teamAlive(0))}
+// 視界：チームごとに見えている敵を更新（0.2秒ごと）。森の中の地上ユニットは近距離でしか見えない
+function updateVis(){for(const o of units){o.forest=!isAir(o)&&inForestPt(o.x,o.y);if(o.revealT>0)o.revealT-=.2}
+ for(const e of units){const v=e.vis||(e.vis=[false,false]),hid=e.forest&&!(e.revealT>0);for(let t=0;t<2;t++){if(e.team===t){v[t]=true;continue}
+  v[t]=units.some(f=>f.team===t&&dist(f,e)<(hid?FOREST_SEE:VISION[f.i]))||bases.some(b=>b.team===t&&dist(b,e)<(hid?FOREST_SEE:240));if(v[t])lastSeen[t].set(e.id,{x:e.x,y:e.y,at:elapsed})}}}
 function end(win){running=false;show('<h1>'+(win?'VICTORY':'DEFEAT')+'</h1><p>戦闘時間 '+Math.floor(elapsed)+' 秒</p><button onclick="menu()">タイトルへ</button>')}
 
 // ---------- 10 描画（疑似HD-2D：影・高度・地形陰影・ビネット） ----------
@@ -362,7 +368,7 @@ function buildMapLayer(){mapDirty=false;mapLayer=mapLayer||document.createElemen
  m.strokeStyle='#ffffff0b';for(let x=0;x<W;x+=80){m.beginPath();m.moveTo(x,0);m.lineTo(x,H);m.stroke()}for(let y=0;y<H;y+=80){m.beginPath();m.moveTo(0,y);m.lineTo(W,y);m.stroke()}
  if(cfg.map==='河川'){if(hi){m.fillStyle='#3e6b4a';m.fillRect(849,0,102,H)}const wTex=texFill(m,'water',855,0,90,H);if(!wTex){m.fillStyle='#518ca7';m.fillRect(855,0,90,H)}if(hi){const gr=m.createLinearGradient(855,0,945,0);gr.addColorStop(0,'#2f5f7a');gr.addColorStop(.5,'#6aa6bf');gr.addColorStop(1,'#2f5f7a');m.fillStyle=gr;m.globalAlpha=wTex?.25:.6;m.fillRect(855,0,90,H);m.globalAlpha=1}}
  if(hi){m.fillStyle='#00000022';m.fillRect(0,590,W,6)}if(!texFill(m,'road',0,510,W,80)){m.fillStyle='#b5a98a';m.fillRect(0,510,W,80)}if(cfg.map==='河川'&&BGART.tex.bridge){m.fillStyle='#00000040';m.fillRect(851,612,98,6);texFill(m,'bridge',851,485,98,130);m.strokeStyle='#3b2c1c';m.lineWidth=3;m.strokeRect(851,485,98,130)}if(hi){m.fillStyle='#c9bf9f';m.fillRect(0,510,W,3);m.strokeStyle='#ffffff30';m.setLineDash([24,20]);m.beginPath();m.moveTo(0,550);m.lineTo(W,550);m.stroke();m.setLineDash([]);if(cfg.map==='河川'&&!BGART.tex.bridge){m.fillStyle='#8a7350';m.fillRect(851,485,98,130);m.fillStyle='#a58a60';for(let y=489;y<612;y+=10)m.fillRect(853,y,94,6);m.fillStyle='#b5a98a';m.fillRect(851,510,98,80)}}
- for(const o of terrain){const oi=BGART.obj[o.hp<=0?'rubble':o.rock?'rock':cfg.map==='市街地'?'building':'tree'];if(oi){const sz=o.r*2.4;m.drawImage(oi,o.x-sz/2,o.y-sz/2,sz,sz);continue}
+ for(const o of terrain){const oi=BGART.obj[o.hp<=0?'rubble':o.rock?'rock':cfg.map==='市街地'?'building':'tree'];if(oi&&o.forest&&o.hp>0){m.fillStyle='#1f3a1c66';m.beginPath();m.arc(o.x,o.y,o.r*1.02,0,7);m.fill();const n=Math.max(3,Math.round(o.r/12)),sz=o.r*1.15;for(let k=n-1;k>=0;k--){const a=k*2.4+o.x*.01,d=k?o.r*.5:0;m.drawImage(oi,o.x+Math.cos(a)*d-sz/2,o.y+Math.sin(a)*d-sz/2,sz,sz)}continue}if(oi){const sz=o.r*2.4;m.drawImage(oi,o.x-sz/2,o.y-sz/2,sz,sz);continue}
   if(o.hp<=0){m.fillStyle='#a39a7a';m.beginPath();m.arc(o.x,o.y,o.r,0,7);m.fill();continue}const col=o.rock?'#77776e':cfg.map==='市街地'?'#a59c87':'#395c35';
   if(hi){m.fillStyle='#00000045';m.beginPath();m.ellipse(o.x+7,o.y+9,o.r*1.02,o.r*.9,0,0,7);m.fill();if(cfg.map==='市街地'){m.fillStyle='#6f6858';m.fillRect(o.x-o.r*.8,o.y-o.r*.8+8,o.r*1.6,o.r*1.6);m.fillStyle=col;m.fillRect(o.x-o.r*.8,o.y-o.r*.8,o.r*1.6,o.r*1.6);m.fillStyle='#ffffff22';m.fillRect(o.x-o.r*.8,o.y-o.r*.8,o.r*1.6,o.r*.25);continue}
    const lift=o.rock?o.r*.25:o.r*.35;m.fillStyle=o.rock?'#55554e':'#2a4428';m.beginPath();m.arc(o.x,o.y,o.r*.92,0,7);m.fill();const gr=m.createRadialGradient(o.x-o.r*.35,o.y-lift-o.r*.4,o.r*.1,o.x,o.y-lift,o.r);gr.addColorStop(0,o.rock?'#a5a59a':'#5b8a4e');gr.addColorStop(1,col);m.fillStyle=gr;m.beginPath();m.arc(o.x,o.y-lift,o.r,0,7);m.fill();continue}m.fillStyle=col;m.beginPath();m.arc(o.x,o.y,o.r,0,7);m.fill()}}
@@ -386,7 +392,7 @@ function draw(){let w=c.clientWidth,h=c.clientHeight;if(c.width!==w||c.height!==
  drawOrders();
  const vis=units.filter(seen).sort((a,b)=>ALT[a.i]-ALT[b.i]||a.y-b.y);
  if(hi)for(const u of vis){const al=ALT[u.i];g.fillStyle=al?'#00000030':'#00000048';g.beginPath();const sr=ART.img[u.i]&&ART.img[u.i].main?Math.max(u.r,ART.len[u.i]*.45):u.r;g.ellipse(u.x+3+al*.45,u.y+4+al*.7,sr*(al?1.1:1.05),sr*(al?.7:.8),0,0,7);g.fill()}
- for(let u of vis){let t=T[u.i],al=ALT[u.i]*(u.landed?0:1)/tl,y=u.y-al;g.save();g.translate(u.x,y);drawUnitShape(g,u.i,u.team,u.hull,u.a,u.r,u);g.restore();if(u===selected||chosen.includes(u)){g.strokeStyle='#ffdf70';g.lineWidth=2;g.beginPath();g.arc(u.x,y,u.r+7,0,7);g.stroke()}g.fillStyle='#25342b';g.fillRect(u.x-15,y-u.r-9,30,4);g.fillStyle='#a5e47e';g.fillRect(u.x-15,y-u.r-9,30*Math.max(0,u.hp)/t[2],4);if(u.team===0)drawBadge(u)}
+ for(let u of vis){let t=T[u.i],al=ALT[u.i]*(u.landed?0:1)/tl,y=u.y-al;g.save();if(cfg.fog&&u.forest)g.globalAlpha=.65;g.translate(u.x,y);drawUnitShape(g,u.i,u.team,u.hull,u.a,u.r,u);g.restore();if(u===selected||chosen.includes(u)){g.strokeStyle='#ffdf70';g.lineWidth=2;g.beginPath();g.arc(u.x,y,u.r+7,0,7);g.stroke()}g.fillStyle='#25342b';g.fillRect(u.x-15,y-u.r-9,30,4);g.fillStyle='#a5e47e';g.fillRect(u.x-15,y-u.r-9,30*Math.max(0,u.hp)/t[2],4);if(u.team===0)drawBadge(u)}
  for(let p of shots){if(p.kind==='shell'){const k=p.t/p.dur,hgt=Math.sin(Math.PI*k)*60;g.fillStyle='#0005';g.beginPath();g.arc(p.x,p.y,3,0,7);g.fill();g.fillStyle='#ffe8a0';g.beginPath();g.arc(p.x,p.y-hgt,4+hgt/30,0,7);g.fill()}else if(p.kind==='bomb'){const k=1-p.t/p.dur;g.fillStyle='#222';g.beginPath();g.arc(p.x,p.y-24*k,3+3*k,0,7);g.fill()}else{g.fillStyle='#ffe8a0';g.beginPath();g.arc(p.x,p.y,2,0,7);g.fill()}}
  for(const e of effects){const k=e.t/e.dur;g.globalAlpha=1-k;g.fillStyle='#ffb35c';g.beginPath();g.arc(e.x,e.y,e.r*(.4+.6*k),0,7);g.fill();g.globalAlpha=1}
  if(mode==='command'&&device==='pad'){const s=12/cam.z;g.strokeStyle='#ffdf70';g.lineWidth=2/cam.z;g.beginPath();g.arc(cursor.x,cursor.y,s,0,7);g.moveTo(cursor.x-s*1.6,cursor.y);g.lineTo(cursor.x+s*1.6,cursor.y);g.moveTo(cursor.x,cursor.y-s*1.6);g.lineTo(cursor.x,cursor.y+s*1.6);g.stroke()}

@@ -7,5 +7,6 @@ node tests/production.test.js   # 出口閉塞待機・集合地点→生産後�
 node tests/parts.test.js        # パーツ画像の読み込み・自動着色・砲塔旋回・反動・履帯スクロール
 node tests/background.test.js   # 背景・拠点画像の読み込み、チーム色、画像なし時の従来描画
 node tests/forest.test.js       # 森（通行可・減速）、森の中は近距離でのみ発見、発砲で露見、CPUにも霧
+node tests/gamepad.test.js      # 仮想パッドで タイトル→編成→出撃→生産→指揮モードのボタン操作→全体指示→メニュー
 ```
 JSON の各項目が true（重なり数・川侵入数は 0）であれば合格。

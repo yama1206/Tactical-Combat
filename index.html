@@ -22,7 +22,7 @@
 .seats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.seats h3{margin:4px 0}.seat{padding:3px 6px;margin:2px 0;border:1px solid #ffffff22;border-radius:4px;font-size:14px}.seat.me{border-color:#ffdf70}.seat small{margin-left:4px;color:#cde}#panel .seat button{padding:2px 8px;margin:0 0 0 4px;min-height:0;font-size:13px}
 </style></head><body><canvas id="c"></canvas><div id="hud"><span id="stats"><span>資金 <b id="hudMoney"></b></span><span id="hudCount"></span><span id="hudTime"></span><span id="hudMode"></span></span><button onclick="switchMode()">指揮</button><button onclick="cycle()">切替</button><button onclick="production()">生産</button><button onclick="orders()">全体指示</button><button onclick="menu()">メニュー</button><button id="swapBtn" onclick="swapPanel()" style="display:none">交代</button></div><canvas id="mini"></canvas><div id="cmdbar"></div><div id="guide"></div><div id="touch"><div class="stick" id="left"><i></i></div><div class="stick" id="right"><i></i></div></div><div id="panel"></div><div id="toast"></div><script>
 // バージョン：更新（プッシュ）のたびに VERSION と BUILD を上げ、CHANGELOG の見出しにも同じ番号を書く。画像URLにも付けてキャッシュを避ける
-const VERSION='0.10.2',BUILD='2026-12-04',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
+const VERSION='0.10.3',BUILD='2026-12-04',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
 'use strict';
 /* =====================================================================
    TACTICAL COMBAT v0.2  (単一ファイル構成)
@@ -40,7 +40,7 @@ let nextId=1,seed=1,unitMap=new Map(),pendingCmd=null,multiSelect=false,rallyPic
 let cfg={cap:10,deploy:4,funds:10000,income:1000,interval:60,volume:70,bgm:60,sfx:80,mute:false,shake:50,dead:15,sens:50,quality:'高',view:'斜め',fog:false,map:'河川',difficulty:'中級',repair:2,retreat:25};
 try{Object.assign(cfg,JSON.parse(localStorage.tc||'{}'));if(!localStorage.tcIncome60){cfg.interval=60;localStorage.tc=JSON.stringify(cfg);localStorage.tcIncome60='1'}if(!localStorage.tcDeploy4){cfg.funds=10000;cfg.cap=10;cfg.deploy=4;localStorage.tc=JSON.stringify(cfg);localStorage.tcDeploy4='1'}}catch{}
 // 兵種: 名前,価格,HP,攻撃,速度,射程,攻撃間隔,生産秒,区分(0歩兵/1車両/2ヘリ/3飛行機)
-const T=[['歩兵',1000,100,8,45,100,.4,5,0],['対戦車歩兵',3000,100,35,40,180,2,10,0],['偵察車',4000,180,15,120,150,.3,10,1],['軽戦車',7000,300,50,90,220,1.5,15,1],['重戦車',18000,650,120,40,250,3,30,1],['自走砲',9000,150,100,45,500,4,20,1],['対空車両',8000,250,20,80,300,.3,15,1],['戦闘ヘリ',12000,250,60,130,230,1.5,20,2],['戦闘機',20000,300,100,220,300,1,30,3],['爆撃機',22000,400,200,160,100,5,35,3]],M=[[1,.1,.1,0],[.5,1,0,0],[2,.3,.25,0],[1.5,1,0,0],[1.5,1,0,0],[1,1,0,0],[1.5,.25,2,2],[1.5,1,.5,0],[0,0,1.5,1],[1.5,1.5,0,0]];
+const T=[['歩兵',1000,100,8,45,100,.4,8,0],['対戦車歩兵',3000,100,35,40,180,2,15,0],['偵察車',4000,180,15,120,150,.3,15,1],['軽戦車',7000,300,50,90,220,1.5,22,1],['重戦車',18000,650,120,40,250,3,45,1],['自走砲',9000,150,100,45,500,4,30,1],['対空車両',8000,250,20,80,300,.3,22,1],['戦闘ヘリ',12000,250,60,130,230,1.5,30,2],['戦闘機',20000,300,100,220,300,1,45,3],['爆撃機',22000,400,200,160,100,5,52,3]],M=[[1,.1,.1,0],[.5,1,0,0],[2,.3,.25,0],[1.5,1,0,0],[1.5,1,0,0],[1,1,0,0],[1.5,.25,2,2],[1.5,1,.5,0],[0,0,1.5,1],[1.5,1.5,0,0]];
 const ORDERS=[{k:'move',n:'移動',ic:'移',needs:'point'},{k:'attack',n:'攻撃',ic:'攻',needs:'any'},{k:'defend',n:'防衛',ic:'防',needs:'point'},{k:'capture',n:'占領',ic:'占',needs:'base'},{k:'follow',n:'追従',ic:'追',needs:'friend'},{k:'hold',n:'待機',ic:'待',needs:null},{k:'retreat',n:'撤退',ic:'撤',needs:null},{k:'free',n:'自由行動',ic:'自',needs:null}];
 const ORDER_BY=Object.fromEntries(ORDERS.map(o=>[o.k,o]));
 const ORDER_COLOR={move:'#7fe08a',attack:'#ff6b5b',defend:'#6bb7ff',capture:'#ffd84a',follow:'#62e6e6',hold:'#d8d8d8',retreat:'#ffa64d',free:'#bbbbbb'};
@@ -56,7 +56,7 @@ const TEAM=[{name:'青',unit:'#6ba8df',paint:'#2a7de1',base:'#487eae',side:'#2f5
 const tc=t=>TEAM[t]||TEAM[1];
 const ALT=[0,0,0,0,0,0,0,14,24,24];// 疑似高度（描画のみ）
 const tiltOf=()=>cfg.view==='真上'?1:.75;// 斜め見下ろし視点：地面を縦方向に圧縮（0.75≒約50度）
-const RESPAWN=i=>Math.max(20,T[i][7]*3);// 撃破後の再出撃クールタイム(秒)
+const RESPAWN=i=>Math.max(20,T[i][7]*2);// 撃破後の再出撃クールタイム(秒)
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),near=(a,arr)=>arr.reduce((b,v)=>!b||dist(a,v)<dist(a,b)?v:b,null);
 const cls=u=>T[u.i][8],isAir=u=>T[u.i][8]>=2,angDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b)),clampPt=p=>({x:clamp(p.x,30,W-30),y:clamp(p.y,30,H-30)});
 const facType=i=>T[i][8]>=2?'空港':'工場',spacing=u=>cls(u)===0?20:34;

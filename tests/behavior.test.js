@@ -27,7 +27,7 @@ const R=await pg.evaluate(()=>{const out={};const sim=(sec,step=1/60)=>{for(let 
  let ov=0;for(const a of units)for(const c of units)if(a.id<c.id&&!isAir(a)&&!isAir(c)&&dist(a,c)<a.r+c.r-3)ov++;ok('noOverlap',ov);
  // production: reserve & queue & cancel
  money[0]=100000;const m0=money[0];ok('buy',buy(2,0,1)==='ok');const qid=queue[queue.length-1].id;cancelQ(qid);ok('cancelRefund',money[0]===m0);
- buy(0,0,1);buy(0,0,1);sim(12);ok('fullGoesToReserve',reserve[0].length>=2);
+ buy(0,0,1);buy(0,0,1);sim(T[0][7]*2+2);ok('fullGoesToReserve',reserve[0].length>=2);
  // kill a unit → cooldown → redeploy
  ok('runningBeforeKill',running);const victim=units.find(u=>u.team===0&&u!==tank);const vi=victim.i;victim.hp=0;sim(0.1);const ent=reserve[0].find(r=>r.i===vi&&r.cool>0);ok('cooldown',!!ent);
  // swap at factory

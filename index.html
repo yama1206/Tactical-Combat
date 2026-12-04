@@ -374,7 +374,7 @@ function draw(){let w=c.clientWidth,h=c.clientHeight;if(c.width!==w||c.height!==
   if(b.rally&&b.team===0&&mode==='command'){g.strokeStyle='#ffffffa0';g.lineWidth=Math.max(1,1.4/cam.z);g.setLineDash([6,6]);g.beginPath();g.moveTo(b.x,b.y);g.lineTo(b.rally.x,b.rally.y);g.stroke();g.setLineDash([]);g.fillStyle='#fff';g.fillRect(b.rally.x-1,b.rally.y-22,2,22);g.fillStyle=tc(0).unit;g.beginPath();g.moveTo(b.rally.x+1,b.rally.y-22);g.lineTo(b.rally.x+14,b.rally.y-17);g.lineTo(b.rally.x+1,b.rally.y-12);g.fill()}}
  drawOrders();
  const vis=units.filter(seen).sort((a,b)=>ALT[a.i]-ALT[b.i]||a.y-b.y);
- if(hi)for(const u of vis){const al=ALT[u.i];g.fillStyle=al?'#00000030':'#00000048';g.beginPath();const sr=ART.img[u.i]&&ART.img[u.i].main?Math.max(u.r,ART.size[u.i]*.42):u.r;g.ellipse(u.x+3+al*.45,u.y+4+al*.7,sr*(al?1.1:1.05),sr*(al?.7:.8),0,0,7);g.fill()}
+ if(hi)for(const u of vis){const al=ALT[u.i];g.fillStyle=al?'#00000030':'#00000048';g.beginPath();const sr=ART.img[u.i]&&ART.img[u.i].main?Math.max(u.r,ART.len[u.i]*.45):u.r;g.ellipse(u.x+3+al*.45,u.y+4+al*.7,sr*(al?1.1:1.05),sr*(al?.7:.8),0,0,7);g.fill()}
  for(let u of vis){let t=T[u.i],al=ALT[u.i]*(u.landed?0:1)/tl,y=u.y-al;g.save();g.translate(u.x,y);drawUnitShape(g,u.i,u.team,u.hull,u.a,u.r,u);g.restore();if(u===selected||chosen.includes(u)){g.strokeStyle='#ffdf70';g.lineWidth=2;g.beginPath();g.arc(u.x,y,u.r+7,0,7);g.stroke()}g.fillStyle='#25342b';g.fillRect(u.x-15,y-u.r-9,30,4);g.fillStyle='#a5e47e';g.fillRect(u.x-15,y-u.r-9,30*Math.max(0,u.hp)/t[2],4);if(u.team===0)drawBadge(u)}
  for(let p of shots){if(p.kind==='shell'){const k=p.t/p.dur,hgt=Math.sin(Math.PI*k)*60;g.fillStyle='#0005';g.beginPath();g.arc(p.x,p.y,3,0,7);g.fill();g.fillStyle='#ffe8a0';g.beginPath();g.arc(p.x,p.y-hgt,4+hgt/30,0,7);g.fill()}else if(p.kind==='bomb'){const k=1-p.t/p.dur;g.fillStyle='#222';g.beginPath();g.arc(p.x,p.y-24*k,3+3*k,0,7);g.fill()}else{g.fillStyle='#ffe8a0';g.beginPath();g.arc(p.x,p.y,2,0,7);g.fill()}}
  for(const e of effects){const k=e.t/e.dur;g.globalAlpha=1-k;g.fillStyle='#ffb35c';g.beginPath();g.arc(e.x,e.y,e.r*(.4+.6*k),0,7);g.fill();g.globalAlpha=1}
@@ -414,7 +414,7 @@ let toastT=0;function toast(s){if(!s)return;toastEl.textContent=s;toastEl.style.
 function layoutUI(){const hb=hudEl.getBoundingClientRect();mini.style.top=(hb.bottom+6)+'px';const gb=guide.getBoundingClientRect();cmdbar.style.bottom=(innerHeight-gb.top+6)+'px';const cw=mini.clientWidth;if(cw){mini.style.height=Math.round(cw*H/W)+'px';const dpr=Math.min(2,devicePixelRatio||1),pw=Math.round(cw*dpr),ph=Math.round(cw*H/W*dpr);if(mini.width!==pw||mini.height!==ph){mini.width=pw;mini.height=ph;miniDirty=true}}}
 function cycleZoom(){const z=cmdView.zoom<1.5?2:cmdView.zoom<2.5?3:1;cmdView.zoom=z;const s=getSel();if(z>1&&s.length){cmdView.x=s.reduce((a,u)=>a+u.x,0)/s.length;cmdView.y=s.reduce((a,u)=>a+u.y,0)/s.length}}
 function iconHTML(i,team=0,s=36){return`<canvas class="uicon" width="${s*2}" height="${s*2}" style="width:${s}px;height:${s}px" data-i="${i}" data-team="${team}"></canvas>`}
-function paintIcons(root=panel){root.querySelectorAll('canvas.uicon').forEach(cv=>{const x=cv.getContext('2d'),i=+cv.dataset.i,s=cv.width,r=T[i][8]===0?8:15,size=ART.img[i]&&ART.img[i].main?ART.size[i]+8:r*2+16;x.clearRect(0,0,s,s);x.save();x.translate(s/2,s/2);x.scale(s*.92/size,s*.92/size);drawUnitShape(x,i,+cv.dataset.team,-Math.PI/2,-Math.PI/2,r);x.restore()})}
+function paintIcons(root=panel){root.querySelectorAll('canvas.uicon').forEach(cv=>{const x=cv.getContext('2d'),i=+cv.dataset.i,s=cv.width,r=T[i][8]===0?8:15,size=ART.img[i]&&ART.img[i].main?ART.len[i]*1.3:r*2+16;x.clearRect(0,0,s,s);x.save();x.translate(s/2,s/2);x.scale(s*.92/size,s*.92/size);drawUnitShape(x,i,+cv.dataset.team,-Math.PI/2,-Math.PI/2,r);x.restore()})}
 
 // ---------- 13 入力 ----------
 function cycle(){let a=units.filter(u=>u.team===0);selected=a[(a.indexOf(selected)+1)%a.length]||null;mode='direct';pendingCmd=null;rallyPick=-1}
@@ -454,19 +454,19 @@ function pad(dt){let p=navigator.getGamepads?.()[0];if(!p)return;let a=p.axes,b=
 // paint=塗装部分を軍の色へ置き換える（読み込み後に軍ごとに1回だけ生成してキャッシュ、毎フレームの負荷なし）
 // pivot=[x,y] パーツ画像内の回転軸（省略時は画像中心）/ ats=複数位置に同じ絵を描く / scale=倍率 / z=描画順 / tint=白いパーツを軍の色で自動着色
 // 敵色の専用版は <パーツ名>_enemy.png（任意）。main のパーツが読めた兵種だけ画像描画、無ければ従来の図形描画。
-const ART={dir:'assets/units/',keys:['infantry','at_infantry','recon','light_tank','heavy_tank','artillery','anti_air','attack_heli','fighter','bomber'],size:[30,30,46,56,60,54,50,60,62,72],turret:[0,0,1,1,1,1,1,0,0,0],img:[],
- parts:{
-  infantry:[{n:'body',paint:1,main:1},{n:'mark',tint:1}],
-  at_infantry:[{n:'body',paint:1,main:1},{n:'mark',tint:1}],
-  recon:[{n:'wheels',rot:'scroll',thick:3},{n:'hull',paint:1,main:1,lift:3,thick:4},{n:'mark',tint:1,lift:3},{n:'barrel',paint:1,rot:'barrel',at:[60,0],recoil:6,lift:9,thick:2},{n:'turret',paint:1,rot:'turret',at:[-30,0],lift:9,thick:4}],
-  light_tank:[{n:'tracks',rot:'scroll',band:[241,838],pitch:56,thick:3},{n:'hull',paint:1,main:1,lift:3,thick:4},{n:'mark',tint:1,lift:3},{n:'barrel',paint:1,rot:'barrel',at:[177,0],recoil:24,lift:9,thick:2},{n:'turret',paint:1,rot:'turret',at:[8,0],lift:9,thick:4}],// りょうさん提供の画像（2026-12-04）に合わせて調整済み
-  heavy_tank:[{n:'tracks',rot:'scroll',thick:3},{n:'hull',paint:1,main:1,lift:3,thick:4},{n:'mark',tint:1,lift:3},{n:'barrel',paint:1,rot:'barrel',at:[120,0],recoil:30,lift:9,thick:2},{n:'turret',paint:1,rot:'turret',at:[-25,0],lift:9,thick:4}],
-  artillery:[{n:'tracks',rot:'scroll',thick:3},{n:'hull',paint:1,main:1,lift:3,thick:4},{n:'mark',tint:1,lift:3},{n:'barrel',paint:1,rot:'barrel',at:[130,0],recoil:36,lift:9,thick:2},{n:'turret',paint:1,rot:'turret',at:[-60,0],lift:9,thick:4}],
-  anti_air:[{n:'tracks',rot:'scroll',thick:3},{n:'hull',paint:1,main:1,lift:3,thick:4},{n:'mark',tint:1,lift:3},{n:'barrel',paint:1,rot:'barrel',at:[80,0],recoil:10,lift:9,thick:2},{n:'turret',paint:1,rot:'turret',at:[-20,0],lift:9,thick:4}],
-  attack_heli:[{n:'hull',paint:1,main:1},{n:'mark',tint:1},{n:'tail_rotor',rot:'spin',speed:45,at:[-200,0]},{n:'rotor',rot:'spin',speed:28,at:[20,0]}],
-  fighter:[{n:'hull',paint:1,main:1},{n:'mark',tint:1}],
-  bomber:[{n:'hull',paint:1,main:1},{n:'mark',tint:1},{n:'prop',rot:'spin',speed:35,ats:[[20,-110],[20,110],[0,-180],[0,180]]}]}};
-function painted(im,t){const cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;const x=cv.getContext('2d');x.drawImage(im,0,0);x.globalCompositeOperation='color';x.fillStyle=tc(t).paint;x.fillRect(0,0,cv.width,cv.height);x.globalCompositeOperation='destination-in';x.drawImage(im,0,0);return cv}
+const ART={dir:'assets/units/',keys:['infantry','at_infantry','recon','light_tank','heavy_tank','artillery','anti_air','attack_heli','fighter','bomber'],size:[43,48,61,76,92,84,80,84,83,91],len:[22,24,40,42,52,48,44,54,54,56],turret:[0,0,1,1,1,1,1,0,0,0],img:[],
+ parts:{// 2026-12-04 りょうさん提供の全兵種シートから切り出し（512pxキャンバス、シート画素1:1）
+  infantry:[{n:'body',main:1,paint:1,paintA:.7,lift:1,thick:1}],
+  at_infantry:[{n:'body',main:1,paint:1,paintA:.7,lift:1,thick:1}],
+  recon:[{n:'wheels',thick:2},{n:'hull',main:1,paint:1,lift:3,thick:3},{n:'barrel',paint:1,rot:'barrel',at:[96,0],recoil:8,lift:8,thick:1},{n:'turret',paint:1,rot:'turret',at:[-20,0],lift:8,thick:3}],
+  light_tank:[{n:'tracks',rot:'scroll',band:[185,352],pitch:25.1,thick:3},{n:'hull',main:1,paint:1,lift:3,thick:4},{n:'mark',tint:1,lift:3},{n:'barrel',paint:1,rot:'barrel',at:[108,0],recoil:14,lift:9,thick:2},{n:'turret',paint:1,rot:'turret',at:[-4,0],lift:9,thick:4}],
+  heavy_tank:[{n:'tracks',rot:'scroll',band:[182,354],pitch:25.3,thick:3},{n:'hull',main:1,paint:1,lift:3,thick:5},{n:'mark',tint:1,lift:3},{n:'turret',paint:1,rot:'turret',at:[-8,0],lift:10,thick:4}],
+  artillery:[{n:'tracks',rot:'scroll',band:[207,356],pitch:51.6,thick:3},{n:'hull',main:1,paint:1,lift:3,thick:4},{n:'mark',tint:1,lift:3},{n:'turret',paint:1,rot:'turret',at:[-30,0],lift:9,thick:4}],
+  anti_air:[{n:'tracks',rot:'scroll',band:[183,353],pitch:24.6,thick:3},{n:'hull',main:1,paint:1,lift:3,thick:4},{n:'mark',tint:1,lift:3},{n:'barrel',paint:1,rot:'barrel',at:[98,0],recoil:6,lift:9,thick:1},{n:'turret',paint:1,rot:'turret',at:[-12,0],lift:9,thick:4}],
+  attack_heli:[{n:'hull',main:1,paint:1,thick:2},{n:'tail_rotor',rot:'spin',speed:45,at:[-150,-2],scale:.8},{n:'rotor',rot:'spin',speed:28,at:[28,0],scale:1.55}],
+  fighter:[{n:'hull',main:1,paint:1,thick:2}],
+  bomber:[{n:'hull',main:1,paint:1,thick:2},{n:'prop',rot:'spin',speed:35,scale:.45,ats:[[94,-108],[94,-58],[94,49],[94,99]]}]}};
+function painted(im,t,al=1){const cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;const x=cv.getContext('2d');x.drawImage(im,0,0);x.globalCompositeOperation='color';x.globalAlpha=al;x.fillStyle=tc(t).paint;x.fillRect(0,0,cv.width,cv.height);x.globalAlpha=1;x.globalCompositeOperation='destination-in';x.drawImage(im,0,0);return cv}
 function shade(im){const cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;const x=cv.getContext('2d');x.drawImage(im,0,0);x.globalCompositeOperation='multiply';x.fillStyle='#3a3a30';x.fillRect(0,0,cv.width,cv.height);x.globalCompositeOperation='destination-in';x.drawImage(im,0,0);return cv}
 function tinted(im,t){const cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;const x=cv.getContext('2d');x.drawImage(im,0,0);x.globalCompositeOperation='multiply';x.fillStyle=tc(t).mark;x.fillRect(0,0,cv.width,cv.height);x.globalCompositeOperation='destination-in';x.drawImage(im,0,0);return cv}
 function loadArt(){if(location.protocol==='about:')return;ART.keys.forEach((key,i)=>{const P=ART.parts[key],L=ART.img[i]={order:P.map((p,k)=>({...p,z:p.z??k})).sort((a,b)=>a.z-b.z)},mainP=P.find(p=>p.main);
@@ -474,7 +474,7 @@ function loadArt(){if(location.protocol==='about:')return;ART.keys.forEach((key,
  load(mainP,'',()=>{for(const p of P){if(p!==mainP)load(p,'');load(p,'_enemy')}})})}
 // パーツを組み立てて描画（ctx は単位中心に移動済み）
 function drawParts(ctx,i,team,hull,a,u){const L=ART.img[i],sc=ART.size[i]/L.main.width,tu=L.order.find(p=>p.rot==='turret'),tAt=tu&&tu.at||[0,0],rel=a-hull,k=L.main.width/512,tl=tiltOf(),fired=u?clamp((u.cd/T[i][6]-.7)/.3,0,1):0,odo=(u&&u.odo||0)/sc;
- for(const p of L.order){if(!L[p.n])continue;const base=(team&&L[p.n+'_enemy'])||(p.tint?L[p.n+'_t'+team]||(L[p.n+'_t'+team]=tinted(L[p.n],team)):p.paint&&cfg.teamPaint!==false?L[p.n+'_p'+team]||(L[p.n+'_p'+team]=painted(L[p.n],team)):L[p.n]);const s=p.scale||1,w=base.width*s,h=base.height*s,pv=p.pivot?[p.pivot[0]*s,p.pivot[1]*s]:[w/2,h/2],lift=(p.lift||0)*(tl<1?1:.35),th=tl<1&&cfg.quality!=='低'?(p.thick||0):0,dark=th?L[p.n+'_d'+team]||(L[p.n+'_d'+team]=shade(base)):null;
+ for(const p of L.order){if(!L[p.n])continue;const base=(team&&L[p.n+'_enemy'])||(p.tint?L[p.n+'_t'+team]||(L[p.n+'_t'+team]=tinted(L[p.n],team)):p.paint&&cfg.teamPaint!==false?L[p.n+'_p'+team]||(L[p.n+'_p'+team]=painted(L[p.n],team,p.paintA)):L[p.n]);const s=p.scale||1,w=base.width*s,h=base.height*s,pv=p.pivot?[p.pivot[0]*s,p.pivot[1]*s]:[w/2,h/2],lift=(p.lift||0)*(tl<1?1:.35),th=tl<1&&cfg.quality!=='低'?(p.thick||0):0,dark=th?L[p.n+'_d'+team]||(L[p.n+'_d'+team]=shade(base)):null;
   for(let d=th;d>=0;d--){const im=d?dark:base;if(!im)continue;
    for(const at of p.ats||[p.at||[0,0]]){ctx.save();ctx.translate(0,-(lift-d)/tl);ctx.rotate(hull);ctx.scale(sc,sc);
     if(p.rot==='turret'){ctx.translate(at[0]*k,at[1]*k);ctx.rotate(rel)}else if(p.rot==='barrel'){ctx.translate(tAt[0]*k,tAt[1]*k);ctx.rotate(rel);ctx.translate((at[0]-(p.recoil||0)*fired)*k,at[1]*k)}else if(p.rot==='spin'){ctx.translate(at[0]*k,at[1]*k);ctx.rotate(elapsed*(p.speed||20)%(Math.PI*2))}else ctx.translate(at[0]*k,at[1]*k);

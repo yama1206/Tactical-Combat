@@ -29,6 +29,24 @@ small{color:var(--ui-muted)}
 #skillBtn.ready{box-shadow:0 0 0 2px var(--sg),0 0 10px var(--sg)}#skillBtn.active{background:var(--sg);color:#111;text-shadow:none}
 .stick{background:#18242ba8;border-color:#d6bd8bb0;box-shadow:inset 0 0 0 2px #171d21,0 2px 6px #0006}.stick i{background:linear-gradient(#d2c7ad9e,#8f816682)}#right::before{border-color:#e9d6a9a0}#right.firing{border-color:#ffad63;background:#a34b3380}
 .fac,.rsv{border-color:#947c505e}.form,.units{gap:7px}.qi .bar{background:#0e171d}.qi .bar i{background:linear-gradient(90deg,#8e692e,#f3d58a)}.seat{background:#1a2329;border-color:#9b86594d}.sgdialog{background:linear-gradient(135deg,#29333b,#151b21)}.res th{color:#e6cc98}.res tr.tm th{color:#ffdf70}
+/* Illustrated terrain selector; the optional plan remains the actual game layout. */
+.mappick{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:center;gap:14px;padding:6px;border:1px solid #b39460;background:#131b21;box-shadow:inset 0 0 0 1px #332b1d}
+.mapHero{width:100%;aspect-ratio:8/5;display:block;object-fit:cover;border:1px solid #a68e65}
+.mapIntro{text-align:left;min-width:0;padding:4px}.mapIntro>small{font-size:11px;letter-spacing:.1em;color:#c6ac7d}
+.mapIntro strong{display:block;font:700 clamp(20px,4vw,28px) "Yu Mincho",Georgia,serif;color:#fff0d0;margin:3px 0}
+.mapIntro p{font-size:13px;line-height:1.5;color:#e3d8c2;margin:7px 0}
+#panel .mapIntro button{margin:2px 0;font-size:12px;min-height:36px}
+.mapPlan:not([hidden]){display:flex;align-items:center;gap:12px;margin:6px 0;padding:8px;background:#11191d;border:1px solid #8f7955}
+.mapPlan img{width:min(216px,55%);border:1px solid #987b4d}
+.mapCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:8px 0 4px}
+#panel .mapCards .mapCard{position:relative;display:flex;flex-direction:column;min-width:0;padding:3px;margin:0;gap:0;background:#141c22;border:1px solid #927b55;box-shadow:0 2px 4px #0008;border-radius:3px;overflow:hidden}
+.mapCard img{display:block;width:100%;aspect-ratio:8/5;object-fit:cover;filter:brightness(.86)}
+.mapCard span{display:flex;justify-content:center;align-items:center;gap:5px;width:100%;font-size:14px;font-weight:600;min-height:27px;padding:2px 3px;background:linear-gradient(#252e34,#141b20)}
+.mapCard small{font-size:10px;color:#d8bf8a}
+#panel .mapCards .mapCard.on{border:2px solid #ffdb93;padding:2px;box-shadow:0 0 9px #dcb26480}
+.mapCard.on img,.mapCard:hover img{filter:brightness(1)}
+.mapCard.on span{background:linear-gradient(135deg,#815c27,#3e2d1a);color:#fff0cd}
+@media(max-width:480px){.mappick{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}.mapIntro{padding:2px}.mapIntro p{font-size:12px;margin:3px 0}.mapCards{gap:5px}.mapCard span{font-size:12px;min-height:27px}}
 @media(max-height:480px){#panel>div.menuFront{padding:10px;gap:5px}#panel>.menuFront h1{font-size:24px;padding:4px}#panel>.menuFront button{min-height:36px;padding:6px}}
 
 /* Campaign atlas: the terrain is a standalone, unlabelled illustration. */

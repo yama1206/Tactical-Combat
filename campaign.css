@@ -1,0 +1,61 @@
+/* Campaign atlas: the terrain is a standalone, unlabelled illustration. */
+#panel:has(.campaignScreen)>div{width:100%;max-width:none;height:100%;max-height:100%;padding:0;border:0;border-radius:0;background:#101519;overflow:auto;color:#f3ebd8}
+.campaignScreen{min-height:100%;height:100%;display:flex;flex-direction:column;background:#101519;font-family:"Yu Mincho","Hiragino Mincho ProN",serif;text-shadow:0 2px 3px #000}
+.campHeader,.campDetail{position:relative;background:linear-gradient(135deg,#30302b,#101418 45%,#22221e);border:2px solid #8c7550;box-shadow:inset 0 0 0 1px #33291d,inset 0 0 0 4px #bca27330,0 3px 12px #0009}
+.campHeader{display:flex;align-items:center;gap:16px;flex:none;padding:8px 22px;z-index:2}
+.campHeader h1{font-size:clamp(22px,3vw,38px);letter-spacing:.15em;margin:0!important;color:#fff2d3}
+.campHeader>span{margin-left:auto;font:600 13px system-ui;color:#dfc78e;white-space:nowrap}
+#panel .campaignScreen button{border-radius:3px;border:1px solid #987c50;background:linear-gradient(#303b46,#12181d);color:#fff8e6;text-shadow:0 2px 3px #000;box-shadow:inset 0 0 0 2px #171a1c,inset 0 0 0 3px #b39b6a55,0 2px 6px #0008;margin:0;cursor:pointer}
+#panel .campaignScreen button:hover,#panel .campaignScreen button:focus-visible{border-color:#ffe1a3;filter:brightness(1.2)}
+.campHeader button{font-size:27px;min-width:65px;min-height:44px;padding:0 12px}
+.campContent{position:relative;display:flex;flex:1;min-height:0;background:#101921;overflow:hidden}
+.campChapters{flex:0 0 clamp(180px,20vw,280px);display:flex;flex-direction:column;gap:7px;padding:18px 12px;background:linear-gradient(90deg,#11191ee8,#141a20bd);border-right:1px solid #97805a;overflow:auto;z-index:3}
+#panel .campChapter{min-height:54px;width:100%;padding:10px 12px;text-align:left;font-size:clamp(13px,1.3vw,18px)}
+.campChapter strong,.campChapter small{display:block}
+.campChapter small{color:#d4c8ad;font:12px system-ui;margin-top:4px}
+#panel .campChapter.current,#panel .campaignScreen .campLaunch{background:linear-gradient(130deg,#795622,#2e2316 60%,#aa7330);border-color:#ffe1a3;box-shadow:inset 0 0 0 2px #503b20,inset 0 0 0 3px #f2d099,0 0 13px #f3c86a65}
+#panel .campChapter:disabled{opacity:.52;cursor:default;filter:none}
+.campScroll{flex:1;min-width:0;overflow:auto;display:flex;align-items:flex-start;background:#0c202d;overscroll-behavior:contain}
+.campaignScreen .campmap{position:relative;flex:0 0 auto;width:100%;min-width:640px;aspect-ratio:2/1;margin:auto;border:none;border-radius:0;overflow:hidden;background:#143241}
+.campTerrain{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
+.campCountry{position:absolute;z-index:1;font-size:clamp(17px,2.1vw,27px);font-weight:bold;text-align:center;color:#fff6df;text-shadow:0 2px 4px #000,0 0 8px #000;pointer-events:none}
+.campCountry small{display:block;color:#dfd7c4;font-size:.62em;letter-spacing:.04em}
+.campCountry.west{left:27%;top:34%}.campCountry.east{right:7%;top:30%}
+.campCompass{position:absolute;top:3%;right:3%;font-size:44px;color:#f5ead2;text-shadow:0 2px 5px #000;line-height:1;text-align:center;pointer-events:none}
+.campCompass small{position:absolute;font:12px serif;top:-2px;left:50%;transform:translateX(-50%)}
+.campaignScreen .campmap .camproute{z-index:1;overflow:visible;filter:drop-shadow(0 0 3px #ffd079)}
+.camproute line{stroke:#ffde77;stroke-width:2.3;stroke-linecap:round;stroke-dasharray:5 6;vector-effect:non-scaling-stroke}
+.camproute .completed{stroke:#d8ed9b}
+.campBorder{fill:none;stroke:#cf5546;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;opacity:.85;filter:drop-shadow(0 0 3px #d53c28)}
+#panel .campaignScreen .campPin{position:absolute;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;width:44px;height:59px;min-width:44px;min-height:44px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;outline:none;transform:translate(-50%,-75%);overflow:visible}
+.pinHead{width:32px;height:32px;display:grid;place-items:center;border:2px solid #d7efac;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:linear-gradient(135deg,#213f1a,#79b54b);box-shadow:0 3px 6px #000;font:bold 20px system-ui;text-shadow:0 2px 2px #000;line-height:1}
+.pinHead b{transform:rotate(45deg)}
+.campPin.next .pinHead{background:linear-gradient(135deg,#55340b,#dc9026);border-color:#fff0ad;box-shadow:0 0 12px #f9c350}
+.pinNumber{background:#f4e2a8;color:#21180e;font:bold 13px Georgia,serif;min-width:36px;padding:1px 5px;border-radius:12px;text-shadow:none;border:1px solid #d4bb7d;box-shadow:0 2px 4px #000}
+.campPin.selected{z-index:4!important;filter:drop-shadow(0 0 5px #ffe6a1)}
+.campPin.selected .pinHead{border-color:#fff8d9}
+.campLegend{position:absolute;right:7px;bottom:6px;z-index:4;background:#11191cdd;border:1px solid #82724c;padding:5px 10px;pointer-events:none;display:flex;gap:12px;color:#f6e9ce}
+.campDetail{flex:none;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(155px,.8fr) auto;align-items:center;gap:20px;padding:14px 24px;min-height:120px}
+.campMission{text-align:left;min-width:0}.campMission h2{font-size:clamp(19px,2vw,28px);margin:3px 0;color:#fff2d3}.campMission p{margin:7px 0;color:#e5dcc6;font-size:14px;line-height:1.5}.campMission small{color:#d4bb7d}
+.campDetail dl{text-align:left;margin:0;border-left:1px solid #99805766;padding-left:14px}
+.campDetail dl div{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #ffffff1c}
+.campDetail dt{color:#dfc995;white-space:nowrap}.campDetail dd{margin:0;text-align:right}
+.campActions{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+#panel .campActions button{font:bold clamp(15px,1.8vw,23px) "Yu Mincho",serif;padding:12px 22px;min-height:48px;white-space:nowrap}
+.campaignScreen+p.padhint{position:fixed;bottom:0;left:0;right:0;margin:0;pointer-events:none;text-align:center;color:#ead8ab;background:#111b}
+@media(min-width:761px) and (min-height:541px){.campaignScreen .campmap{min-height:100%}}
+@media(max-width:760px) and (orientation:portrait){
+ .campHeader{padding:6px 10px;gap:8px}.campHeader>span{font-size:11px}.campHeader button{min-width:44px}
+ .campContent{flex-direction:column}.campChapters{flex:0 0 auto;flex-direction:row;padding:6px;gap:6px;border-right:0;border-bottom:1px solid #97805a}
+ #panel .campChapter{min-width:158px;min-height:48px;padding:6px 8px;font-size:13px}.campChapter strong{white-space:nowrap}
+ .campScroll{align-items:flex-start;min-height:0}.campaignScreen .campmap{min-width:780px;min-height:100%}
+ .campDetail{grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:9px 12px;min-height:0}.campDetail dl{font-size:12px;padding-left:8px}
+ .campMission p{font-size:12px;margin:3px 0}.campMission h2{font-size:17px}
+ .campActions{grid-column:1/-1;flex-wrap:nowrap}.campActions button{flex:1}
+}
+@media(orientation:landscape) and (max-height:540px){
+ .campHeader{padding:4px 12px}.campHeader h1{font-size:23px}.campHeader button{min-height:36px}
+ .campChapters{padding:6px;flex-basis:160px;gap:4px}#panel .campChapter{min-height:40px;font-size:12px;padding:4px 6px}.campChapter small{font-size:10px;margin:1px 0}
+ .campaignScreen .campmap{min-width:670px}.campDetail{min-height:78px;padding:6px 12px;gap:10px}.campMission h2{font-size:18px}.campMission p{font-size:11px;margin:2px 0}
+ .campDetail dl{font-size:11px;padding-left:7px}.campDetail dl div{padding:2px 0}#panel .campActions button{min-height:44px;padding:7px 12px;font-size:16px}.campActions{gap:6px}
+}

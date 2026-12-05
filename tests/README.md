@@ -22,3 +22,12 @@ node tests/shogun.test.js       # ショーグン：設定画面の選択・常�
 node tests/shogun-bgm.test.js   # ショーグンの曲：試合中はテーマ曲、特殊作戦中はスキル曲、終わるとテーマ曲に戻る
 ```
 JSON の各項目が true（重なり数・川侵入数は 0）であれば合格。
+
+キャンペーン地形図（Python Playwright と Microsoft Edge）:
+
+```
+python -m pip install playwright
+python tests/campaign.test.py
+```
+
+デスクトップ・スマホ縦横の表示、ピンと章の順次解放、進捗保存、作戦選択・編成への遷移を検証する。

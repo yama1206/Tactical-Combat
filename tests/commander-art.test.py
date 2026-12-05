@@ -7,8 +7,6 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 FACES = ('normal', 'smile', 'serious', 'skill', 'victory', 'defeat')
-REBUILT = {'sewayaki', 'yarikuri', 'gouka', 'klaus', 'allen', 'frederica',
-           'veronica', 'alicia', 'vargas'}
 
 with sync_playwright() as p:
     browser = p.chromium.launch(channel='msedge', headless=True)
@@ -19,7 +17,8 @@ with sync_playwright() as p:
         page.goto((ROOT / 'index.html').as_uri())
         ids = page.evaluate('SHOGUN_IDS')
         present = {i for i in ids if (ROOT / 'assets/commanders' / i).is_dir()}
-        assert REBUILT <= present
+        assert len(ids) == 12 and present == set(ids)
+        assert len(list((ROOT / 'assets/commanders').glob('*/*.png'))) == 72
         for i in present:
             for face in FACES:
                 with Image.open(ROOT / 'assets/commanders' / i / (face + '.png')) as im:
@@ -52,6 +51,10 @@ with sync_playwright() as p:
         smile.evaluate('e => e.decode()')
         assert '[smile]' not in page.locator('#panel').inner_text()
         page.screenshot(path=str(Path(gettempdir()) / f'tc-dialogue-{width}x{height}.png'))
+        page.evaluate("show(campDialogue(CAMP[2].after,'victory'))")
+        emma = page.locator('#panel .sgdialog img').first
+        assert 'binwan/smile.png' in emma.get_attribute('src')
+        emma.evaluate('e => e.decode()')
         page.evaluate("localStorage.tcCampaign='4';campBrief(4)")
         assert 'sewayaki/serious.png' in page.locator('.sgdialog img').first.get_attribute('src')
         page.evaluate("campRestore();shog[0].id='sewayaki';show(resultHTML(true,[]))")

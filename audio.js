@@ -187,14 +187,66 @@ const SND=(()=>{
     if(s===0||s===16){const[bs,pd]=CH[s?'F':'Am'];for(const m of pd)note('sawtooth',m-12,t,sp*16,.03,{cut:600,a:.4,r:.8});note('triangle',bs-12,t,sp*16,.22,{r:.8})}if(s===0)kick(t,.5)}}
  };
  function m0(pd){return pd[0]-12}
- let cur=null,curName='',step=0,nextT=0,pendingName=null,switchAt=0;
+ // ---------- キャンペーンの章ごとの曲（v0.27.0・オリジナル） ----------
+ // 章の物語（作戦説明・会話）に合わせた6曲。キャンペーン地図・作戦詳細・編成・戦闘中・勝敗後の会話で、その章の曲が流れる（特殊作戦中はスキル曲を優先）
+ // 書き方：prog=小節ごとのコード、lead='音名:長さ(16分)'、r=休符、bass/kick/snare/hat/arp=1小節ぶんのリズム（x強 o弱 .なし、bass は x根音 o1オクターブ上 5五度）
+ const PC={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+ const nm=s=>{const m=s.match(/^([A-G])([#b]?)(-?\d)$/);return 12*(+m[3]+1)+PC[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0)};
+ function chord(name){const m=name.match(/^([A-G][#b]?)(m?)$/),pc=(nm(m[1]+'4')%12+12)%12,third=m[2]?3:4,base=55+((pc-7+12)%12);return[33+((pc-9+12)%12),[base,base+third,base+7,base+12]]}
+ function story(o){const spb=o.spb||16,lead=new Map();let pos=0;for(const tok of o.lead.trim().split(/\s+/)){const[n,l]=tok.split(':');if(n!=='r')lead.set(pos,[nm(n),+l]);pos+=+l}
+  const P=o.prog.map(chord),hit=(str,i)=>str&&str[i]!=null?str[i]:'.';
+  return{bpm:o.bpm,bars:o.prog.length,spb,step(s,t,sp){const bar=Math.floor(s/spb),i=s%spb,[bs,pd]=P[bar];
+   if(o.pad==='waltz'){if(i===4||i===8)for(const m of pd.slice(1))note('triangle',m,t,sp*3,.04,{r:.1})}
+   else if(i===0)for(const m of pd)note(o.padWave||'sawtooth',m-(o.padLow?12:0),t,sp*spb,o.padVol||.032,{cut:o.padCut||1000,a:o.padA||.3,r:.5,det:(m%3-1)*8});
+   const b=hit(o.bass,i);if(b!=='.')note(o.bassWave||'sawtooth',bs+(b==='o'?12:b==='5'?7:0),t,sp*(o.bassLen||1.6),o.bassVol||.2,{cut:o.bassCut||520,cutEnv:240,q:3,r:.03});
+   const k=hit(o.kick,i);if(k!=='.')kick(t,k==='x'?.9:.55);
+   const n=hit(o.snare,i);if(n!=='.')snare(t,n==='x'?.4:.16);
+   if(o.roll&&bar===P.length-1&&i>=spb-4)snare(t,.14+.07*(i-spb+4));
+   const h=hit(o.hat,i);if(h!=='.')hat(t,h==='x'?.13:.07,h==='O');
+   const a=hit(o.arp,i);if(a!=='.')note(o.arpWave||'square',pd[+a%4]+(o.arpUp??12),t,sp*.9,o.arpVol||.03,{cut:o.arpCut||2400,r:.03});
+   const L=lead.get(s);if(L){note(o.leadWave||'sawtooth',L[0],t,sp*L[1],o.leadVol||.07,{cut:o.leadCut||2600,a:.02,r:.08,det:-6});
+    if(o.leadOct!==false)note(o.octWave||'square',L[0]-12,t,sp*L[1],o.octVol||.028,{cut:1500,a:.02,r:.08})}}}}
+ const STORY={
+  // 第1章 開戦：Dマイナーの行進曲。小太鼓と遠いラッパで、国境に響く最初の砲声
+  ch1:story({bpm:116,prog:['Dm','Bb','C','A','Dm','Bb','Gm','A'],roll:true,
+   kick:'x.......x.......',snare:'x..o.oo.x..o.o.o',hat:'..x...x...x...x.',bass:'x...5...x...5.o.',bassLen:3,arp:'',
+   lead:'A4:2 A4:2 D5:12 r:16 G4:2 G4:2 C5:12 C#5:8 E5:8 A4:4 D5:4 F5:6 E5:2 D5:4 F5:4 Bb5:6 A5:2 G5:4 F5:2 E5:2 D5:4 Bb4:4 A4:4 C#5:4 E5:8',leadWave:'triangle',leadVol:.11,octVol:.03}),
+  // 第2章 戦火の拡大：Cマイナー144。刻み続けるベースと弦の連打で、広がる戦線の焦り
+  ch2:story({bpm:144,prog:['Cm','Cm','Ab','Ab','Fm','G','Cm','G'],
+   kick:'x...x...x...x.x.',snare:'....x.......x...',hat:'x.o.x.o.x.o.x.oO',bass:'x.x.o.x.x.x.o.x.',bassLen:1,arp:'0120312001203120',arpVol:.025,arpCut:1800,
+   lead:'r:16 r:8 G4:2 C5:2 Eb5:2 G5:2 Ab5:6 G5:2 F5:4 Eb5:4 C5:12 r:4 F5:4 Ab5:4 C6:6 Bb5:2 B5:6 G5:2 D5:4 F5:4 Eb5:6 D5:2 C5:4 G4:4 B4:4 D5:4 G5:8'}),
+  // 第3章 反撃の狼煙：B♭メジャー126。明るい金管の主旋律で、反撃に転じる高揚
+  ch3:story({bpm:126,prog:['Bb','F','Gm','Eb','Bb','F','Eb','F'],roll:true,
+   kick:'x.....x.x.......',snare:'....x.......x..o',hat:'x.x.x.x.x.x.x.xO',bass:'x..o..x.x..o..5.',arp:'0.1.2.3.2.1.0.1.',arpWave:'triangle',arpVol:.05,
+   lead:'F4:2 Bb4:2 D5:4 F5:8 Eb5:4 D5:4 C5:8 D5:4 G5:4 F5:4 D5:4 Eb5:4 D5:2 C5:2 Bb4:8 F5:4 Bb5:6 A5:2 Bb5:4 C6:6 Bb5:2 A5:4 F5:4 G5:4 Bb5:4 Eb6:4 D6:2 C6:2 C6:4 A5:4 F5:4 C5:4',leadVol:.075}),
+  // 第4章 紅翼の空：Aマイナー152。高く駆け上がるアルペジオと速い旋律で、空中戦の疾走感
+  ch4:story({bpm:152,prog:['Am','F','C','G','Am','F','G','E'],
+   kick:'x...x...x...x...',snare:'....x.......x...',hat:'oxoxoxoxoxoxoxox',bass:'x.o.x.o.x.o.x.o.',bassLen:1,arp:'0123210301232103',arpUp:24,arpVol:.022,arpCut:3200,padCut:1600,padVol:.026,
+   lead:'E5:2 A5:2 B5:2 C6:6 B5:2 A5:2 A5:6 G5:2 F5:4 E5:4 G5:2 C6:2 D6:2 E6:6 D6:2 C6:2 D6:8 B5:8 A5:4 C6:4 E6:6 D6:2 C6:4 A5:4 F6:6 E6:2 D6:4 B5:4 G5:4 D6:4 E6:8 G#5:8',leadVol:.06,leadCut:3400}),
+  // 第5章 白薔薇と氷刃：F#マイナーの3拍子。鈴のような旋律と弦のピチカートで、気高く冷たい敵将たち
+  ch5:story({bpm:104,spb:12,prog:['F#m','D','Bm','C#','F#m','D','E','C#'],pad:'waltz',
+   kick:'x...........',hat:'....o...o...',bass:'x...........',bassWave:'triangle',bassVol:.26,bassLen:3,bassCut:900,arp:'',
+   lead:'C#6:6 A5:2 F#5:4 F#5:4 A5:4 D6:4 D6:6 C#6:2 B5:4 G#5:8 F5:4 A5:6 B5:2 C#6:4 D6:4 F#6:4 E6:2 D6:2 E6:6 D6:2 B5:4 C#6:12',
+   leadWave:'sine',leadVol:.12,leadCut:5000,octWave:'triangle',octVol:.04}),
+  // 第6章 鉄血の戦場：Cマイナー92の重い行進。刻む低音と金管の合唱で、最終決戦の重圧
+  ch6:story({bpm:92,prog:['Cm','Cm','Ab','Bb','Cm','Fm','G','G'],roll:true,padLow:true,padVol:.04,padCut:800,
+   kick:'x.....x.x.....x.',snare:'........x.......',hat:'x...x...x...x...',bass:'x.xxx.xxx.xxx.xx',bassLen:.9,bassVol:.17,arp:'',
+   lead:'C5:8 G4:4 C5:4 Eb5:6 D5:2 C5:8 Ab4:4 C5:4 Eb5:8 D5:6 F5:2 Bb5:8 G5:8 Eb5:4 C5:4 F5:6 Ab5:2 C6:8 B5:6 Ab5:2 G5:4 F5:4 D5:4 F5:4 G5:8',leadVol:.08,leadCut:1800,octVol:.045})
+ };
+ Object.assign(TRACKS,STORY);
+ // 今いる章（キャンペーン中＝その作戦の章、キャンペーン地図＝選んでいる作戦の章）
+ function campChapter(){try{if(typeof camp!=='undefined'&&camp&&Number.isInteger(camp.i))return Math.floor(camp.i/4);if(typeof uiScreen!=='undefined'&&uiScreen==='キャンペーン'&&typeof campSelected!=='undefined')return Math.floor(campSelected/4)}catch{}return -1}
+ let jingleDone='',cur=null,curName='',step=0,nextT=0,pendingName=null,switchAt=0;
  function setTrack(name){if(name===curName&&!pendingName||name===pendingName)return;pendingName=name;const t=ac.currentTime;bgmFade.gain.cancelScheduledValues(t);bgmFade.gain.setTargetAtTime(0,t,.12);switchAt=t+.45}
  function sched(){if(!ac||ac.state!=='running')return;const t0=ac.currentTime;
   if(pendingName!=null&&t0>=switchAt){curName=pendingName;pendingName=null;cur=FILES[curName]&&fileBuf[curName]?null:TRACKS[curName]||null;step=0;nextT=t0+.08;bgmFade.gain.cancelScheduledValues(t0);bgmFade.gain.setValueAtTime(1,t0);playFileBgm()}
   if(!cur)return;if(nextT<t0-.1)nextT=t0+.05;
-  const sp=60/cur.bpm/4;while(nextT<t0+.3){if((typeof cfg==='undefined'||(cfg.bgm??60)>0)&&!(typeof cfg!=='undefined'&&cfg.mute))cur.step(step,nextT,sp);nextT+=sp;step++;if(step>=cur.bars*16){step=0;if(cur.once){cur=null;break}}}}
+  const sp=60/cur.bpm/4;while(nextT<t0+.3){if((typeof cfg==='undefined'||(cfg.bgm??60)>0)&&!(typeof cfg!=='undefined'&&cfg.mute))cur.step(step,nextT,sp);nextT+=sp;step++;if(step>=cur.bars*(cur.spb||16)){step=0;if(cur.once){cur=null;jingleDone=curName;break}}}}
  let fileSrc=null;function playFileBgm(){try{fileSrc&&fileSrc.stop()}catch{}fileSrc=null;const b=fileBuf[curName];if(!b)return;const s=ac.createBufferSource();s.buffer=b;s.loop=curName!=='victory'&&curName!=='defeat';s.connect(bgmFade);bgmFade.gain.setValueAtTime(1,ac.currentTime);s.start();fileSrc=s}
- function wantTrack(){const scr=typeof uiScreen!=='undefined'?uiScreen:'';if(running){const s=typeof shog!=='undefined'&&shog[0];if(s&&FILES['sk_'+s.id]){loadOne('th_'+s.id);loadOne('sk_'+s.id);if(s.t>0&&fileBuf['sk_'+s.id])return'sk_'+s.id;if(fileBuf['th_'+s.id])return'th_'+s.id}return'battle'}if(scr==='VICTORY')return'victory';if(scr==='DEFEAT')return'defeat';return'menu'}
+ function wantTrack(){const scr=typeof uiScreen!=='undefined'?uiScreen:'',ch=campChapter(),story=ch>=0&&TRACKS['ch'+(ch+1)]?'ch'+(ch+1):null;
+  if(running){const s=typeof shog!=='undefined'&&shog[0];if(s&&FILES['sk_'+s.id]){loadOne('sk_'+s.id);if(s.t>0&&fileBuf['sk_'+s.id])return'sk_'+s.id;if(story)return story;loadOne('th_'+s.id);if(fileBuf['th_'+s.id])return'th_'+s.id}return story||'battle'}
+  // 勝敗の短い曲が終わったら、その章の曲に戻して作戦後の会話を流す
+  if(scr==='VICTORY'||scr==='DEFEAT'){const j=scr==='VICTORY'?'victory':'defeat';return story&&jingleDone===j?story:j}jingleDone='';return story||'menu'}
 
  return{
   frame(dt){if(!ac){if(typeof device!=='undefined'&&device==='pad'&&(padTry-=dt)<=0){padTry=1;unlock()}return}

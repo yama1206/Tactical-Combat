@@ -1,3 +1,36 @@
+/* Shared dark-metal and antique-gold interface. Layout and controls remain unchanged. */
+:root{--ui-gold:#c5a36b;--ui-ink:#101519;--ui-cream:#f5ead4;--ui-muted:#d2c3a6;--ui-metal:linear-gradient(155deg,#343d44,#1a232a 48%,#12171b)}
+body{background:var(--ui-ink);color:var(--ui-cream)}
+button,select{background:var(--ui-metal);border:1px solid #a3895d;color:var(--ui-cream);border-radius:3px;box-shadow:inset 0 0 0 1px #151a1d,inset 0 0 0 2px #c6a57442,0 2px 4px #0009;text-shadow:0 1px 2px #000}
+button:not(:disabled):hover,select:hover{background:linear-gradient(155deg,#53606a,#29343d 48%,#1b2228);border-color:#f2cf8c}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #ffe0a3;outline-offset:2px}
+select option{background:#20282e;color:#f5ead4}
+input[type=range],input[type=checkbox]{accent-color:#cfa363}
+input:not([type=range]):not([type=checkbox]):not([type=radio]){background:#11181d;color:#f5ead4;border:1px solid #8d7959;border-radius:3px;padding:5px}
+#panel{background:radial-gradient(ellipse at 50% 25%,#1c2932ed,#080d10f5 80%)}
+#panel>div:not(:has(.campaignScreen)){background:linear-gradient(145deg,#2c2c29,#141b21 35%,#11161a 80%);border:2px solid #a5895c;border-radius:5px;box-shadow:inset 0 0 0 2px #24221c,inset 0 0 0 4px #b493593b,0 6px 28px #000b}
+#panel>div:not(:has(.campaignScreen))>h1,#panel>div:not(:has(.campaignScreen))>h2{font-family:"Yu Mincho","Hiragino Mincho ProN",Georgia,serif;color:#fff0d0;text-shadow:0 2px 4px #000;font-weight:700;border-bottom:1px solid #ad905a88;padding-bottom:10px;margin-top:3px}
+#panel h3{color:#e7c78d;margin-top:14px;padding-bottom:4px;border-bottom:1px solid #9d895745}
+small{color:var(--ui-muted)}
+#panel>div:not(:has(.campaignScreen)) button.on,#cmdbar .on,#swapBtn,#tut button{color:#fff4d5;border-color:#f4d18b;background:linear-gradient(135deg,#815c27,#38281a 65%,#9b6c31);box-shadow:inset 0 0 0 1px #503b20,inset 0 0 0 2px #d5b274,0 2px 8px #0009}
+#panel button[onclick="campMenu()"],#panel button[onclick="formation(false)"],#panel button[onclick^="camp?campStart()"]{border-color:#e0bd76;background:linear-gradient(135deg,#735020,#3a2919 60%,#a97b39)}
+#panel:has(>.menuFront){background:linear-gradient(100deg,#071016dc,#11191eb8 50%,#050a0de8),url("assets/campaign-map.webp") center/cover}
+#panel>div.menuFront{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;width:min(660px,94vw);padding:clamp(15px,4vw,32px);text-align:center}
+#panel>.menuFront h1,#panel>.menuFront p{grid-column:1/-1}
+#panel>.menuFront h1{font-size:clamp(28px,5vw,45px);letter-spacing:.1em;margin:0;padding:13px 0;text-shadow:0 3px 8px #000,0 0 18px #caa36a44}
+#panel>.menuFront p{margin:2px 0 8px;color:#d9cbae}
+#panel>.menuFront br{display:none}
+#panel>.menuFront button{min-height:44px;margin:0;font-size:15px;font-weight:600}
+#panel>.menuFront button[onclick="tutStart()"],#panel>.menuFront button[onclick="book()"],#panel>.menuFront button[onclick="hide()"]{grid-column:1/-1}
+#panel>.menuFront button[onclick="campMenu()"]{grid-column:1/-1;font-size:19px;min-height:48px;border-color:#f4d592;box-shadow:inset 0 0 0 1px #4b341a,inset 0 0 0 3px #d9ad6b,0 0 14px #dcac5260}
+#stats,#guide,#cmdbar,#toast,#tut{background:linear-gradient(145deg,#273238f5,#11191df5);border:1px solid #a58b5e;border-radius:4px;color:var(--ui-cream);box-shadow:inset 0 0 0 1px #34322a,0 2px 7px #0009}
+#hudMoney{color:#f4d191}#mini{border:1px solid #bd9d63;box-shadow:0 0 0 2px #171b1f,0 3px 10px #0009}
+#skillBtn.ready{box-shadow:0 0 0 2px var(--sg),0 0 10px var(--sg)}#skillBtn.active{background:var(--sg);color:#111;text-shadow:none}
+.stick{background:#18242ba8;border-color:#d6bd8bb0;box-shadow:inset 0 0 0 2px #171d21,0 2px 6px #0006}.stick i{background:linear-gradient(#d2c7ad9e,#8f816682)}#right::before{border-color:#e9d6a9a0}#right.firing{border-color:#ffad63;background:#a34b3380}
+.fac,.rsv{border-color:#947c505e}.form,.units{gap:7px}.qi .bar{background:#0e171d}.qi .bar i{background:linear-gradient(90deg,#8e692e,#f3d58a)}.seat{background:#1a2329;border-color:#9b86594d}.sgdialog{background:linear-gradient(135deg,#29333b,#151b21)}.res th{color:#e6cc98}.res tr.tm th{color:#ffdf70}
+@media(max-height:480px){#panel>div.menuFront{padding:10px;gap:5px}#panel>.menuFront h1{font-size:24px;padding:4px}#panel>.menuFront button{min-height:36px;padding:6px}}
+
 /* Campaign atlas: the terrain is a standalone, unlabelled illustration. */
 #panel:has(.campaignScreen)>div{width:100%;max-width:none;height:100%;max-height:100%;padding:0;border:0;border-radius:0;background:#101519;overflow:auto;color:#f3ebd8}
 .campaignScreen{min-height:100%;height:100%;display:flex;flex-direction:column;background:#101519;font-family:"Yu Mincho","Hiragino Mincho ProN",serif;text-shadow:0 2px 3px #000}
@@ -27,11 +60,11 @@
 .camproute line{stroke:#ffde77;stroke-width:2.3;stroke-linecap:round;stroke-dasharray:5 6;vector-effect:non-scaling-stroke}
 .camproute .completed{stroke:#d8ed9b}
 .campBorder{fill:none;stroke:#cf5546;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;opacity:.85;filter:drop-shadow(0 0 3px #d53c28)}
-#panel .campaignScreen .campPin{position:absolute;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;width:44px;height:59px;min-width:44px;min-height:44px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;outline:none;transform:translate(-50%,-75%);overflow:visible}
-.pinHead{width:32px;height:32px;display:grid;place-items:center;border:2px solid #d7efac;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:linear-gradient(135deg,#213f1a,#79b54b);box-shadow:0 3px 6px #000;font:bold 20px system-ui;text-shadow:0 2px 2px #000;line-height:1}
+#panel .campaignScreen .campPin{position:absolute;z-index:2;display:block;width:44px;height:59px;min-width:44px;min-height:44px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;outline:none;transform:translate(-50%,-42px);overflow:visible}
+.pinHead{position:absolute;top:3px;left:6px;width:32px;height:32px;display:grid;place-items:center;border:2px solid #d7efac;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:linear-gradient(135deg,#213f1a,#79b54b);box-shadow:0 3px 6px #000;font:bold 20px system-ui;text-shadow:0 2px 2px #000;line-height:1}
 .pinHead b{transform:rotate(45deg)}
 .campPin.next .pinHead{background:linear-gradient(135deg,#55340b,#dc9026);border-color:#fff0ad;box-shadow:0 0 12px #f9c350}
-.pinNumber{background:#f4e2a8;color:#21180e;font:bold 13px Georgia,serif;min-width:36px;padding:1px 5px;border-radius:12px;text-shadow:none;border:1px solid #d4bb7d;box-shadow:0 2px 4px #000}
+.pinNumber{position:absolute;top:43px;left:50%;transform:translateX(-50%);background:#f4e2a8;color:#21180e;font:bold 13px Georgia,serif;min-width:36px;padding:1px 5px;border-radius:12px;text-shadow:none;border:1px solid #d4bb7d;box-shadow:0 2px 4px #000}
 .campPin.selected{z-index:4!important;filter:drop-shadow(0 0 5px #ffe6a1)}
 .campPin.selected .pinHead{border-color:#fff8d9}
 .campLegend{position:absolute;right:7px;bottom:6px;z-index:4;background:#11191cdd;border:1px solid #82724c;padding:5px 10px;pointer-events:none;display:flex;gap:12px;color:#f6e9ce}

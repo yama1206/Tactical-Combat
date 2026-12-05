@@ -10,6 +10,7 @@ node tests/parts.test.js        # パーツ画像の読み込み・自動着色�
 node tests/background.test.js   # 背景・拠点画像の読み込み、チーム色、画像なし時の従来描画
 node tests/forest.test.js       # 森（通行可・減速）、森の中は近距離でのみ発見、発砲で露見、CPUにも霧
 node tests/seal.test.js         # 敵歩兵が工場・空港の上にいる間は生産・出撃・交代できない（封鎖）
+node tests/sortie.test.js       # 出撃は出口に薄いユニットを5秒見せてから（封鎖で停止・夜モードの視界・通信）
 node tests/stats.test.js        # 戦績：与ダメージ・撃破・損失・生産・占領の集計、範囲攻撃の持ち主、MVP、戦績画面
 node tests/gamepad.test.js      # 仮想パッドで タイトル→編成→出撃→生産→指揮モードのボタン操作→全体指示→メニュー
 node tests/tutorial.test.js     # チュートリアル：仮想パッドで開始・各ステップ達成・ボタン配置の表示反映・PC/タッチ表記・設定の復元・スキップ/中断

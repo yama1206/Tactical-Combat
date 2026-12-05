@@ -9,6 +9,6 @@ const r=await pg.evaluate(()=>{const o={};cfg.map='平原';start(true,[3]);pause
  const inf=spawn(0,1,B.x+5,B.y+5);inf.hp=1e9;inf.order={k:'hold',x:inf.x,y:inf.y};o.sealed=sealed(B);
  const n0=units.filter(u=>u.team===0).length;buy(2,0,F);sim(T[2][7]+3);o.stuck=units.filter(u=>u.team===0).length===n0&&queue.length===1&&queue[0].wait;
  o.label=(()=>{draw();return true})();selected=own;o.noSwap=swapBase(own)===null;
- inf.hp=0;sim(1.5);o.released=queue.length===0&&units.some(u=>u.team===0&&u.i===2);
+ inf.hp=0;sim(1.5+SORTIE_T);o.released=queue.length===0&&units.some(u=>u.team===0&&u.i===2);
  const tank=spawn(3,1,B.x,B.y);o.vehicleNoSeal=!sealed(B);return o});
 const ok=Object.values(r).every(v=>v===true)&&!errs.length;console.log(JSON.stringify(r),'ERR',errs,ok?'PASS':'FAIL');await b.close();process.exit(ok?0:1)})();

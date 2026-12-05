@@ -437,3 +437,9 @@
 - キャンペーンの戦闘中も将軍のテーマ曲に変更（章曲は地図・作戦詳細・編成・勝敗後の会話で流れる）。
 - テスト: `node tests/shogun-theme.test.js` PASS（7人それぞれ th→sk→th、音符が鳴る、mp3の将軍は従来どおり）。`tests/campaign-bgm.test.js`・`tests/shogun-bgm.test.js`・`tests/audio.test.js` PASS。`tests/shogun.test.js` は今回の変更前から FAIL（各項目は true のまま総合判定が FAIL。音以外の既存課題）。
 - 未確認: 聴き心地は実機で要確認。
+
+## v0.29.0 2026-12-05 夜モードで味方の向きを扇形表示（Claude Code）
+- 夜モードのとき、味方ユニットが向いている方向（照準・砲塔の向き `u.a`）を扇形で表示（`drawFacingFans`、開き角72°）。半径は視界 `VISION` に合わせる（エマの夜間索敵ボーナスも反映）。
+- 操作中・選択中のユニットは黄色で濃く、半径は視界いっぱい。それ以外の味方は青白く控えめ（半径は視界の75%）。視界の判定（円形）は変更なし、表示のみ。夜モードオフでは描かない。
+- テスト: 新規 `node tests/facing.test.js` PASS（向きの前方だけ描かれる・向きを変えると追従・夜モードオフで描かない・draw() でエラーなし）。`tests/night.test.js`・`tests/forest.test.js`・`tests/online.test.js` PASS。
+- 未確認: スマホ・パッド実機での見え方。オンラインのゲスト側も同じ `u.a` を使うので表示されるはずだが通信実機は未検証。

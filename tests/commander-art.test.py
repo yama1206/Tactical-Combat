@@ -58,7 +58,7 @@ with sync_playwright() as p:
         page.evaluate("localStorage.tcCampaign='4';campBrief(4)")
         assert 'sewayaki/serious.png' in page.locator('.sgdialog img').first.get_attribute('src')
         page.evaluate("campRestore();shog[0].id='sewayaki';show(resultHTML(true,[]))")
-        assert 'sewayaki/victory.png' in page.locator('.sgdialog img').first.get_attribute('src')
+        assert 'sewayaki/victory.png' in page.locator('.sgWin img').first.get_attribute('src')
         page.evaluate("show(resultHTML(false,[]))")
         assert 'sewayaki/defeat.png' in page.locator('.sgdialog img').first.get_attribute('src')
         assert page.evaluate("""() => {

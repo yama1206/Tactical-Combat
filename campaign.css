@@ -94,6 +94,8 @@ small{color:var(--ui-muted)}
  .setupWizard .mappick{grid-template-columns:84px minmax(0,1fr);max-width:none;padding:3px}.setupWizard .mapHero{width:84px;height:53px}.setupWizard .mapIntro strong{font-size:16px}.setupWizard .mapIntro p{margin:1px 0}.setupWizard .mapIntro button{min-height:24px!important;padding:2px 5px!important}
  .setupWizard .mapCards{grid-template-columns:repeat(5,minmax(0,1fr));max-width:none;margin-top:4px;gap:4px}.setupWizard .mapCard img{height:44px}.setupWizard .mapCard span{min-height:19px}
  .setupGenerals{grid-template-columns:repeat(7,minmax(0,1fr))}.setupGenerals button small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.setupWizard .sgdesc{padding:4px;gap:1px;margin:4px 0}.setupWizard .sgdesc small{font-size:11px}.setupWizard .setupSgHint{margin:3px 0 0}
+ #panel .setupGenerals button:has(.sgportrait){display:grid;grid-template-columns:36px minmax(0,1fr);grid-template-rows:1fr 1fr;column-gap:3px;row-gap:0;padding:3px;min-height:44px}
+ .setupGenerals button .sgportrait{width:36px;height:36px;grid-row:1/3;margin:0}.setupGenerals button b{font-size:11px;align-self:end;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.setupGenerals button small{font-size:9px;align-self:start}
  .setupRules{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.setupRule{padding:4px}.setupRule select{min-height:32px}.setupWizard .setupMain h3{margin:4px 0}.setupNav{padding-top:3px}#panel .setupNav button{min-height:38px;padding:5px 12px}.setupWizard .padhint{font-size:9px}
 }
 @media(max-height:480px){#panel>div.menuFront{padding:10px;gap:5px}#panel>.menuFront h1{font-size:24px;padding:4px}#panel>.menuFront button{min-height:36px;padding:6px}}

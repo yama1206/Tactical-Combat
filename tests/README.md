@@ -29,7 +29,9 @@ JSON の各項目が true（重なり数・川侵入数は 0）であれば合�
 python -m pip install playwright
 python tests/campaign.test.py
 python tests/map-art.test.py
+python tests/commander-art.test.py
 ```
 
 デスクトップ・スマホ縦横の表示、ピンと章の順次解放、進捗保存、作戦選択・編成への遷移を検証する。
 マップ選択テストは全9種の画像の読込、選択と配置図切替、設定モード・編成への遷移を検証する。
+将軍立ち絵テストには Pillow も必要。透過PNGの調査、ブラウザでの読込、選択・会話・特殊作戦・勝敗の表情、解放前グレー表示を検証し、未配置の将軍を出力する。

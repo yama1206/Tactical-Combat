@@ -73,6 +73,34 @@ with sync_playwright() as p:
         pg.get_by_role("button", name="次へ（設定）").click()
         assert pg.locator(".setupSteps .current").inner_text() == "3. 設定"
         assert pg.locator(".sgpick").count() == 0
+        assert pg.evaluate("""() => {
+          const buttons=Array(17).fill(false),axes=[0,0,0,0];
+          const query=k=>panel.querySelector(`.setupRule select[onchange*="'${k}'"]`);
+          const press=k=>{prev=buttons.slice();const b=buttons.slice();b[k]=true;padUI(.5,axes,b,uiItems([panel]),panelBack);prev=b;padUI(.5,axes,buttons,uiItems([panel]),panelBack);prev=buttons.slice()};
+          const initial=cfg.funds, income=cfg.income;
+          padFocus(query('funds'));press(15);
+          if(padF!==query('income')||cfg.funds!==initial||cfg.income!==income)return false;
+          press(14);if(padF!==query('funds')||cfg.income!==income)return false;
+          press(0);if(!padF.classList.contains('padEditing'))return false;
+          press(15);if(cfg.funds!==initial||padF.value===String(initial))return false;
+          press(1);if(setupStep!==2||cfg.funds!==initial||padF.value!==String(initial)||padRuleEdit)return false;
+          press(0);press(15);const value=+padF.value;press(0);
+          if(cfg.funds!==value||padRuleEdit||padF!==query('funds'))return false;
+          padFocus(query('income'));press(0);press(15);const nextIncome=+padF.value;press(0);
+          if(cfg.income!==nextIncome||padF!==query('income')||padRuleEdit)return false;
+          for(const k of ['interval','cap','repair']){
+            const original=cfg[k];padFocus(query(k));press(0);press(15);
+            if(cfg[k]!==original||!padRuleEdit)return false;
+            press(1);if(cfg[k]!==original||padRuleEdit||setupStep!==2)return false;
+          }
+          setOpt('funds',initial);setOpt('income',income);
+          return true;
+        }"""), 'rule selects must enter edit mode before changing values'
+        assert pg.evaluate("""() => {
+          document.body.classList.add('pad');padFocus(panel.querySelector('.setupRule select'));
+          const main=panel.querySelector('.setupMain'),fits=main.scrollHeight<=main.clientHeight+1;
+          document.body.classList.remove('pad');return fits;
+        }"""), 'gamepad rule hint must fit'
         pg.locator(".setupRule select").first.select_option("20000")
         assert pg.evaluate("cfg.funds") == 20000
         assert pg.locator(".setupMain").evaluate("e => e.scrollHeight <= e.clientHeight + 1")

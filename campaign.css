@@ -84,6 +84,7 @@ small{color:var(--ui-muted)}
 .setupRules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .setupRule{display:grid;grid-template-columns:minmax(0,1fr) minmax(90px,1fr);align-items:center;gap:6px;background:#141e24;border:1px solid #8d77524d;padding:6px;margin:0;font-size:13px}
 .setupRule select{width:100%;min-height:36px;padding:4px;font-size:13px}
+.setupRule select.padEditing{background:#785724;color:#fff5d8;outline:3px solid #ffe09b!important;box-shadow:0 0 0 5px #c98d38aa!important}
 .setupWizard .setupMain h3{margin:8px 0 5px}
 @media(max-width:480px){
  #panel>div.setupWizard{padding:9px;gap:4px}.setupWizard .mappick{grid-template-columns:95px minmax(0,1fr)}.setupWizard .mapHero{width:95px;height:60px}

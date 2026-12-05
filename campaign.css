@@ -47,6 +47,55 @@ small{color:var(--ui-muted)}
 .mapCard.on img,.mapCard:hover img{filter:brightness(1)}
 .mapCard.on span{background:linear-gradient(135deg,#815c27,#3e2d1a);color:#fff0cd}
 @media(max-width:480px){.mappick{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}.mapIntro{padding:2px}.mapIntro p{font-size:12px;margin:3px 0}.mapCards{gap:5px}.mapCard span{font-size:12px;min-height:27px}}
+/* Match setup wizard: only the current step scrolls, with navigation always visible. */
+#panel>div.setupWizard{display:flex;flex-direction:column;width:min(720px,94vw);max-height:100%;padding:14px;overflow:hidden;gap:6px}
+#panel>div.setupWizard>h2{flex:none;margin:0;padding:0 0 5px;font-size:22px}
+.setupMode{flex:none;color:#cfbd99;font-size:12px}
+.setupSteps{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:0;margin:0;list-style:none}
+.setupSteps li{text-align:center;padding:7px 4px;background:#182126;border:1px solid #8c765044;color:#b9b3a3;font-weight:bold;font-size:13px}
+.setupSteps li.current{color:#fff1d5;background:linear-gradient(135deg,#815c27,#3d2b18);border-color:#e6c180}.setupSteps li.done{color:#d5c18e;border-color:#8a744b}
+.setupMain{min-height:0;overflow:auto;overscroll-behavior:contain;padding:3px 2px}
+.setupWizard .mappick{grid-template-columns:116px minmax(0,1fr);gap:9px;padding:5px;max-width:540px;margin:0 auto}
+.setupWizard .mapHero{width:116px;height:73px;aspect-ratio:auto}
+.setupWizard .mapIntro{padding:0}.setupWizard .mapIntro strong{font-size:20px;line-height:1.1;margin:0}
+.setupWizard .mapIntro p{font-size:12px;line-height:1.25;margin:3px 0}
+#panel .setupWizard .mapIntro button{padding:4px 8px;min-height:30px;font-size:11px}
+.setupWizard .mapCards{max-width:468px;margin:7px auto 0;gap:5px}
+.setupWizard .mapCard img{height:65px;aspect-ratio:auto}
+.setupWizard .mapCard span{min-height:23px;font-size:12px;padding:2px}
+.setupWizard .mapPlan{max-width:540px;margin:5px auto}
+.setupNav{display:flex;flex:none;align-items:center;justify-content:space-between;gap:8px;padding-top:6px;border-top:1px solid #a78b5766}
+#panel .setupNav button{min-height:44px;margin:0;padding:8px 16px;font-weight:bold}
+#panel .setupNav .setupAdvance{background:linear-gradient(135deg,#815c27,#3a291a 65%,#a67536);border-color:#f0c77d;min-width:45%;box-shadow:inset 0 0 0 2px #554022,inset 0 0 0 3px #dbb477,0 0 8px #dea85544}
+.setupWizard .padhint{flex:none;margin:0;font-size:10px}
+.sgSides{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px;margin:0}
+#panel .sgSides button{display:flex;flex-direction:column;align-items:center;gap:2px;margin:0;padding:6px;min-height:44px}
+.sgSides small{font-size:11px}.sgSides b{font-size:15px}
+.setupWizard .sgdesc{display:grid;gap:3px;background:#141e24;border:1px solid #92784c;padding:7px 9px;margin:6px 0;font-size:13px}
+.setupWizard .sgdesc small{font-size:12px}
+.setupGenerals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#panel .setupGenerals button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1px;min-width:0;min-height:44px;padding:4px;margin:0;text-align:center}
+.setupGenerals button b{font-size:13px}.setupGenerals button small{font-size:10px;line-height:1.15}
+.setupSgHint,.setupReview{margin:6px 0 0;font-size:12px}
+.setupRuleGroup{display:grid;grid-template-columns:1.4fr 1fr;gap:8px;align-items:start}
+.setupRuleGroup .diff,.setupFog{background:#141e24;border:1px solid #8d77524d;padding:5px;margin:0}
+.setupRuleGroup p{margin:0;font-size:12px;line-height:1.4}
+#panel .setupRuleGroup button{font-size:12px;padding:5px;margin:2px;min-height:32px}
+.setupRules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.setupRule{display:grid;grid-template-columns:minmax(0,1fr) minmax(90px,1fr);align-items:center;gap:6px;background:#141e24;border:1px solid #8d77524d;padding:6px;margin:0;font-size:13px}
+.setupRule select{width:100%;min-height:36px;padding:4px;font-size:13px}
+.setupWizard .setupMain h3{margin:8px 0 5px}
+@media(max-width:480px){
+ #panel>div.setupWizard{padding:9px;gap:4px}.setupWizard .mappick{grid-template-columns:95px minmax(0,1fr)}.setupWizard .mapHero{width:95px;height:60px}
+ .setupWizard .mapCard img{height:56px}.setupGenerals{grid-template-columns:repeat(3,minmax(0,1fr))}.setupRuleGroup{grid-template-columns:1fr}.setupRules{grid-template-columns:repeat(2,minmax(0,1fr))}.setupRule{grid-template-columns:1fr;gap:2px;padding:4px}.setupRule select{min-height:34px}
+}
+@media(orientation:landscape) and (max-height:540px){
+ #panel>div.setupWizard{width:min(760px,96vw);padding:7px;gap:3px}#panel>div.setupWizard>h2{font-size:17px;padding-bottom:3px}.setupMode{font-size:10px}.setupSteps li{padding:4px;font-size:11px}
+ .setupWizard .mappick{grid-template-columns:84px minmax(0,1fr);max-width:none;padding:3px}.setupWizard .mapHero{width:84px;height:53px}.setupWizard .mapIntro strong{font-size:16px}.setupWizard .mapIntro p{margin:1px 0}.setupWizard .mapIntro button{min-height:24px!important;padding:2px 5px!important}
+ .setupWizard .mapCards{grid-template-columns:repeat(5,minmax(0,1fr));max-width:none;margin-top:4px;gap:4px}.setupWizard .mapCard img{height:44px}.setupWizard .mapCard span{min-height:19px}
+ .setupGenerals{grid-template-columns:repeat(7,minmax(0,1fr))}.setupGenerals button small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.setupWizard .sgdesc{padding:4px;gap:1px;margin:4px 0}.setupWizard .sgdesc small{font-size:11px}.setupWizard .setupSgHint{margin:3px 0 0}
+ .setupRules{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.setupRule{padding:4px}.setupRule select{min-height:32px}.setupWizard .setupMain h3{margin:4px 0}.setupNav{padding-top:3px}#panel .setupNav button{min-height:38px;padding:5px 12px}.setupWizard .padhint{font-size:9px}
+}
 @media(max-height:480px){#panel>div.menuFront{padding:10px;gap:5px}#panel>.menuFront h1{font-size:24px;padding:4px}#panel>.menuFront button{min-height:36px;padding:6px}}
 
 /* Campaign atlas: the terrain is a standalone, unlabelled illustration. */

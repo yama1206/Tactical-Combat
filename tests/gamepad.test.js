@@ -10,7 +10,7 @@ const r={};r.nav=await pg.evaluate(()=>{formation(false);const it=uiItems([panel
 // フォーカスを「フリーバトル」へ移して決定
 for(let i=0;i<6&&!(await st()).focus?.includes('フリー');i++)await press('down');await press('x');r.setup=await st();
 // 試合の設定：十字キー下で「次へ（編成）」まで移動して×
-for(let i=0;i<40&&!(await st()).focus?.includes('次へ');i++)await press('down');r.setupNext=(await st()).focus;await press('x');r.formation=await st();
+for(let step=0;step<3;step++){for(let i=0;i<40&&!(await st()).focus?.includes('次へ');i++)await press('down');r.setupNext=(await st()).focus;await press('x')}r.formation=await st();
 // ユニット欄の最初の購入可能ボタンへ移動して4回購入
 await pg.evaluate(()=>{padFocus([...panel.querySelectorAll('.units button')].find(e=>!e.disabled))});for(let i=0;i<4;i++){await press('x');}r.picked=await st();
 // 出撃開始へ

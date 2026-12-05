@@ -42,13 +42,65 @@ with sync_playwright() as p:
         assert not pg.locator("#mapPlan").is_visible()
         pg.evaluate("matchSetup('train')")
         assert pg.locator(".mapCard").count() == 9
+        pg.evaluate("setupNext();setupNext()")
+        assert pg.locator(".setupTraining").is_visible()
+        assert pg.locator(".diff").count() == 0
         pg.evaluate("matchSetup('host')")
         pg.locator(".mapCard").last.click()
         assert pg.evaluate("cfg.map") == names[-1]
+        assert pg.evaluate("""() => {
+          const original=netHost;let calls=0;netHost=()=>calls++;
+          try {setupNext();setupNext();if(calls!==0)return false;setupNext();return calls===1}
+          finally {netHost=original}
+        }""")
         pg.evaluate("matchSetup('free')")
         assert pg.locator(".mapCard.on").inner_text().startswith(names[-1])
+        assert pg.locator(".setupSteps .current").inner_text() == "1. マップ"
+        assert pg.locator(".sgpick").count() == 0
+        assert pg.locator(".mapHero").evaluate("e => e.getBoundingClientRect().width") <= 116
+        assert pg.locator(".setupNav").is_visible()
+        assert pg.locator(".setupMain").evaluate("e => e.scrollHeight <= e.clientHeight + 1")
+        pg.get_by_role("button", name="次へ（将軍）").click()
+        assert pg.locator(".setupSteps .current").inner_text() == "2. 将軍"
+        assert pg.locator(".mapCard").count() == 0
+        pg.locator(".setupGenerals button[onclick=\"setOpt('shogun','binwan')\"]").click()
+        assert pg.evaluate("cfg.shogun") == "binwan"
+        pg.locator(".sgSides button[onclick=\"setupSgChooseSide('foeShogun')\"]").click()
+        pg.locator(".setupGenerals button[onclick=\"setOpt('foeShogun','allen')\"]").click()
+        assert pg.evaluate("cfg.foeShogun") == "allen"
+        assert pg.locator(".setupMain").evaluate("e => e.scrollHeight <= e.clientHeight + 1")
+        pg.screenshot(path=str(Path(gettempdir()) / f"tc-setup-general-{width}x{height}.png"))
+        pg.get_by_role("button", name="次へ（設定）").click()
+        assert pg.locator(".setupSteps .current").inner_text() == "3. 設定"
+        assert pg.locator(".sgpick").count() == 0
+        pg.locator(".setupRule select").first.select_option("20000")
+        assert pg.evaluate("cfg.funds") == 20000
+        assert pg.locator(".setupMain").evaluate("e => e.scrollHeight <= e.clientHeight + 1")
+        pg.screenshot(path=str(Path(gettempdir()) / f"tc-setup-rules-{width}x{height}.png"))
+        pg.get_by_role("button", name="戻る", exact=True).click()
+        assert pg.locator(".setupSteps .current").inner_text() == "2. 将軍"
+        pg.get_by_role("button", name="戻る", exact=True).click()
+        assert pg.locator(".mapCard.on").inner_text().startswith(names[-1])
+        pg.get_by_role("button", name="次へ（将軍）").click()
+        pg.get_by_role("button", name="次へ（設定）").click()
+        assert pg.locator(".setupRule select").first.input_value() == "20000"
         pg.get_by_role("button", name="次へ（編成）").click()
         assert pg.evaluate("uiScreen === '編成'")
+        pg.get_by_role("button", name="戻る", exact=True).click()
+        assert pg.locator(".setupSteps .current").inner_text() == "3. 設定"
+        assert pg.evaluate("""() => {
+          matchSetup('free');
+          const buttons=Array(17).fill(false),press=buttons.slice();press[0]=true;
+          const steps=[0,1,2];
+          for(const s of steps){
+            if(setupStep!==s)return false;
+            const next=uiItems([panel]).find(e=>e.classList.contains('setupAdvance'));
+            if(!next)return false;
+            prev=buttons.slice();padFocus(next);
+            padUI(0,[0,0,0,0],press,uiItems([panel]),panelBack);
+          }
+          return uiScreen==='編成';
+        }""")
         assert not errors, errors
         print(f"PASS {width}x{height} touch={touch}")
         pg.close()

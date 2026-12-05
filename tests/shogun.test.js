@@ -6,8 +6,8 @@ await pg.addInitScript(()=>{const P={id:'virtual',index:0,connected:true,mapping
 await pg.goto('file://'+path.resolve(__dirname,'..','index.html'));await pg.waitForTimeout(200);
 const r=await pg.evaluate(()=>{const o={},near=(a,b)=>Math.abs(a-b)<1e-6;cfg.fog=false;
  // 試合の設定
- matchSetup('free');const bs=[...panel.querySelectorAll('.sgpick button')];o.setupButtons=bs.length;bs.find(e=>e.textContent==='敏腕参謀').click();o.pickedMine=cfg.shogun;
- [...panel.querySelectorAll('.sgpick')][1].querySelectorAll('button')[0].click();o.foeRandom=cfg.foeShogun;o.padReach=uiItems([panel]).some(e=>e.textContent==='やりくり主計官');
+ matchSetup('free');setupNext();const bs=[...panel.querySelectorAll('.sgpick button')];o.setupButtons=bs.length;bs.find(e=>e.getAttribute('onclick')==="setOpt('shogun','binwan')").click();o.pickedMine=cfg.shogun;
+ o.padReach=uiItems([panel]).some(e=>e.getAttribute('onclick')==="setOpt('shogun','yarikuri')");setupSgChooseSide('foeShogun');panel.querySelector('.sgpick button').click();o.foeRandom=cfg.foeShogun;
  o.summary=/ショーグン/.test(setupSummaryHTML());
  const cb=cpuBuy;cpuBuy=()=>{};
  // ランダムは5人のどれか

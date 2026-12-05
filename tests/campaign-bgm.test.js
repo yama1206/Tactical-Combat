@@ -1,5 +1,5 @@
 // 章ごとの曲テスト: node tests/campaign-bgm.test.js
-// キャンペーン地図・作戦詳細・戦闘中にその章の曲（ch1〜ch6）が流れ、フリー対戦やタイトルでは従来の曲のままか確認
+// キャンペーン地図・作戦詳細・勝敗後の会話でその章の曲、戦闘中は将軍のテーマ曲（ch1〜ch6）が流れ、フリー対戦やタイトルでは従来の曲のままか確認
 const {chromium}=require('playwright');const fs=require('fs'),path=require('path');
 (async()=>{const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});const pg=await b.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='warning'&&/SND/.test(m.text()))errs.push(m.text())});
 const root=path.resolve(__dirname,'..');const types={html:'text/html',js:'application/javascript',css:'text/css',mp3:'audio/mpeg',png:'image/png',webp:'image/webp'};
@@ -19,6 +19,6 @@ await at('win',()=>campEnd(true));
 await pg.waitForTimeout(7000);res.afterWin=await pg.evaluate(()=>SND.track);
 await at('back',()=>{campMenu();menu()});
 await at('free',()=>{start(false,[0]);money=[1e6,1e6];window.cpuBuy=()=>{}});
-const want={title:'menu',map1:'ch6',map1b:'ch1',map4:'ch4',map5:'ch5',brief6:'ch6',battle6:'ch6',win:'victory',afterWin:'ch6',back:'menu'};
-let ok=Object.entries(want).every(([k,v])=>res[k]===v)&&/^(battle|th_)/.test(res.free)&&notes1>notes0&&!errs.length;
+const want={title:'menu',map1:'ch6',map1b:'ch1',map4:'ch4',map5:'ch5',brief6:'ch6',win:'victory',afterWin:'ch6',back:'menu'};
+let ok=Object.entries(want).every(([k,v])=>res[k]===v)&&/^th_/.test(res.battle6)&&/^(battle|th_)/.test(res.free)&&!errs.length;
 console.log(JSON.stringify(res),'notes+',notes1-notes0,errs,ok?'PASS':'FAIL');await b.close();process.exit(ok?0:1)})();

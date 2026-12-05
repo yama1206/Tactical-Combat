@@ -2,6 +2,7 @@
 Playwright（Chromium）でゲームを読み込み、`update()` を直接回して機能を検証する。画面確認はしない。
 
 ```
+node tests/shogun-theme.test.js # 音声ファイルのない将軍7人のテーマ曲・特殊作戦曲
 node tests/campaign-bgm.test.js # キャンペーンの章曲（地図・作戦詳細・戦闘中・勝利後）
 node tests/behavior.test.js     # 編成・経路(川回避)・個別命令・自動撤退/修理/復帰・直接操作中の撤退抑止・占領・追従・重なり・生産/返金・倉庫・クールタイム・交代・繰り返し生産・上限・霧・180秒戦闘・負荷・ミニマップ・画像描画
 node tests/production.test.js   # 出口閉塞待機・集合地点→生産後行動・攻撃命令・自走砲曲射・爆撃

@@ -234,6 +234,40 @@ const SND=(()=>{
    lead:'C5:8 G4:4 C5:4 Eb5:6 D5:2 C5:8 Ab4:4 C5:4 Eb5:8 D5:6 F5:2 Bb5:8 G5:8 Eb5:4 C5:4 F5:6 Ab5:2 C6:8 B5:6 Ab5:2 G5:4 F5:4 D5:4 F5:4 G5:8',leadVol:.08,leadCut:1800,octVol:.045})
  };
  Object.assign(TRACKS,STORY);
+ // ---------- 音声ファイルのない将軍のテーマ曲（v0.28.0・オリジナル合成） ----------
+ // th_<id>=試合中のテーマ曲、sk_<id>=特殊作戦中（同じ曲を速く・打楽器を厚くした版）
+ const SG_THEME={
+  // ヴィクトル｜歴戦の司令官：E♭メジャー100。ゆったりした金管の合唱で、崩れない守りの風格
+  victor:{bpm:100,prog:['Eb','Bb','Cm','Ab','Eb','Bb','Ab','Bb'],padVol:.038,
+   kick:'x.......x.......',snare:'........x.......',hat:'..o...o...o...o.',bass:'x.......5.......',bassLen:7,bassWave:'triangle',bassVol:.24,bassCut:900,arp:'0.1.2.3.2.1.0.1.',arpWave:'triangle',arpVol:.03,
+   lead:'Bb4:4 Eb5:4 G5:8 F5:6 D5:2 Bb4:8 C5:4 Eb5:4 G5:6 F5:2 Eb5:12 r:4 G5:4 Bb5:4 Eb6:8 D6:6 C6:2 Bb5:8 C6:4 Ab5:4 Eb5:4 F5:4 F5:8 D5:8',leadVol:.075,leadCut:2000},
+  // クラウス｜鉄血の将軍：Eマイナー108。刻む低音と低い主旋律で、退かない鉄の軍勢
+  klaus:{bpm:108,prog:['Em','Em','C','D','Em','Em','C','B'],padLow:true,padVol:.036,padCut:800,
+   kick:'x..x..x.x..x..x.',snare:'....x.......x...',hat:'x...x...x...x...',bass:'xxx.xxx.xxx.x.x.',bassLen:.8,bassVol:.17,arp:'',
+   lead:'E4:4 G4:4 B4:8 C5:6 B4:2 A4:4 G4:4 E5:8 D5:4 C5:4 B4:6 A4:2 F#4:8 E5:4 G5:4 B5:8 C6:6 B5:2 A5:4 G5:4 G5:4 E5:4 C5:4 E5:4 D#5:8 F#5:4 B4:4',leadCut:1600,octVol:.05},
+  // アレン｜電撃の指揮官：Dマイナー168。駆ける低音と速い旋律で、電撃戦の速さ
+  allen:{bpm:168,prog:['Dm','Dm','C','C','Bb','Bb','A','A'],
+   kick:'x...x...x...x...',snare:'....x.......x..o',hat:'xoxoxoxoxoxoxoxo',bass:'x.xxo.xxx.xxo.xx',bassLen:.9,arp:'',
+   lead:'D5:2 E5:2 F5:2 A5:6 F5:2 D5:2 A5:4 G5:2 F5:2 E5:4 D5:4 E5:2 F5:2 G5:2 C6:6 G5:2 E5:2 G5:8 r:8 F5:2 G5:2 Bb5:2 D6:6 C6:2 Bb5:2 C6:4 Bb5:4 A5:4 G5:4 A5:4 C#6:4 E6:4 C#6:4 A5:12 r:4',leadVol:.065,leadCut:3000},
+  // フレデリカ｜氷麗の女将軍：Bマイナー96。澄んだ鈴の旋律と高いアルペジオで、遠くを射抜く冷たさ
+  frederica:{bpm:96,prog:['Bm','G','D','A','Bm','G','Em','F#'],padVol:.024,padCut:700,
+   kick:'o.........o.....',hat:'....o.......o...',bass:'x.......o.......',bassLen:7,bassWave:'triangle',bassVol:.22,bassCut:900,arp:'0.2.1.3.0.2.1.3.',arpWave:'triangle',arpUp:24,arpVol:.03,
+   lead:'F#5:8 D5:4 B4:4 B5:8 A5:4 G5:4 F#5:6 E5:2 D5:8 C#5:12 r:4 B5:4 C#6:4 D6:8 E6:6 D6:2 B5:8 G5:4 F#5:4 E5:4 G5:4 F#5:8 A#5:8',leadWave:'sine',leadVol:.12,leadCut:5000,octWave:'triangle',octVol:.04},
+  // ヴェロニカ｜紅翼の撃墜王：Gマイナー160。跳ねる角ばった音色の旋律で、空を楽しむ撃墜王
+  veronica:{bpm:160,prog:['Gm','Eb','F','D','Gm','Eb','F','D'],
+   kick:'x..x..x.x..x..x.',snare:'....x.......x...',hat:'xoxoxoxoxoxoxoxO',bass:'x..xo..xx..xo.x.',bassLen:1.2,arp:'',
+   lead:'G5:2 r:2 G5:2 Bb5:2 D6:4 C6:2 Bb5:2 G5:4 Eb5:4 r:4 Bb4:4 F5:2 r:2 F5:2 A5:2 C6:4 Bb5:2 A5:2 F#5:8 D5:8 Bb5:2 C6:2 D6:4 G6:4 F6:2 D6:2 Eb6:6 D6:2 C6:4 Bb5:4 A5:2 Bb5:2 C6:4 F6:4 Eb6:2 C6:2 D6:8 A5:4 F#5:4',leadWave:'square',leadVol:.05,leadCut:3000,octVol:.02},
+  // アリシア｜白薔薇の策士：Eマイナー112。チェンバロ風の分散和音で、優雅に盤面を操る策士
+  alicia:{bpm:112,prog:['Em','Am','D','G','C','Am','B','B'],padVol:.02,padCut:900,
+   kick:'o.......o.......',snare:'....o.......o...',hat:'',bass:'x...o...x...o...',bassLen:3,bassWave:'triangle',bassVol:.22,bassCut:900,arp:'0123012301230123',arpVol:.03,arpCut:3200,
+   lead:'B5:4 G5:2 E5:2 B5:4 E6:4 C6:4 B5:2 A5:2 E5:8 F#5:4 A5:4 D6:6 C6:2 B5:8 G5:8 E6:4 D6:2 C6:2 G5:4 C6:4 A5:4 C6:4 E6:6 D6:2 D#6:6 C6:2 B5:4 A5:4 F#5:8 D#5:8',leadWave:'triangle',leadVol:.1,leadCut:4000,octWave:'sine',octVol:.035},
+  // バルガス｜鋼鉄の猛将：Aマイナー120。重い太鼓と押し出す低音で、戦車隊の猛進
+  vargas:{bpm:120,prog:['Am','Am','F','G','Am','Am','F','E'],padLow:true,padVol:.034,padCut:800,
+   kick:'x..x..x.x..x..x.',snare:'....x.......x...',hat:'x.x.x.x.x.x.x.x.',bass:'x..x..x.x..x..x.',bassLen:2.5,bassVol:.22,arp:'',
+   lead:'A4:6 C5:2 E5:4 A4:4 G4:4 A4:4 C5:8 F5:6 E5:2 C5:4 A4:4 B4:6 D5:2 G5:8 A5:6 G5:2 E5:4 C5:4 D5:4 E5:4 A5:8 C6:6 A5:2 F5:4 C5:4 B4:4 D5:4 G#5:8',leadCut:1500,octVol:.05}
+ };
+ for(const[id,o]of Object.entries(SG_THEME)){TRACKS['th_'+id]=story(o);const spb=o.spb||16;
+  TRACKS['sk_'+id]=story({...o,bpm:Math.round(o.bpm*1.12),roll:true,kick:spb===16?'x...x...x.x.x...':o.kick,snare:spb===16?'....x.......x.oo':o.snare,hat:'xoxoxoxoxoxoxoxO'.slice(0,spb),padVol:(o.padVol||.032)*1.2})}
  // 今いる章（キャンペーン中＝その作戦の章、キャンペーン地図＝選んでいる作戦の章）
  function campChapter(){try{if(typeof camp!=='undefined'&&camp&&Number.isInteger(camp.i))return Math.floor(camp.i/4);if(typeof uiScreen!=='undefined'&&uiScreen==='キャンペーン'&&typeof campSelected!=='undefined')return Math.floor(campSelected/4)}catch{}return -1}
  let jingleDone='',cur=null,curName='',step=0,nextT=0,pendingName=null,switchAt=0;
@@ -244,7 +278,9 @@ const SND=(()=>{
   const sp=60/cur.bpm/4;while(nextT<t0+.3){if((typeof cfg==='undefined'||(cfg.bgm??60)>0)&&!(typeof cfg!=='undefined'&&cfg.mute))cur.step(step,nextT,sp);nextT+=sp;step++;if(step>=cur.bars*(cur.spb||16)){step=0;if(cur.once){cur=null;jingleDone=curName;break}}}}
  let fileSrc=null;function playFileBgm(){try{fileSrc&&fileSrc.stop()}catch{}fileSrc=null;const b=fileBuf[curName];if(!b)return;const s=ac.createBufferSource();s.buffer=b;s.loop=curName!=='victory'&&curName!=='defeat';s.connect(bgmFade);bgmFade.gain.setValueAtTime(1,ac.currentTime);s.start();fileSrc=s}
  function wantTrack(){const scr=typeof uiScreen!=='undefined'?uiScreen:'',ch=campChapter(),story=ch>=0&&TRACKS['ch'+(ch+1)]?'ch'+(ch+1):null;
-  if(running){const s=typeof shog!=='undefined'&&shog[0];if(s&&FILES['sk_'+s.id]){loadOne('sk_'+s.id);if(s.t>0&&fileBuf['sk_'+s.id])return'sk_'+s.id;if(story)return story;loadOne('th_'+s.id);if(fileBuf['th_'+s.id])return'th_'+s.id}return story||'battle'}
+  // 戦闘中：特殊作戦中＝スキル曲、それ以外＝自分の将軍のテーマ曲（音声ファイル→合成曲の順）。どちらもなければ章曲・通常の戦闘曲
+  if(running){const s=typeof shog!=='undefined'&&shog[0];if(s){if(FILES['sk_'+s.id]){loadOne('sk_'+s.id);loadOne('th_'+s.id);if(s.t>0&&fileBuf['sk_'+s.id])return'sk_'+s.id;if(fileBuf['th_'+s.id])return'th_'+s.id}
+    else if(TRACKS['th_'+s.id])return s.t>0?'sk_'+s.id:'th_'+s.id}return story||'battle'}
   // 勝敗の短い曲が終わったら、その章の曲に戻して作戦後の会話を流す
   if(scr==='VICTORY'||scr==='DEFEAT'){const j=scr==='VICTORY'?'victory':'defeat';return story&&jingleDone===j?story:j}jingleDone='';return story||'menu'}
 

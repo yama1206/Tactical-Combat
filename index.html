@@ -78,9 +78,36 @@
 .brTypes span{text-align:center;font-variant-numeric:tabular-nums}
 .brTypes small{display:block}
 .setupGenerals .lockedGeneral .sgportrait{display:grid;place-items:center;color:#d5d2c4}.setupGenerals .lockedGeneral strong{font-size:clamp(22px,6vw,36px);line-height:1}
+
+/* 施設生産：セーフエリア内の1画面に収め、予約・倉庫は2件ずつ表示 */
+#panel:has(>.prodPanel){overflow:hidden}
+#panel>.prodPanel{display:grid;gap:6px;width:min(620px,calc(100% - 12px));padding:10px;overflow:hidden}
+#panel .prodPanel button,#panel .prodPanel select{margin:0;min-height:44px;padding:4px 8px}
+.prodPanel button:disabled{opacity:.5;cursor:default}
+.prodHead,.prodTabs,.prodPager,.prodRally{display:flex;align-items:center;gap:6px}
+.prodHead h2{margin:0 auto 0 0;font-size:18px}
+.prodStats,#prodStatus{font-size:13px;font-variant-numeric:tabular-nums}
+.prodTabs button{flex:1;min-width:0}
+.prodUnits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.prodUnits .ub{min-width:0;line-height:1.15;font-size:13px}
+.prodUnits .ub span{min-width:0;overflow-wrap:anywhere}
+.prodUnits .ub small{font-size:11px}
+.prodOpts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:5px}
+.prodOpts label,.prodPanel .prodCheck{margin:0;font-size:13px}
+.prodOpts label select{display:block;width:100%;margin:0}
+.prodPanel .prodCheck{display:flex;gap:4px;align-items:center;min-height:44px}
+.prodPanel .prodCheck input{accent-color:#a5e47e}
+.prodRows{display:grid;gap:4px}
+.prodRows>button,.prodRow{display:flex;align-items:center;text-align:left;gap:6px}
+.prodRows>button{justify-content:space-between}
+.prodRow>span{flex:1}.prodRow small{display:block}
+.prodPager{justify-content:center;margin-top:4px}
+.prodPanel .padhint{margin:0;font-size:11px}
+@media (orientation:landscape){.prodUnits{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (orientation:landscape) and (max-height:360px){#panel>.prodPanel{gap:3px;padding:6px}.prodPanel .padhint{display:none}}
 </style></head><body><canvas id="c"></canvas><div id="hud"><span id="stats"><span>資金 <b id="hudMoney"></b></span><span id="hudCount"></span><span id="hudTime"></span><span id="hudMode"></span></span><button onclick="switchMode()">指揮</button><button onclick="cycle()">切替</button><button onclick="production()">生産</button><button onclick="orders()">全体指示</button><button onclick="menu()">メニュー</button><button id="swapBtn" onclick="swapPanel()" style="display:none">交代</button><button id="skillBtn" onclick="A('skill')" style="display:none"><span id="skillTxt"></span></button></div><canvas id="mini"></canvas><div id="cmdbar"></div><div id="guide"></div><div id="touch"><div class="stick" id="left"><i></i></div><div class="stick" id="right"><i></i></div></div><div id="panel"></div><div id="sgFace" aria-hidden="true"></div><div id="sgBanner" role="status"></div><div id="toast"></div><div id="tut"></div><script>
 // バージョン：更新（プッシュ）のたびに VERSION と BUILD を上げ、CHANGELOG の見出しにも同じ番号を書く。画像URLにも付けてキャッシュを避ける
-const VERSION='0.37.1',BUILD='2026-12-06',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
+const VERSION='0.38.0',BUILD='2026-12-06',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
 'use strict';
 /* =====================================================================
    TACTICAL COMBAT v0.2  (単一ファイル構成)
@@ -290,6 +317,7 @@ function commandTap(p,right,shift){
  if(pendingCmd){const k=pendingCmd;if(issue(k,ORDER_BY[k].needs?p:null)&&!shift)pendingCmd=null;refreshCmdbar();return}
  const rad=pickRadius(),f=unitAt(p,u=>u.team===0,rad);
  if(!right&&f){if(shift||multiSelect){const k=chosen.indexOf(f);if(k>=0)chosen.splice(k,1);else chosen.push(f)}else chosen=[f];selected=f;refreshCmdbar();return}
+ if(!right&&!shift&&!multiSelect){const k=prodHit(p);if(k>=0){production(k);return}}
  if(!getSel().length)return;
  if(unitAt(p,u=>u.team!==0&&seen(u),rad)){issue('attack',p);return}
  if(right){if(f){issue('follow',p);return}const bid=baseAt(p,Math.max(50,rad));if(bid>=0){issue(bases[bid].team===0?'defend':'capture',p);return}}
@@ -480,11 +508,11 @@ function sortieTick(dt){for(const s of[...incoming]){const b=bases[s.bid];
   incoming.splice(incoming.indexOf(s),1);const u=spawn(s.i,s.team,s.x,s.y,s.hp);u.pl=s.pl;if(s.ra!=null)u.retreatAt=s.ra;if(s.order)u.order=s.order;else if(b&&!s.wave)applyAfter(u,b,s.bid);
   if(!s.quiet)notify(s.team,T[s.i][0]+'が出撃しました')}}
 function deployTick(){for(const team of[0,1]){if(!autoDep(team))continue;if(team===1&&training)continue;let guard=10;while(guard--&&deployedCount(team)<capD(team)){const k=reserve[team].findIndex(r=>r.cool<=0&&bases.some(b=>b.team===team&&b.type===facType(r.i)));if(k<0||deployEntry(team,k,team===1&&!net.role)!=='ok')break}}}
-function buy(i,team,bid){if(camp&&(team===1||!camp.m.prod))return false;const t=T[i],ty=facType(i);if(bid==null){let best=-1,bq=1e9;bases.forEach((b,k)=>{if(b.team===team&&b.type===ty){const q=queue.filter(v=>v.bid===k).length+(sealed(b)?100:0);if(q<bq){bq=q;best=k}}});bid=best}
+function buy(i,team,bid){if(camp&&(team===1||!camp.m.prod))return'locked';if(!Number.isInteger(i)||!T[i])return'nofac';const t=T[i],ty=facType(i);if(bid==null){let best=-1,bq=1e9;bases.forEach((b,k)=>{if(b.team===team&&b.type===ty){const q=queue.filter(v=>v.bid===k).length+(sealed(b)?100:0);if(q<bq){bq=q;best=k}}});bid=best}
  const b=bases[bid];if(!b||b.team!==team||b.type!==ty)return'nofac';const pr=price(i,team);if(money[team]<pr)return'money';if(rosterCount(team)>=capR(team))return'cap';money[team]-=pr;queue.push({id:nextId++,i,team,bid,left:t[7],total:t[7],wait:false,pl:actorPl,paid:pr});stOf(stKey(team,actorPl)).prod++;return'ok'}
 function cancelQ(id){const k=queue.findIndex(q=>q.id===id);if(k<0)return;const q=queue[k];money[q.team]+=q.paid??T[q.i][1];queue.splice(k,1);refreshProd()}
 // 生産完了：出撃枠に空きがあり（プレイヤーは自動出撃ON時）出口が空いていれば出撃、枠が無ければ倉庫へ
-function tickProduction(dt){for(const q of[...queue]){const b=bases[q.bid];if(!b||b.team!==q.team){cancelQ(q.id);continue}if(queue.find(v=>v.bid===q.bid)!==q)continue;q.left-=dt;if(q.left>0)continue;q.left=0;
+function tickProduction(dt){const working=new Set();for(const q of[...queue]){const b=bases[q.bid];if(!b||b.team!==q.team){cancelQ(q.id);continue}if(working.has(q.bid))continue;working.add(q.bid);q.left-=dt;if(q.left>0)continue;q.left=0;
   const want=deployedCount(q.team)<capD(q.team)&&autoDep(q.team);if(want){const p=exitPoint(b,q.i,q.team);if(!p){q.wait=true;if(!sealed(b))clearExit(b,q.team);continue}q.wait=false;queue.splice(queue.indexOf(q),1);beginSortie(q.team,q.i,p,q.bid,{pl:q.pl,quiet:1})}
   else{queue.splice(queue.indexOf(q),1);reserve[q.team].push(resEntry(q.i,T[q.i][2],0,q.team===0||net.role?cfg.retreat/100:diff().retreat,null,q.pl));notify(q.team,T[q.i][0]+'を倉庫へ格納しました')}}
  bases.forEach((b,k)=>{if(b.team<0||!(b.repeat>=0||b.auto)||queue.some(q=>q.bid===k))return;const i=b.repeat>=0?b.repeat:autoPick(b.team,b.type);if(i>=0&&!(b.team===1&&!net.role&&sealed(b)&&bases.some(o=>o!==b&&o.team===1&&o.type===b.type&&!sealed(o)))){const sv=actorPl;actorPl=b.setBy;try{buy(i,b.team,k)}finally{actorPl=sv}}})}
@@ -501,23 +529,68 @@ function swapTo(rid){const n=A('swap',rid);hide();if(n)toast(T[n.i][0]+'に交�
 function swapCore(rid){const u=selected,b=swapBase(u),k=reserve[0].findIndex(r=>r.id===rid),r=reserve[0][k];if(!u||!b||!r||r.cool>0||(T[r.i][8]>=2)!==(b.type==='空港'))return null;
  reserve[0].splice(k,1);reserve[0].push(resEntry(u.i,u.hp,0,u.retreatAt,u.retreating?u.savedOrder:u.order,u.pl));u.hp=0;units=units.filter(v=>v!==u);unitMap.delete(u.id);
  const n=spawn(r.i,0,u.x,u.y,r.hp);n.pl=r.pl;n.retreatAt=r.retreatAt??n.retreatAt;n.hull=n.a=u.a;if(r.order)n.order=r.order;selected=n;chosen=chosen.map(v=>v===u?n:v);return n}
-// 生産・倉庫画面
-function production(){if(!running)return;const facs=bases.map((b,k)=>[b,k]).filter(([b])=>b.team===0&&(b.type==='工場'||b.type==='空港'));
- let h=`<h2>生産・倉庫</h2><p>資金 <b id="pMoney"></b>　出撃 <span id="pDep"></span>　保有 <span id="pRoster"></span></p><section class="rsv"><h3>倉庫</h3><label><input type="checkbox" ${autoDeploy?'checked':''} onchange="A('autoDep',this.checked)"> 出撃枠が空いたら自動出撃</label><div class="q" id="rsvList"></div></section>`;
- if(!facs.length)h+='<p>生産施設がありません</p>';
- for(const[b,k]of facs){const list=T.map((t,i)=>i).filter(i=>facType(i)===b.type);
-  h+=`<section class="fac"><h3>${b.type} <small>#${k}</small></h3><div class="units">${list.map(i=>`<button class="ub" onclick="prodBuy(${i},${k})">${iconHTML(i,0,30)}<span>${T[i][0]}<br><small>${price(i,0).toLocaleString()} / ${T[i][7]}秒</small></span></button>`).join('')}</div><div class="q" id="q${k}"></div>
-  <div class="opts"><label>繰り返し <select onchange="A('bopt',${k},'repeat',+this.value)"><option value="-1">なし</option>${list.map(i=>`<option value="${i}" ${b.repeat===i?'selected':''}>${T[i][0]}</option>`).join('')}</select></label><label><input type="checkbox" ${b.auto?'checked':''} onchange="A('bopt',${k},'auto',this.checked)"> 自動生産</label><label>生産後 <select onchange="A('bopt',${k},'after',this.value)">${AFTER_OPTS.map(([v,n])=>`<option value="${v}" ${b.after===v?'selected':''}>${n}</option>`).join('')}</select></label><label>集合地点 ${b.rally?'設定済み':'なし'} <button onclick="pickRally(${k})">設定</button>${b.rally?`<button onclick="A('rally',${k},null);production()">解除</button>`:''}</label></div></section>`}
- h+='<p><button onclick="stopAutoProduction()">自動・繰り返し生産を停止</button><button onclick="hide()">戻る</button></p>';show(h);paused=false;prodOpen=true;refreshProd()}
-function prodBuy(i,k){const r=A('buy',i,k);if(r!=='ok')toast({money:'資金が足りません',cap:'保有上限（'+capR(0)+'体）に達しています',nofac:'生産施設がありません'}[r]);refreshProd()}
+// 生産・倉庫画面：1施設ずつ、タブとページ切替でスクロール不要
+let prodBid=-1,prodTab='build',prodPage=0;
+const isProdBase=b=>b?.team===0&&(b.type==='工場'||b.type==='空港');
+const prodFacs=()=>bases.flatMap((b,k)=>isProdBase(b)?[k]:[]);
+const prodName=(b,k)=>b.type+' #'+(k+1);
+function prodHit(p){const k=baseAt(p,Math.max(48,22/cam.z));return isProdBase(bases[k])?k:-1}
+function production(k){if(!running)return;
+ const facs=prodFacs();prodBid=facs.includes(k)?k:prodOpen&&facs.includes(prodBid)?prodBid:facs[0]??-1;
+ keys={};mouse.down=fire=touchFire=false;floatReset();joy=[0,0];uiBar=false;prodView(prodBid>=0?'build':'fac');
+}
+function prodView(tab,page=0){prodTab=tab;prodPage=page;const b=bases[prodBid],has=isProdBase(b);if(!has&&['build','queue','opts'].includes(tab))prodTab=tab='fac';
+ const bar=[['build','生産'],['queue','予約'],['opts','設定'],['stock','倉庫']].map(([id,name])=>`<button class="${id===tab?'on':''}" aria-pressed="${id===tab}" onclick="prodView('${id}')" ${!has&&id!=='stock'?'disabled':''}>${name}</button>`).join('');
+ let h=`<header class="prodHead"><h2>${has?prodName(b,prodBid):'生産・倉庫'}</h2><button onclick="prodView('fac')" ${tab==='fac'?'disabled':''}>施設変更</button><button onclick="hide()">戻る</button></header>
+ <div class="prodStats">資金 <b id="pMoney"></b>　出撃 <span id="pDep"></span>　保有 <span id="pRoster"></span></div><nav class="prodTabs" aria-label="生産メニュー">${bar}</nav>`;
+ if(tab==='fac'||tab==='stock'||tab==='queue'){
+  if(tab==='stock')h+=`<label class="prodCheck"><input type="checkbox" ${autoDeploy?'checked':''} onchange="A('autoDep',this.checked)"> 枠が空いたら自動出撃</label>`;
+  h+='<div id="prodRows"></div>';
+ }else{
+  const k=prodBid,list=T.flatMap((_,i)=>facType(i)===b.type?[i]:[]);
+  if(tab==='build'){
+   const mission=camp?.m??CAMP[net.campIndex];
+   h+=`<div id="prodStatus"></div>`+(mission&&!mission.prod?'<p>この作戦では生産できません</p>':`<div class="prodUnits">${list.map(i=>`<button class="ub" data-unit="${i}" onclick="prodBuy(${i},${k})">${iconHTML(i,0,24)}<span>${T[i][0]}<br><small>${price(i,0).toLocaleString()} / ${T[i][7]}秒</small></span></button>`).join('')}</div>`);
+  }else{
+   h+=`<div class="prodOpts"><label>繰り返し <select onchange="A('bopt',${k},'repeat',+this.value)"><option value="-1">なし</option>${list.map(i=>`<option value="${i}" ${b.repeat===i?'selected':''}>${T[i][0]}</option>`).join('')}</select></label>
+   <label class="prodCheck"><input type="checkbox" ${b.auto?'checked':''} onchange="A('bopt',${k},'auto',this.checked)"> 自動生産</label>
+   <label>生産後 <select onchange="A('bopt',${k},'after',this.value)">${AFTER_OPTS.map(([v,n])=>`<option value="${v}" ${b.after===v?'selected':''}>${n}</option>`).join('')}</select></label>
+   <div class="prodRally"><button onclick="pickRally(${k})">集合地点</button>${b.rally?`<button onclick="A('rally',${k},null);prodView('opts')">解除</button>`:''}</div>
+   <button onclick="stopAutoProduction()">自動・繰り返しを全停止</button></div>`;
+  }
+ }
+ show(h);panel.firstElementChild.classList.add('prodPanel');panel.querySelector('.padhint').textContent=`${DN()}・${SN(0)} 選ぶ / ${PN('ok')} 決定 / ${PN('back')} 戻る`;paused=false;prodOpen=true;refreshProd();
+}
+function prodBuy(i,k){const r=A('buy',i,k);if(r!=='ok')toast({money:'資金が足りません',cap:'保有上限（'+capR(0)+'体）に達しています',nofac:'ここでは生産できません',locked:'この作戦では生産できません'}[r]||'生産できません');refreshProd()}
 function manualDeploy(rid){const r=A('deploy',rid);if(r!=='ok')toast({cool:'クールタイム中です',full:'出撃枠（'+capD(0)+'体）が埋まっています',nofac:'出撃できる施設がありません',blocked:'出口が塞がっています'}[r]);refreshProd()}
 function pickRally(k){rallyPick=k;pendingCmd=null;hide();if(mode!=='command')switchMode();rallyPick=k;toast('集合地点をタップしてください')}
-function stopAutoProduction(){A('stopAuto');production();toast('自動・繰り返し生産を停止しました')}
-function refreshProd(){if(!prodOpen)return;const set=(id,v)=>{const e=document.getElementById(id);if(e&&e.textContent!==v)e.textContent=v};set('pMoney',Math.floor(money[0]).toLocaleString());set('pDep',deployedCount(0)+'/'+capD(0));set('pRoster',rosterCount(0)+'/'+capR(0));
- const rl=document.getElementById('rsvList');if(rl){const sig=reserve[0].map(r=>r.id).join();if(rl.dataset.sig!==sig){rl.dataset.sig=sig;rl.innerHTML=reserve[0].map(r=>`<div class="qi" data-id="${r.id}">${iconHTML(r.i,0,22)}<span>${T[r.i][0]}</span><span class="bar"><i></i></span><span class="qt"></span><button onclick="manualDeploy(${r.id})">出撃</button></div>`).join('')||'<small>倉庫は空です</small>';paintIcons(rl)}
-  for(const r of reserve[0]){const el=rl.querySelector(`[data-id="${r.id}"]`);if(!el)continue;el.querySelector('.bar i').style.width=(100*r.hp/T[r.i][2])+'%';el.querySelector('.qt').textContent='HP'+Math.ceil(100*r.hp/T[r.i][2])+'%'}}
- bases.forEach((b,k)=>{const el=document.getElementById('q'+k);if(!el)return;const items=queue.filter(q=>q.bid===k),sig=items.map(q=>q.id).join();if(el.dataset.sig!==sig){el.dataset.sig=sig;el.innerHTML=items.map(q=>`<div class="qi" data-id="${q.id}">${iconHTML(q.i,0,22)}<span>${T[q.i][0]}</span><span class="bar"><i></i></span><span class="qt"></span><button onclick="A('cancel',${q.id});refreshProd()" title="キャンセル（全額返金）">×</button></div>`).join('')||'<small>予約なし</small>';paintIcons(el)}
-  let eta=0;items.forEach((q,n)=>{eta+=q.left;const row=el.querySelector(`[data-id="${q.id}"]`);if(!row)return;row.querySelector('.bar i').style.width=(n?0:100*(1-q.left/q.total))+'%';row.querySelector('.qt').textContent=q.wait?(sealed(bases[q.bid])?'封鎖中':'出口待機'):Math.ceil(eta)+'秒'})})}
+function stopAutoProduction(){A('stopAuto');prodView('opts');toast('自動・繰り返し生産を停止しました')}
+function prodTime(q){return q.wait?(sealed(bases[q.bid])?'封鎖中':'出口待機'):Math.ceil(q.left)+'秒'}
+function refreshProd(){if(!prodOpen)return;
+ if(prodBid>=0&&!isProdBase(bases[prodBid])){prodBid=-1;prodView(prodTab==='stock'?'stock':'fac');return}
+ const set=(id,v)=>{const e=document.getElementById(id);if(e&&e.textContent!==v)e.textContent=v};set('pMoney',Math.floor(money[0]).toLocaleString());set('pDep',deployedCount(0)+'/'+capD(0));set('pRoster',rosterCount(0)+'/'+capR(0));
+ const items=queue.filter(q=>q.team===0&&q.bid===prodBid),first=items[0];
+ set('prodStatus',first?`生産中：${T[first.i][0]}　${prodTime(first)}${items.length>1?'　ほか'+(items.length-1)+'件':''}`:sealed(bases[prodBid])?'封鎖中':'生産待ちなし');
+ const host=document.getElementById('prodRows');if(!host)return;
+ const tab=prodTab,rows=tab==='stock'?reserve[0]:tab==='queue'?items:prodFacs().map(id=>({id})),pages=Math.max(1,Math.ceil(rows.length/2));
+ const page=prodPage=clamp(prodPage,0,pages-1);
+ const sig=tab+':'+page+':'+rows.map(q=>q.id).join();
+ const shown=rows.slice(page*2,page*2+2);
+ if(host.dataset.sig!==sig){host.dataset.sig=sig;
+  host.innerHTML='<div class="prodRows">'+(shown.map(r=>{
+   if(tab==='fac')return `<button data-fac="${r.id}" onclick="production(${r.id})"><b>${prodName(bases[r.id],r.id)}</b><small id="pf${r.id}"></small></button>`;
+   const stock=tab==='stock';
+   return `<div class="prodRow" data-id="${r.id}">${iconHTML(r.i,0,24)}<span>${T[r.i][0]}<small id="pr${r.id}"></small></span><button onclick="${stock?`manualDeploy(${r.id})`:`A('cancel',${r.id});refreshProd()`}">${stock?'出撃':'取消'}</button></div>`;
+  }).join('')||'<small>'+({stock:'倉庫は空です',queue:'予約なし',fac:'生産施設がありません'}[tab])+'</small>')+'</div>'+
+  (pages>1?`<div class="prodPager"><button onclick="prodView('${tab}',${page-1})" ${page===0?'disabled':''}>前へ</button><span>${page+1} / ${pages}</span><button onclick="prodView('${tab}',${page+1})" ${page+1===pages?'disabled':''}>次へ</button></div>`:'');
+  paintIcons(host);
+ }
+ for(const r of shown){
+  if(tab==='stock')set('pr'+r.id,'HP '+Math.ceil(100*r.hp/T[r.i][2])+'%');
+  else if(tab==='fac'){const q=queue.find(q=>q.team===0&&q.bid===r.id);set('pf'+r.id,q?T[q.i][0]+' '+prodTime(q):sealed(bases[r.id])?'封鎖中':'待機中')}
+  else set('pr'+r.id,r===first?prodTime(r):'約'+Math.ceil(items.slice(0,items.indexOf(r)+1).reduce((s,q)=>s+q.left,0))+'秒後');
+ }
+}
 function orders(){show('<h2>全体指示</h2><p><small>個別命令を持たない（自由行動の）味方に適用されます</small></p>'+['自由行動','総攻撃','防衛重視','占領重視','集合','総撤退'].map(x=>`<button ${order===x?'style="background:#a07a2c"':''} onclick="A('order','${x}');hide()">${x}</button>`).join('')+'<button onclick="hide()">戻る</button>');paused=false}
 
 // ---------- 9 開始・更新 ----------
@@ -684,7 +757,7 @@ const TUT_STEPS=[
  {t:'命令を出す',set:()=>{for(const u of units)if(u.team===0)u.order={k:'hold',x:u.x,y:u.y,tut:1}},b:()=>tk(`ユニットを<b>クリック</b>して選び、行き先を<b>クリック</b>すると移動命令になります（敵をクリックで攻撃、右クリックで状況に合った命令、ドラッグで範囲選択）。<br>下の命令ボタンや <b>1〜8</b> キーで、攻撃・防衛・占領・追従・待機・撤退も出せます。`,`<b>${SN(0)}</b> でカーソルを動かし、ユニットの上で <b>${PN('ok')}</b> で選択、行き先で <b>${PN('ok')}</b> を押すと移動命令になります。<br><b>${PN('prevc')}・${PN('next')}</b> で攻撃・防衛・占領などの命令を選べます（<b>${PN('back')}</b> で取消、<b>${SN(1)}</b> でカメラ移動）。`,`ユニットを<b>タップ</b>して選び、行き先を<b>タップ</b>すると移動命令になります（敵をタップで攻撃、ドラッグで範囲選択、2本指でカメラ）。<br>下の命令ボタンで攻撃・防衛・占領なども出せます。`)+'<br>どれかのユニットに命令を出してみましょう。',ok:()=>units.some(u=>u.team===0&&u.order&&!u.order.tut&&u.order.k!=='free')},
  {t:'全体指示',set:()=>{order='自由行動'},b:()=>`<b>${TK.orders()}</b> で全体指示を開き、どれかを選びましょう（総攻撃・防衛重視・占領重視など）。<br>個別の命令を持たない「自由行動」の味方全員に効きます。`,ok:()=>order!=='自由行動',done:()=>{order='自由行動';toast('練習のため全体指示を「自由行動」に戻しました')}},
  {t:'直接操作に戻る',b:()=>`<b>${TK.mode()}</b> で直接操作に戻りましょう。`,ok:()=>mode==='direct'&&!!selected},
- {t:'生産',set:()=>{tut.id0=nextId},mark:()=>{const b=tutBase('工場');return b&&{x:b.x,y:b.y,r:48}},b:()=>`<b>${TK.prod()}</b> で生産画面を開き、工場で<b>歩兵</b>（${T[0][7]}秒）を生産しましょう（${TK.ui()}で購入、${TK.back()}で閉じる）。<br>完成すると工場の出口に<b>薄い色のユニット</b>が現れ、<b>${SORTIE_T}秒後</b>に出撃します（生産中の施設の上に敵歩兵がいると止まります）。出撃できるのは同時に${capD(0)}体まで、あふれた分は倉庫で待機します。`,p:()=>{const q=queue.find(q=>q.team===0);return q?`生産中：${T[q.i][0]} あと${Math.ceil(q.left)}秒${q.wait?'（出口待機）':''}`:''},ok:()=>units.some(u=>u.team===0&&u.id>=tut.id0)},
+ {t:'生産',set:()=>{tut.id0=nextId},mark:()=>{const b=tutBase('工場');return b&&{x:b.x,y:b.y,r:48}},b:()=>`<b>${TK.prod()}</b> か自軍の工場をタップして生産画面を開き、<b>歩兵</b>（${T[0][7]}秒）を生産しましょう（${TK.ui()}で購入、${TK.back()}で閉じる）。<br>完成すると工場の出口に<b>薄い色のユニット</b>が現れ、<b>${SORTIE_T}秒後</b>に出撃します（生産中の施設の上に敵歩兵がいると止まります）。出撃できるのは同時に${capD(0)}体まで、あふれた分は倉庫で待機します。`,p:()=>{const q=queue.find(q=>q.team===0);return q?`生産中：${T[q.i][0]} あと${Math.ceil(q.left)}秒${q.wait?'（出口待機）':''}`:''},ok:()=>units.some(u=>u.team===0&&u.id>=tut.id0)},
  {t:'撃破と保有枠',set:()=>{let v=units.filter(u=>u.team===0&&u.id>=tut.id0).pop()||units.filter(u=>u.team===0&&u!==selected).pop();if(v){if(v===selected)selected=tutUnit(tut.tank)||units.find(u=>u.team===0&&u!==v)||selected;v.hp=0}tut.t=0},b:()=>`いま生産したユニットが撃破されました（練習用の演出です）。<br>撃破されたユニットは<b>復活しません</b>。そのぶん<b>保有枠</b>（上限${capR(0)}体：出撃中・倉庫・生産予約の合計）が空くので、資金でまた生産できます。<br><b>${TK.prod()}</b> で生産画面を開き、出撃数と保有数を確かめましょう。`,p:()=>`出撃 ${deployedCount(0)}/${capD(0)}　保有 ${rosterCount(0)}/${capR(0)}`,ok:dt=>{if(prodOpen)tut.t+=dt;return tut.t>2.5}},
  {t:'工場の封鎖',set:()=>{const b=tutBase('工場');if(b)tut.foe=tutFoe(0,b.x+6,b.y+6)},mark:()=>{const e=tutUnit(tut.foe);return e&&{x:e.x,y:e.y,r:26,red:1}},b:()=>`敵の<b>歩兵</b>が工場の上に乗りました。敵歩兵が乗っている工場・空港は<b>封鎖</b>され、生産・倉庫からの出撃・交代ができません（赤い枠と「封鎖中」）。<br>工場へ戻って敵の歩兵を倒し、封鎖を解きましょう。`,ok:()=>!tutUnit(tut.foe)},
  {t:'森に隠れる',set:()=>{cfg.fog=true;tutDirect('ground')},mark:()=>TUT_A,b:()=>`ここから<b>${fogName()}</b>がオンになります。敵は味方の視界の中にいるときだけ見えます。<br>地上ユニットは<b>森</b>に入ると、敵がすぐ近くに来るまで見つかりません（撃つと2秒ほど見つかります。車両は森で遅くなります）。<br>操作中のユニットで左下の森に入りましょう（同じ設定は「試合の設定」の「${fogName()}」で切り替えられます）。`,ok:()=>selected&&!isAir(selected)&&inForestPt(selected.x,selected.y)},
@@ -837,7 +910,8 @@ function draw(){let w=c.clientWidth,h=c.clientHeight;if(c.width!==w||c.height!==
  else{cam.z=device==='touch'||device==='pad'&&touchScreen?Math.max(.35,Math.min(1.2,Math.min(w,h)/650)):Math.max(.65,Math.min(1.2,w/900));cam.x=selected?.x||W/2;cam.y=(selected?.y??H/2)-(tl<1?45:0)}
  g.fillStyle='#17221d';g.fillRect(0,0,w,h);g.save();g.translate(w/2,h/2);g.scale(cam.z,cam.z*tl);g.translate(-cam.x,-cam.y);
  if(mapDirty||!mapLayer)buildMapLayer();g.drawImage(mapLayer,0,0);
- for(let b of bases){const col=b.team>=0?tc(b.team).base:'#b8b3a0',sp=baseSprite(b);if(sp){const S=BASE_SIZE;if(hi){g.fillStyle='#00000038';g.beginPath();g.ellipse(b.x+6,b.y+8,S*.46,S*.42,0,0,7);g.fill()}g.drawImage(sp,b.x-S/2,b.y-S/2,S,S);g.fillStyle=col;g.fillRect(b.x-22,b.y+S/2-2,44,5);g.font='bold 13px sans-serif';g.textAlign='center';g.save();g.translate(b.x,b.y+S/2+14);g.scale(1,1/tl);g.lineWidth=3;g.strokeStyle='#000a';g.strokeText(b.type,0,0);g.fillStyle='white';g.fillText(b.type,0,0);g.restore()}else{if(hi){g.fillStyle='#00000040';g.fillRect(b.x-28,b.y-24,68,64);g.fillStyle=b.team>=0?tc(b.team).side:'#87836f';g.fillRect(b.x-32,b.y+24,64,10)}g.fillStyle=col;g.fillRect(b.x-32,b.y-32,64,64);g.strokeStyle='#252f29';g.lineWidth=3;g.strokeRect(b.x-32,b.y-32,64,64);if(hi){g.fillStyle='#ffffff20';g.fillRect(b.x-30,b.y-30,60,8)}g.fillStyle='white';g.font='14px sans-serif';g.textAlign='center';g.save();g.translate(b.x,b.y+5);g.scale(1,1/tl);g.fillText(b.type,0,0);g.restore()}if(sealed(b)){g.save();g.strokeStyle='#ff4a3a';g.lineWidth=4;g.globalAlpha=.85;g.strokeRect(b.x-46,b.y-46,92,92);g.beginPath();g.moveTo(b.x-30,b.y-30);g.lineTo(b.x+30,b.y+30);g.moveTo(b.x+30,b.y-30);g.lineTo(b.x-30,b.y+30);g.stroke();g.globalAlpha=1;g.font='bold 14px sans-serif';g.textAlign='center';g.translate(b.x,b.y-54);g.scale(1,1/tl);g.lineWidth=3;g.strokeStyle='#000b';g.strokeText('封鎖中',0,0);g.fillStyle='#ff7a6a';g.fillText('封鎖中',0,0);g.restore()}if(b.p){g.fillStyle='#ffe28a';g.fillRect(b.x-30,b.y-40,60*b.p/(b.team<0?10:20),5)}
+ for(const [k,b] of bases.entries()){const label=isProdBase(b)?prodName(b,k):b.type,col=b.team>=0?tc(b.team).base:'#b8b3a0',sp=baseSprite(b);if(sp){const S=BASE_SIZE;if(hi){g.fillStyle='#00000038';g.beginPath();g.ellipse(b.x+6,b.y+8,S*.46,S*.42,0,0,7);g.fill()}g.drawImage(sp,b.x-S/2,b.y-S/2,S,S);g.fillStyle=col;g.fillRect(b.x-22,b.y+S/2-2,44,5);g.font='bold 13px sans-serif';g.textAlign='center';g.save();g.translate(b.x,b.y+S/2+14);g.scale(1,1/tl);g.lineWidth=3;g.strokeStyle='#000a';g.strokeText(label,0,0);g.fillStyle='white';g.fillText(label,0,0);g.restore()}else{if(hi){g.fillStyle='#00000040';g.fillRect(b.x-28,b.y-24,68,64);g.fillStyle=b.team>=0?tc(b.team).side:'#87836f';g.fillRect(b.x-32,b.y+24,64,10)}g.fillStyle=col;g.fillRect(b.x-32,b.y-32,64,64);g.strokeStyle='#252f29';g.lineWidth=3;g.strokeRect(b.x-32,b.y-32,64,64);if(hi){g.fillStyle='#ffffff20';g.fillRect(b.x-30,b.y-30,60,8)}g.fillStyle='white';g.font='14px sans-serif';g.textAlign='center';g.save();g.translate(b.x,b.y+5);g.scale(1,1/tl);g.fillText(label,0,0);g.restore()}if(sealed(b)){g.save();g.strokeStyle='#ff4a3a';g.lineWidth=4;g.globalAlpha=.85;g.strokeRect(b.x-46,b.y-46,92,92);g.beginPath();g.moveTo(b.x-30,b.y-30);g.lineTo(b.x+30,b.y+30);g.moveTo(b.x+30,b.y-30);g.lineTo(b.x-30,b.y+30);g.stroke();g.globalAlpha=1;g.font='bold 14px sans-serif';g.textAlign='center';g.translate(b.x,b.y-54);g.scale(1,1/tl);g.lineWidth=3;g.strokeStyle='#000b';g.strokeText('封鎖中',0,0);g.fillStyle='#ff7a6a';g.fillText('封鎖中',0,0);g.restore()}if(b.p){g.fillStyle='#ffe28a';g.fillRect(b.x-30,b.y-40,60*b.p/(b.team<0?10:20),5)}
+  if(running&&isProdBase(b)){const q=queue.find(q=>q.bid===k&&q.team===0);if(q){const y=b.y+BASE_SIZE/2+32;g.save();g.translate(b.x,y);g.scale(1,1/tl);g.font='bold 14px sans-serif';g.textAlign='center';g.strokeStyle='#15241b';g.lineWidth=4;const left=prodTime(q);g.strokeText(left,0,0);g.fillStyle='#fff0ab';g.fillText(left,0,0);g.restore()}}
   if(b.rally&&b.team===0&&mode==='command'){g.strokeStyle='#ffffffa0';g.lineWidth=Math.max(1,1.4/cam.z);g.setLineDash([6,6]);g.beginPath();g.moveTo(b.x,b.y);g.lineTo(b.rally.x,b.rally.y);g.stroke();g.setLineDash([]);g.fillStyle='#fff';g.fillRect(b.rally.x-1,b.rally.y-22,2,22);g.fillStyle=tc(0).unit;g.beginPath();g.moveTo(b.rally.x+1,b.rally.y-22);g.lineTo(b.rally.x+14,b.rally.y-17);g.lineTo(b.rally.x+1,b.rally.y-12);g.fill()}}
  drawOrders();
  const vis=units.filter(seen).sort((a,b)=>ALT[a.i]-ALT[b.i]||a.y-b.y);
@@ -896,20 +970,24 @@ function switchMode(){touchFire=false;document.querySelector("#right").classList
 function worldAt(sx,sy){return{x:(sx-c.clientWidth/2)/cam.z+cam.x,y:(sy-c.clientHeight/2)/(cam.z*tiltOf())+cam.y}}
 function world(e){return worldAt(e.clientX,e.clientY)}
 function zoomAt(nz,p,sx,sy){const tl=tiltOf(),z=Math.min(c.clientWidth/W,c.clientHeight/(H*tl))*nz;cmdView.zoom=nz;cmdView.x=p.x-(sx-c.clientWidth/2)/z;cmdView.y=p.y-(sy-c.clientHeight/2)/(z*tl)}
-const ptrs=new Map();let drag=null,pinch=null;
-c.onpointermove=e=>{if(e.pointerType==='mouse'&&Math.abs(e.movementX)+Math.abs(e.movementY)>3){if(device==='pad'){joy=[0,0];fire=false}device='pc';}Object.assign(mouse,world(e));const pp=ptrs.get(e.pointerId);if(!pp)return;pp.x=e.clientX;pp.y=e.clientY;
+const ptrs=new Map();let drag=null,pinch=null,prodTap=null,prodClickUntil=0;
+// 戦場をタップして開いたメニューに、同じタップの合成 click を通さない。
+panel.addEventListener('pointerdown',()=>{prodClickUntil=0},true);
+panel.addEventListener('click',e=>{if(e.detail&&performance.now()<prodClickUntil){e.preventDefault();e.stopImmediatePropagation();prodClickUntil=0}},true);
+c.onpointermove=e=>{if(prodTap?.id===e.pointerId&&Math.hypot(e.clientX-prodTap.x,e.clientY-prodTap.y)>10)prodTap=null;if(e.pointerType==='mouse'&&Math.abs(e.movementX)+Math.abs(e.movementY)>3){if(device==='pad'){joy=[0,0];fire=false}device='pc';}Object.assign(mouse,world(e));const pp=ptrs.get(e.pointerId);if(!pp)return;pp.x=e.clientX;pp.y=e.clientY;
  if(pinch&&ptrs.size>=2){const[a,b]=[...ptrs.values()],mx=(a.x+b.x)/2,my=(a.y+b.y)/2,dd=Math.hypot(a.x-b.x,a.y-b.y)||1;zoomAt(clamp(pinch.z*dd/pinch.d,1,4),pinch.w,mx,my);return}
  if(drag){if(!drag.box&&drag.button!==2&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>12)drag.box=true;drag.x=e.clientX;drag.y=e.clientY}};
-c.onpointerdown=e=>{const was=device;device=e.pointerType==='touch'?'touch':'pc';if(was==='pad'){joy=[0,0];fire=false}Object.assign(mouse,world(e));if(e.pointerType==='touch'&&mode==='direct'&&running&&!paused){floatStart(e);return}if(mode==='direct'||!running||paused){mouse.down=e.pointerType==='mouse';return}
+c.onpointerdown=e=>{const was=device;device=e.pointerType==='touch'?'touch':'pc';if(was==='pad'){joy=[0,0];fire=false}Object.assign(mouse,world(e));if(e.pointerType==='touch'&&mode==='direct'&&running&&!paused){const k=floatSt.size?-1:prodHit(mouse);prodTap=k<0?null:{id:e.pointerId,k,x:e.clientX,y:e.clientY,t:e.timeStamp};floatStart(e);return}if(mode==='direct'||!running||paused){mouse.down=e.pointerType==='mouse';return}
  try{c.setPointerCapture(e.pointerId)}catch{}ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(ptrs.size===2){drag=null;const[a,b]=[...ptrs.values()],mx=(a.x+b.x)/2,my=(a.y+b.y)/2;pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,z:cmdView.zoom,w:worldAt(mx,my)}}else if(ptrs.size===1)drag={sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY,button:e.button,shift:e.shiftKey,box:false}};
-const endPtr=e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);if(pinch){if(ptrs.size<2)pinch=null;drag=null;return}const d=drag;drag=null;if(!d||e.type==='pointercancel'||mode!=='command')return;if(d.box)boxSelect(d);else commandTap(world(e),d.button===2,d.shift)};
+const endPtr=e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);if(pinch){if(ptrs.size<2)pinch=null;drag=null;return}const d=drag;drag=null;if(!d||e.type==='pointercancel'||mode!=='command')return;if(d.box)boxSelect(d);else{commandTap(world(e),d.button===2,d.shift);if(prodOpen)prodClickUntil=performance.now()+450}};
 c.onpointerup=endPtr;c.onpointercancel=endPtr;
 c.addEventListener('wheel',e=>{if(!running||paused||mode!=='command')return;e.preventDefault();zoomAt(clamp(cmdView.zoom*(e.deltaY<0?1.2:1/1.2),1,4),worldAt(e.clientX,e.clientY),e.clientX,e.clientY)},{passive:false});
 window.onpointerup=()=>mouse.down=false;c.oncontextmenu=e=>e.preventDefault();
-window.onkeydown=e=>{if(padKeyEcho(e))return;if(device==='pad'){joy=[0,0];fire=false}device='pc';keys[e.key.toLowerCase()]=true;if(e.repeat)return;if(['Tab',' '].includes(e.key))e.preventDefault();
- if(e.key==='Escape'){if(padBinding){padBinding=null;renderPadConfig();return}if(pendingCmd||rallyPick>=0){pendingCmd=null;rallyPick=-1;refreshCmdbar();return}if(running&&panel.style.display!=='none')hide();else menu();return}
+window.onkeydown=e=>{if(padKeyEcho(e))return;if(device==='pad'){joy=[0,0];fire=false}device='pc';keys[e.key.toLowerCase()]=true;if(e.repeat)return;if(!prodOpen&&['Tab',' '].includes(e.key))e.preventDefault();
+ if(e.key==='Escape'){if(prodOpen){hide();return}if(padBinding){padBinding=null;renderPadConfig();return}if(pendingCmd||rallyPick>=0){pendingCmd=null;rallyPick=-1;refreshCmdbar();return}if(running&&panel.style.display!=='none')hide();else menu();return}
  if(e.key.toLowerCase()==='m'&&!/^(INPUT|SELECT|TEXTAREA)$/.test(e.target&&e.target.tagName||'')){cfg.mute=!cfg.mute;save();toast(cfg.mute?'消音しました（M で解除）':'消音を解除しました');return}
+ if(prodOpen){delete keys[e.key.toLowerCase()];return}
  if(!running||paused)return;if(e.key==='Enter'&&tutInfo()){tutNext();return}if(e.key==='Tab')cycle();if(e.key===' ')switchMode();if(e.key.toLowerCase()==='b')production();if(e.key.toLowerCase()==='q')orders();if(e.key.toLowerCase()==='f')A('skill');if(e.key==='Enter')mode='direct';if(e.key.toLowerCase()==='e'&&mode==='direct'&&swapBase(selected))swapPanel();if(mode==='command'&&/^[1-8]$/.test(e.key))cmdButton(ORDERS[+e.key-1].k)};
 window.onkeyup=e=>keys[e.key.toLowerCase()]=false;window.onblur=()=>{keys={};mouse.down=false;fire=false;touchFire=false;document.querySelector("#right").classList.remove("firing");joy=[0,0]};
 // スマホ操作（v0.34.0 フリック式）：画面の左半分は触れた所が移動スティックの中心、右半分は触れた所を中心にスワイプした方向へ照準（近い=照準のみ、遠い=照準＋射撃）。押している間だけ薄いスティックを表示
@@ -918,9 +996,13 @@ function floatSize(id){const p=stickPrefs(id),base=Math.max(88,Math.min(120,Math
 function floatInput(st,cx,cy){const el=document.getElementById(st.id),isAim=st.id==='right',R=floatSize(st.id)*.43,x=(cx-st.ox)/R,y=(cy-st.oy)/R,l=Math.max(1,Math.hypot(x,y));if(isAim){const mag=Math.hypot(x,y);if(mag>0.12)aim=[x/l,y/l];touchFire=mag>=0.7;el.classList.toggle("firing",touchFire)}else joy=[x/l,y/l];el.firstChild.style.transform=`translate(${x/l*R/.43*.285}px,${y/l*R/.43*.285}px)`}
 function floatStart(e){const id=e.clientX<innerWidth/2?'left':'right';for(const v of floatSt.values())if(v.id===id)return true;const st={id,ox:e.clientX,oy:e.clientY},el=document.getElementById(id);floatSt.set(e.pointerId,st);try{c.setPointerCapture(e.pointerId)}catch{}el.style.left=e.clientX+'px';el.style.top=e.clientY+'px';el.classList.add('on');floatInput(st,e.clientX,e.clientY);return true}
 function floatEnd(pid){const st=floatSt.get(pid);if(!st)return;floatSt.delete(pid);const el=document.getElementById(st.id);if(st.id==='right'){touchFire=false;el.classList.remove("firing")}else joy=[0,0];el.firstChild.style.transform='';el.classList.remove('on')}
-function floatReset(){for(const k of [...floatSt.keys()])floatEnd(k)}
+function floatReset(){prodTap=null;for(const k of [...floatSt.keys()])floatEnd(k)}
 c.addEventListener('pointermove',e=>{const st=floatSt.get(e.pointerId);if(st)floatInput(st,e.clientX,e.clientY)});
-for(const t of ['pointerup','pointercancel','lostpointercapture'])c.addEventListener(t,e=>floatEnd(e.pointerId));
+for(const t of ['pointerup','pointercancel','lostpointercapture'])c.addEventListener(t,e=>{
+ const tap=prodTap?.id===e.pointerId?prodTap:null;if(tap)prodTap=null;
+ floatEnd(e.pointerId);
+ if(tap&&t==='pointerup'&&e.timeStamp-tap.t<=350&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=10&&running&&!paused&&!prodOpen&&mode==='direct'&&isProdBase(bases[tap.k])){production(tap.k);prodClickUntil=performance.now()+450}
+});
 // パッド：接続中の最初のパッドを使う（Chrome では [0] が空のことがある）。埋め込み表示などで Gamepad API が禁止されていても止まらないよう try で囲む
 // パッド診断（設定画面に表示）：APIの有無、埋め込み表示での禁止、検出したパッド、最後に押したボタン
 const padDiag={api:!!navigator.getGamepads,blocked:false,err:'',events:[],last:'',lastAt:0};

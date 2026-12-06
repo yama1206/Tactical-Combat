@@ -38,7 +38,7 @@ await press('up');r.ordersPanel=(await st()).h;await pg.evaluate(()=>padFocus([.
 // 7 直接操作へ（L2）
 await press('L2');r.s8=await waitStep(8);
 // 8 生産：□ → 歩兵を× → ○ で閉じる → 完成まで早送り
-await press('sq');await pg.evaluate(()=>padFocus([...panel.querySelectorAll('.fac .ub')].find(e=>e.textContent.startsWith('歩兵'))));await press('x');r.queued=await pg.evaluate(()=>queue.length);await press('o');await sim(9);r.s9=await waitStep(9);
+await press('sq');await pg.evaluate(()=>padFocus(panel.querySelector('.prodUnits button[data-unit="0"]')));await press('x');r.queued=await pg.evaluate(()=>queue.length);await press('o');await sim(9);r.s9=await waitStep(9);
 // 9 撃破と保有枠：撃破されたユニットは復活せず保有枠が空く → 生産画面を開いて確認
 r.noRespawn=await pg.evaluate(()=>reserve[0].length===0&&rosterCount(0)===2);await press('sq');r.s10=await waitStep(10);await press('o');
 // 10 封鎖：工場が封鎖 → 敵歩兵を倒す
@@ -62,7 +62,7 @@ await press('x');await pg.waitForTimeout(200);s=await st();r.finish=s.h==='チ�
 r.restored=await pg.evaluate(()=>cfg.map==='河川'&&cfg.fog===false&&cfg.repair===2&&localStorage.tcTut==='1'&&!running);
 r.titleAfter=await pg.evaluate(()=>{menu();return[...panel.querySelectorAll('button')].some(e=>e.textContent==='チュートリアル')});
 // 一時停止メニューからスキップ・中断
-r.pause=await pg.evaluate(()=>{tutStart();const a=tut.i;menu();const has=[...panel.querySelectorAll('button')].map(e=>e.textContent);tutSkip();const b=tut.i;menu();[...panel.querySelectorAll('button')].find(e=>e.textContent==='チュートリアルをやめる').click();return a===0&&b===1&&has.includes('このステップをとばす')&&!tut&&!running&&cfg.map==='河川'});
+r.pause=await pg.evaluate(()=>{tutStart();const a=tut.i;menu();const has=[...panel.querySelectorAll('button')].map(e=>e.textContent);tutSkip();const b=tut.i;menu();[...panel.querySelectorAll('button')].find(e=>e.textContent==='チュートリアルをやめる').click();[...panel.querySelectorAll('button')].find(e=>e.textContent==='終了してタイトルへ').click();return a===0&&b===1&&has.includes('このステップをとばす')&&!tut&&!running&&cfg.map==='河川'});
 await pg.evaluate(()=>padReset());
 const ok=Object.values(r).every(v=>v===true||v==='全体指示'||v==='自由行動'||v===1)&&!errs.length;
 console.log(JSON.stringify(r),'ERR',errs,ok?'PASS':'FAIL');await b.close();process.exit(ok?0:1)})();

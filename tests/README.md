@@ -13,6 +13,7 @@ node tests/seal.test.js         # 敵歩兵が工場・空港の上にいる間�
 node tests/sortie.test.js       # 出撃は出口に薄いユニットを5秒見せてから（封鎖で停止・夜モードの視界・通信）
 node tests/stats.test.js        # 戦績：与ダメージ・撃破・損失・生産・占領の集計、範囲攻撃の持ち主、MVP、戦績画面
 node tests/gamepad.test.js      # 仮想パッドで タイトル→編成→出撃→生産→指揮モードのボタン操作→全体指示→メニュー
+node tests/mobile-pad.test.js   # スマホ＋コントローラー：パッド切替でフリック非表示・移動/照準/射撃・タッチ復帰・カメラ倍率・消灯防止・キー重複無視・戻る対策（縦横）
 node tests/tutorial.test.js     # チュートリアル：仮想パッドで開始・各ステップ達成・ボタン配置の表示反映・PC/タッチ表記・設定の復元・スキップ/中断
 node tests/keyconfig.test.js    # キーコンフィグ：ボタン割り当て・重複の入れ替え・取消・保存/再読み込み・戦闘で反映・初期化
 node tests/audio.test.js        # サウンド：解除・合成波形・兵種別発射音/爆発/占領/収入/クリック・発音数上限・音量/消音/Mキー・BGM切替

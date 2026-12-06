@@ -162,3 +162,9 @@ small{color:var(--ui-muted)}
  .campaignScreen .campmap{min-width:670px}.campDetail{min-height:78px;padding:6px 12px;gap:10px}.campMission h2{font-size:18px}.campMission p{font-size:11px;margin:2px 0}
  .campDetail dl{font-size:11px;padding-left:7px}.campDetail dl div{padding:2px 0}#panel .campActions button{min-height:44px;padding:7px 12px;font-size:16px}.campActions{gap:6px}
 }
+
+/* v0.34.1: fit the complete atlas when no mission is open. */
+.campaignScreen.atlasOverview .campScroll{container-type:size;align-items:center;justify-content:center;overflow:hidden}
+.campaignScreen.atlasOverview .campmap{width:min(100cqw,200cqh);min-width:0;min-height:0;height:auto;aspect-ratio:2/1;margin:auto}
+.campaignScreen.atlasOverview .campCountry{font-size:clamp(10px,2.5cqw,24px)}
+.campaignScreen.atlasOverview .campLegend{font-size:11px;padding:3px 6px;gap:6px}

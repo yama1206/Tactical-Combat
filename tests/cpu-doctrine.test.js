@@ -9,6 +9,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),{pathToFile
   const url=pathToFileURL(path.join(__dirname,'../index.html')).href;
   await page.goto(url);
   const tested=await page.evaluate(()=>{
+   localStorage.tcCampaign=24; // Test all earned commanders, including the final unlock.
    const reset=(id)=>{cfg.fog=false;cfg.map='平原';cfg.foeShogun=id;start(false,[0],[3]);paused=true;units=[];unitMap=new Map();terrain=[];front[1]={x:970,y:550,dx:-1,dy:0,fx:200,fy:550};NAV.dirty=true;money[1]=10000};
    const position=(name,i)=>{reset(name);const u=spawn(i,1,1400,550);think(u);return u.goalPt};
    const points={front:position('nekketsu',3),flank:position('binwan',3),range:position('frederica',3),factory:position('klaus',3),rush:position('allen',3),air:position('veronica',7),armor:position('vargas',3),fresh:position('gouka',3)};
@@ -37,7 +38,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),{pathToFile
   const m=await mobile.newPage();m.on('pageerror',e=>errors.push(e.message));await m.goto(url);
   for(const [width,height] of [[390,844],[844,390]]){
    await m.setViewportSize({width,height});
-   await m.evaluate(()=>{setupKind='free';setupStep=1;setupSgSide='foeShogun';cfg.foeShogun='alicia';renderSetup()});
+   await m.evaluate(()=>{localStorage.tcCampaign=24;setupKind='free';setupStep=1;setupSgSide='foeShogun';cfg.foeShogun='alicia';renderSetup()});
    const row=m.locator('.cpuPlan');assert.match(await row.innerText(),/分散占領/);
    assert.ok(await row.evaluate(el=>{const b=el.getBoundingClientRect();return b.left>=0&&b.right<=innerWidth&&el.scrollWidth<=el.clientWidth+1}));
    await m.getByRole('button',{name:/CPU軍/}).tap();

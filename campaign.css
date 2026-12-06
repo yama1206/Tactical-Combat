@@ -154,7 +154,10 @@ small{color:var(--ui-muted)}
  .campScroll{align-items:flex-start;min-height:0}.campaignScreen .campmap{min-width:780px;min-height:100%}
  .campDetail{grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:9px 12px;min-height:0}.campDetail dl{font-size:12px;padding-left:8px}
  .campMission p{font-size:12px;margin:3px 0}.campMission h2{font-size:17px}
- .campActions{grid-column:1/-1;flex-wrap:nowrap}.campActions button{flex:1}
+ .campActions{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:0;width:100%}
+ #panel .campaignScreen .campActions button{width:100%;min-width:0;max-width:100%;min-height:44px;padding:8px 5px;font-size:clamp(12px,3.6vw,16px);white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+ .campDetail{width:100%;min-width:0;max-width:100%;grid-template-columns:minmax(0,1fr) minmax(0,auto)}
+ .campDetail dl{min-width:0}.campDetail dd{overflow-wrap:anywhere}
 }
 @media(orientation:landscape) and (max-height:540px){
  .campHeader{padding:4px 12px}.campHeader h1{font-size:23px}.campHeader button{min-height:36px}

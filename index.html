@@ -79,7 +79,7 @@
 .brTypes small{display:block}
 </style></head><body><canvas id="c"></canvas><div id="hud"><span id="stats"><span>資金 <b id="hudMoney"></b></span><span id="hudCount"></span><span id="hudTime"></span><span id="hudMode"></span></span><button onclick="switchMode()">指揮</button><button onclick="cycle()">切替</button><button onclick="production()">生産</button><button onclick="orders()">全体指示</button><button onclick="menu()">メニュー</button><button id="swapBtn" onclick="swapPanel()" style="display:none">交代</button><button id="skillBtn" onclick="A('skill')" style="display:none"><span id="skillTxt"></span></button></div><canvas id="mini"></canvas><div id="cmdbar"></div><div id="guide"></div><div id="touch"><div class="stick" id="left"><i></i></div><div class="stick" id="right"><i></i></div></div><div id="panel"></div><div id="sgFace" aria-hidden="true"></div><div id="sgBanner" role="status"></div><div id="toast"></div><div id="tut"></div><script>
 // バージョン：更新（プッシュ）のたびに VERSION と BUILD を上げ、CHANGELOG の見出しにも同じ番号を書く。画像URLにも付けてキャッシュを避ける
-const VERSION='0.36.0',BUILD='2026-12-06',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
+const VERSION='0.37.0',BUILD='2026-12-06',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
 'use strict';
 /* =====================================================================
    TACTICAL COMBAT v0.2  (単一ファイル構成)
@@ -324,7 +324,7 @@ function engagePos(u,e){const p=combatPos(u,e);if(p){const q=clampPt(p);setDest(
 function computeFront(team){const mine=units.filter(u=>u.team===team&&!isAir(u)),foe=units.filter(u=>u.team!==team&&!isAir(u)).map(u=>visTo(team,u)?u:((m)=>m&&elapsed-m.at<MEMORY_T?m:null)(lastSeen[team]&&lastSeen[team].get(u.id))).filter(Boolean),hq=bases.find(b=>b.team===team&&b.type==='司令部')||{x:team?1620:180,y:550},eh=bases.find(b=>b.team>=0&&b.team!==team&&b.type==='司令部')||{x:team?180:1620,y:550},cen=a=>({x:a.reduce((s,u)=>s+u.x,0)/a.length,y:a.reduce((s,u)=>s+u.y,0)/a.length});
  const fo=foe.length?cen(foe):{x:eh.x,y:eh.y},own=mine.length?cen(mine):{x:hq.x,y:hq.y};let dx=fo.x-own.x,dy=fo.y-own.y,l=Math.hypot(dx,dy);if(l<1){dx=eh.x-hq.x;dy=eh.y-hq.y;l=Math.hypot(dx,dy)||1}
  const p=clampPt({x:(own.x+fo.x)/2,y:(own.y+fo.y)/2});front[team]={x:p.x,y:p.y,dx:dx/l,dy:dy/l,fx:fo.x,fy:fo.y}}
-function assignCapture(u){if(u.capBid!=null&&bases[u.capBid]&&bases[u.capBid].team!==u.team)return u.capBid;let best=-1,bs=1e9;bases.forEach((b,k)=>{if(b.team===u.team)return;const claim=units.filter(v=>v!==u&&v.team===u.team&&v.capBid===k&&cls(v)===0).length,s=dist(u,b)+claim*400+(b.team>=0?250:0);if(s<bs){bs=s;best=k}});u.capBid=best>=0?best:null;return best}
+function assignCapture(u,plan){if(u.capBid!=null&&bases[u.capBid]&&bases[u.capBid].team!==u.team)return u.capBid;let best=-1,bs=1e9;bases.forEach((b,k)=>{if(b.team===u.team)return;const claim=units.filter(v=>v!==u&&v.team===u.team&&v.capBid===k&&cls(v)===0).length,s=dist(u,b)+claim*(plan?.key==='territory'?650:400)+(b.team>=0?(plan?.key==='territory'?340:250):0)-(plan?.key==='economy'&&b.type==='都市'?320:0);if(s<bs){bs=s;best=k}});u.capBid=best>=0?best:null;return best}
 function globalOrderFor(u,ord=order){const foe=1-u.team;switch(ord){
  case'総攻撃':{const b=bases.find(b=>b.team===foe&&b.type==='司令部')||bases.find(b=>b.team===foe);return b?{k:'attack',x:b.x,y:b.y}:null}
  case'防衛重視':{const k=nearestBaseIdx(u,b=>b.team===u.team);return k>=0?{k:'defend',bid:k}:null}
@@ -351,13 +351,80 @@ function runOrder(u,o){const t=T[u.i],R=(t[5]*sgMul(u.team,'range')),own=o===u.o
   if(cls(u)===0){tgtIn(R);const s=slot(u.id,9);holdAt(u,b.x+s.x,b.y+s.y,6);return}runOrder(u,{k:'defend',bid:o.bid});return}
  case'follow':{const L=unitMap.get(o.uid);if(!L||L.hp<=0||L===u){if(own)u.order={k:'free'};return}tgtIn(R+40);if(cls(u)===3){setDest(u,L.x,L.y,60);return}const s=slot(u.id,spacing(u)*1.5),p=clampPt({x:L.x+s.x,y:L.y+s.y});if(dist(u,p)>45)setDest(u,p.x,p.y,20);else clearDest(u);return}
  default:autoBehavior(u)}}
+// CPU only: use personality to choose goals, not to alter stats or override player commands.
+const CPU_DOCTRINES={
+ nekketsu:{key:'assault',label:'正面突破',desc:'軽・重戦車を中心に正面から敵司令部へ進む。'},
+ binwan:{key:'flank',label:'迂回奇襲',desc:'偵察車と軽戦車を正面から外し、側方から進める。'},
+ sewayaki:{key:'repair',label:'戦線立て直し',desc:'損傷した地上部隊を早めに修理へ戻す。'},
+ gouka:{key:'fresh',label:'万全の先陣',desc:'耐久に余裕のある車両を前に出し、傷ついた車両を後方に回す。'},
+ yarikuri:{key:'economy',label:'収入拠点の確保',desc:'歩兵で都市を優先し、偵察車と軽戦車で支援する。'},
+ victor:{key:'guard',label:'拠点防衛',desc:'守備役を残し、残りの部隊を前進させる。'},
+ klaus:{key:'industry',label:'生産拠点への圧力',desc:'対戦車歩兵と戦車を敵工場へ向かわせる。'},
+ allen:{key:'rush',label:'機動先行',desc:'偵察車と軽戦車を先行させ、前線の先を取る。'},
+ frederica:{key:'range',label:'遠距離の陣',desc:'自走砲と戦車を前線から一歩引かせ、射程を活かす。'},
+ veronica:{key:'air',label:'航空優先',desc:'航空隊を前線へ送り、地上の対空車両は後方を支える。'},
+ alicia:{key:'territory',label:'分散占領',desc:'歩兵隊を別々の中立拠点へ向かわせ、車両は護衛する。'},
+ vargas:{key:'armor',label:'戦車集中',desc:'軽・重戦車を同じ方面にまとめて進める。'}
+};
+const cpuDoctrine=u=>!training&&isCpuUnit(u)?CPU_DOCTRINES[sgOf(u.team)?.id]:null;
+function cpuHoldPlan(u,p,F){
+ const t=u.team,kind=cls(u),hp=u.hp/T[u.i][2];
+ if(p.key==='repair'&&kind<2&&hp<.65&&money[t]>0&&(!camp||camp.m.repair)&&repairFacilityFor(u)>=0){
+  runOrder(u,{k:'retreat'});return true;
+ }
+ if(p.key==='guard'&&kind===1&&u.i!==2){
+  const armor=units.filter(v=>v.team===t&&v.hp>0&&cls(v)===1&&v.i!==2);
+  if(armor.length>1&&armor[0]===u){
+   const bid=nearestBaseIdx(F,b=>b.team===t);
+   if(bid>=0){runOrder(u,{k:'defend',bid});return true}
+  }
+ }
+ return false;
+}
+function cpuAdvancePlan(u,p,F){
+ const t=u.team,k=p.key,i=u.i,c=cls(u),o=slot(u.id,spacing(u)), xy=(x,y,tol=20)=>{const a=clampPt({x:x+o.x,y:y+o.y});setDest(u,a.x,a.y,tol);return true};
+ const groundArmor=i===3||i===4, foe=ty=>bases.find(b=>b.team===1-t&&b.type===ty);
+ const ahead=(d,side=0)=>xy(F.x+F.dx*d-F.dy*side,F.y+F.dy*d+F.dx*side,c===3?55:20);
+ if((k==='territory'&&i===1)||(k==='economy'&&i===1)){
+  const bid=assignCapture(u,p);
+  if(bid>=0){runOrder(u,{k:'capture',bid});return true}
+ }
+ if(((k==='territory'&&(groundArmor||i===2||i===6))||(k==='economy'&&(i===2||i===3)))){
+  const foot=nearestFriend(u,v=>cls(v)===0&&v.hp>0&&v.capBid!=null&&bases[v.capBid]&&bases[v.capBid].team!==t,1200);
+  if(foot)return xy(foot.x+F.dx*(k==='economy'?30:60),foot.y+F.dy*(k==='economy'?30:60));
+ }
+ if(k==='assault'&&groundArmor){const b=foe('司令部');return b?xy(b.x,b.y):ahead(100)}
+ if(k==='industry'&&(groundArmor||i===1)){const b=foe('工場')||foe('司令部');return b?xy(b.x,b.y):ahead(60)}
+ if(k==='flank'&&(i===2||i===3)){
+  const b=foe('工場')||foe('司令部');
+  if(b){
+   const axis=foe('司令部')||b,sign=(u.y<axis.y?-1:1),old=u.cpuFlank;
+   const p=old?.b===b?old:(u.cpuFlank={b,x:clamp(b.x+(t?-1:1)*-120,40,W-40),y:clamp(axis.y+sign*255,50,H-50),done:false});
+   if(dist(u,p)<56)p.done=true;
+   if(!p.done)return xy(p.x,p.y,26);
+   return xy(b.x,b.y);
+  }
+ }
+ if(k==='rush'&&(i===2||i===3))return ahead(105,i===2?(u.id%2?105:-105):0);
+ if(k==='fresh'&&(groundArmor||i===6))return ahead(u.hp>=T[i][2]*.8?55:-165);
+ if(k==='range'&&(i===5||groundArmor))return ahead(i===5?-320:-140);
+ if(k==='air'&&c>=2){const b=foe('空港');return i!==8&&b?xy(b.x,b.y,55):ahead(165)}
+ if(k==='air'&&i===6)return ahead(-160);
+ if(k==='armor'&&groundArmor){
+  const b=foe('司令部')||foe('工場');
+  if(b)return xy(F.x*.45+b.x*.55,F.y*.45+b.y*.55);
+ }
+ return false;
+}
 // 自律行動：兵種ごとの役割に応じた位置取り
 function autoBehavior(u){const t=T[u.i],R=(t[5]*sgMul(u.team,'range')),F=front[u.team]||{x:W/2,y:H/2,dx:u.team?-1:1,dy:0,fx:W/2,fy:H/2};
+ const plan=cpuDoctrine(u);if(plan?.key==='repair'&&cpuHoldPlan(u,plan,F))return;
  const flee=v=>{let ax=u.x-v.x,ay=u.y-v.y;const l=Math.hypot(ax,ay)||1;ax=ax/l-F.dx*.6;ay=ay/l-F.dy*.6;const l2=Math.hypot(ax,ay)||1,p=clampPt({x:u.x+ax/l2*140,y:u.y+ay/l2*140});setDest(u,p.x,p.y,20);u.tgt=pickTarget(u,R)?.id??null};
- if(u.i===0){const v=nearestEnemy(u,e=>cls(e)===1&&e.i!==5,230),escort=nearestFriend(u,f=>f.hp>0&&(f.i===1||f.i===3||f.i===4),220);if(v&&!escort){flee(v);return}const bid=assignCapture(u),b=bases[bid];if(b&&(!v||escort)){const q=slot(u.id,9);u.tgt=pickTarget(u,R)?.id??null;holdAt(u,b.x+q.x,b.y+q.y,6);return}}// 歩兵：車両を避ける
+ if(u.i===0){const v=nearestEnemy(u,e=>cls(e)===1&&e.i!==5,230),escort=nearestFriend(u,f=>f.hp>0&&(f.i===1||f.i===3||f.i===4),220);if(v&&!escort){flee(v);return}const bid=assignCapture(u,plan),b=bases[bid];if(b&&(!v||escort)){const q=slot(u.id,9);u.tgt=pickTarget(u,R)?.id??null;holdAt(u,b.x+q.x,b.y+q.y,6);return}}// 歩兵：車両を避ける
  if(u.i===2){const v=nearestEnemy(u,e=>e.i===1||e.i===3||e.i===4,u.hp<t[2]*.5?300:170);if(v){flee(v);return}}// 偵察車：危険時離脱
  if(u.i===5){const v=nearestEnemy(u,e=>cls(e)<2||e.i===7,260);if(v){flee(v);return}}// 自走砲：接近を回避
- const e=pickTarget(u,ENGAGE[u.i]);if(e){u.tgt=e.id;engagePos(u,e);return}u.tgt=null;
+ if(plan?.key==='guard'&&cpuHoldPlan(u,plan,F))return;
+ const e=pickTarget(u,ENGAGE[u.i]);if(e){u.tgt=e.id;engagePos(u,e);return}u.tgt=null;if(plan&&cpuAdvancePlan(u,plan,F))return;
  let p,tol=24;const sd=u.id%2?1:-1,px=-F.dy*sd,py=F.dx*sd,s=slot(u.id,spacing(u)*1.5);
  switch(u.i){
   case 0:{const b=assignCapture(u);if(b>=0){const B=bases[b],q=slot(u.id,9);p={x:B.x+q.x,y:B.y+q.y};tol=6}else p={x:F.x+s.x,y:F.y+s.y};break}
@@ -734,8 +801,8 @@ function setupNext(){if(setupStep<2){setupGo(setupStep+1);return}if(setupKind===
 function setupBack(){if(setupStep>0){setupGo(setupStep-1);return}if(setupKind==='lobby'||setupFromForm){if(setupKind==='lobby')formTraining=false;renderFormation();return}if(setupKind==='host')onlineMenu();else menu()}
 // 試合の設定：軍ごとのショーグン（オンラインはホストが両チーム分を決める）
 function setupSgChooseSide(k){if(k!=='shogun'&&k!=='foeShogun')return;if(setupKind==='train'&&k!=='shogun')return;setupSgSide=k;renderSetup()}
-function sgSetupHTML(tr){const on=setupKind==='host'||setupKind==='lobby',k=tr?'shogun':setupSgSide,side=(id,lab)=>`<button class="${k===id?'on':''}" onclick="setupSgChooseSide('${id}')" aria-pressed="${k===id}"><small>${lab}</small><b>${sgName(id).split('｜')[0]}</b></button>`,d=SHOGUN[cfg[k]];
- const desc=d?`<div class="sgdesc"><b style="color:${d.col}">${d.name}</b><small>常時：${d.passive}</small><small>特殊作戦「${d.skill}」（ゲージ${d.need}）：${d.sdesc}</small></div>`:'<div class="sgdesc"><b>ランダム</b><small>試合開始時にランダムで決まります</small></div>';
+function sgSetupHTML(tr){const on=setupKind==='host'||setupKind==='lobby',k=tr?'shogun':setupSgSide,side=(id,lab)=>`<button class="${k===id?'on':''}" onclick="setupSgChooseSide('${id}')" aria-pressed="${k===id}"><small>${lab}</small><b>${sgName(id).split('｜')[0]}</b></button>`,d=SHOGUN[cfg[k]],plan=!on&&k==='foeShogun'?CPU_DOCTRINES[cfg[k]]:null;
+ const desc=d?`<div class="sgdesc"><b style="color:${d.col}">${d.name}</b><small>常時：${d.passive}</small><small>特殊作戦「${d.skill}」（ゲージ${d.need}）：${d.sdesc}</small>${plan?`<small class="cpuPlan">CPUの作戦：<b>${plan.label}</b>。 ${plan.desc}</small>`:''}</div>`:'<div class="sgdesc"><b>ランダム</b><small>試合開始時にランダムで決まります</small></div>';
  return `<div class="sgSides">${side('shogun',on?'Aチーム':'自軍')}${tr?'':side('foeShogun',on?'Bチーム':'CPU軍')}</div>${desc}<div class="sgpick setupGenerals"><button class="${SHOGUN[cfg[k]]?'':'on'}" onclick="setOpt('${k}','random')">ランダム</button>${SHOGUN_IDS.map(id=>{const locked=k==='shogun'&&!sgUnlocked(id),parts=SHOGUN[id].name.split('｜'),unlock=locked?'🔒 '+Math.ceil(ENEMY_UNLOCK[id]/4)+'-'+((ENEMY_UNLOCK[id]-1)%4+1):'';return`<button class="${cfg[k]===id?'on':''}" ${locked?'disabled':''} onclick="setOpt('${k}','${id}')" title="${SHOGUN[id].name}${locked?' '+unlock+'クリア':''}">${sgPortrait(id)}<b>${parts[0]}</b><small>${unlock||parts[1]||''}</small></button>`}).join('')}</div><p class="setupSgHint"><small>作戦ゲージが溜まったら ${sgKeyHint()} で特殊作戦を発動できます。</small></p>`}
 const sgKeyHint=()=>device==='pad'?PN('skill')+'ボタン':device==='touch'?'画面上の作戦ボタン':'F キー（または作戦ボタン）';
 const sgName=k=>SHOGUN[cfg[k]]?SHOGUN[cfg[k]].name:'ランダム';

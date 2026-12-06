@@ -66,7 +66,7 @@
 @media(max-height:480px){.sgWin img,.sgWin .wIc{height:clamp(96px,30vh,150px)}.sgWin div{padding-bottom:6px}}
 </style></head><body><canvas id="c"></canvas><div id="hud"><span id="stats"><span>資金 <b id="hudMoney"></b></span><span id="hudCount"></span><span id="hudTime"></span><span id="hudMode"></span></span><button onclick="switchMode()">指揮</button><button onclick="cycle()">切替</button><button onclick="production()">生産</button><button onclick="orders()">全体指示</button><button onclick="menu()">メニュー</button><button id="swapBtn" onclick="swapPanel()" style="display:none">交代</button><button id="skillBtn" onclick="A('skill')" style="display:none"><span id="skillTxt"></span></button></div><canvas id="mini"></canvas><div id="cmdbar"></div><div id="guide"></div><div id="touch"><div class="stick" id="left"><i></i></div><div class="stick" id="right"><i></i></div></div><div id="panel"></div><div id="sgFace" aria-hidden="true"></div><div id="sgBanner" role="status"></div><div id="toast"></div><div id="tut"></div><script>
 // バージョン：更新（プッシュ）のたびに VERSION と BUILD を上げ、CHANGELOG の見出しにも同じ番号を書く。画像URLにも付けてキャッシュを避ける
-const VERSION='0.32.0',BUILD='2026-12-06',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
+const VERSION='0.33.0',BUILD='2026-12-06',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
 'use strict';
 /* =====================================================================
    TACTICAL COMBAT v0.2  (単一ファイル構成)
@@ -107,6 +107,9 @@ const facType=i=>T[i][8]>=2?'空港':'工場',spacing=u=>cls(u)===0?20:34;
 function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}// 将来の同期用に乱数を一元化
 function slot(id,sp){const a=id*2.39996,r=sp*(.6+(id%3)*.7);return{x:Math.cos(a)*r,y:Math.sin(a)*r}}
 const sgVision=t=>cfg.fog&&sgOf(t)?.id==='binwan'?1.5:1;
+// 夜モードの視界は向いている方向（u.a）への扇形（開き FAN_HALF*2）＋足元の SIGHT_NEAR の円
+const FAN_HALF=Math.PI/4,SIGHT_NEAR=80;
+function inSight(f,e,r){const d=dist(f,e);if(d<Math.min(r,SIGHT_NEAR))return true;if(d>=r)return false;return Math.abs(angDiff(Math.atan2(e.y-f.y,e.x-f.x),f.a||0))<=FAN_HALF}
 const visTo=(t,u)=>u.team===t||!cfg.fog||!!(u.vis&&u.vis[t]),seen=u=>visTo(0,u);
 const deployedCount=t=>units.reduce((n,u)=>n+(u.team===t),0)+incoming.reduce((n,s)=>n+(s.team===t),0),rosterCount=t=>deployedCount(t)+reserve[t].length+queue.filter(q=>q.team===t).length;
 
@@ -361,6 +364,7 @@ function act(u,dt){const t=T[u.i],k=t[8],e=u.tgt!=null?unitMap.get(u.tgt):null;l
   else if(d<(t[5]*sgMul(u.team,'range'))+150)u.a=a}
  if(u.i===9&&u.cd<=0&&nearestEnemy(u,x=>!isAir(x),35))shoot(u,u.hull);
  if(u.pushT>0){u.pushT-=dt;if(!u.dest&&k<2)move(u,u.push.x,u.push.y,dt*.7)}
+ if(!(e&&e.hp>0&&dist(u,e)<t[5]*sgMul(u.team,'range')+150)&&(u.dest||k===3))u.a+=clamp(angDiff(u.hull,u.a),-3*dt,3*dt);// 交戦していない移動中は進む方向を向く（夜モードの視界の向き）
  if(k===3)planeFly(u,dt);else if(u.dest)navigate(u,dt);else if(firing&&u.i===4)u.hull+=clamp(angDiff(u.a,u.hull),-1.6*dt,1.6*dt)}// 重戦車は正面装甲を敵へ
 
 // ---------- 7 撤退・修理 ----------
@@ -530,8 +534,8 @@ function update(dt){elapsed+=dt;netRD=net.role==='host'?remoteDirect():null;for(
 // 視界：チームごとに見えている敵を更新（0.2秒ごと）。森の中の地上ユニットは近距離でしか見えない
 function updateVis(){for(const o of units){o.forest=!isAir(o)&&inForestPt(o.x,o.y);if(o.revealT>0)o.revealT-=.2}
  for(const e of units){const v=e.vis||(e.vis=[false,false]),hid=e.forest&&!(e.revealT>0);for(let t=0;t<2;t++){if(e.team===t){v[t]=true;continue}
-  v[t]=units.some(f=>f.team===t&&dist(f,e)<(hid?FOREST_SEE:VISION[f.i])*sgVision(t))||bases.some(b=>b.team===t&&dist(b,e)<(hid?FOREST_SEE:240));if(v[t])lastSeen[t].set(e.id,{x:e.x,y:e.y,at:elapsed})}}
- for(const s of incoming)for(let t=0;t<2;t++)s.vis[t]=s.team===t||units.some(f=>f.team===t&&dist(f,s)<VISION[f.i]*sgVision(t))||bases.some(b=>b.team===t&&dist(b,s)<240)}
+  v[t]=units.some(f=>f.team===t&&(hid?dist(f,e)<FOREST_SEE*sgVision(t):inSight(f,e,VISION[f.i]*sgVision(t))))||bases.some(b=>b.team===t&&dist(b,e)<(hid?FOREST_SEE:240));if(v[t])lastSeen[t].set(e.id,{x:e.x,y:e.y,at:elapsed})}}
+ for(const s of incoming)for(let t=0;t<2;t++)s.vis[t]=s.team===t||units.some(f=>f.team===t&&inSight(f,s,VISION[f.i]*sgVision(t)))||bases.some(b=>b.team===t&&dist(b,s)<240)}
 // ---------- 9b 戦績（撃破・損失・生産・与ダメージ・占領・MVP） ----------
 // 席番号ごとに集計（オフラインは 0=あなた / 4=CPU）。ホストだけが集計し、終了時に全員へ送る。持ち主の無い生産（CPU軍の自動生産など）は同じチームのCPU席→最初の席に入れる
 let ST={};
@@ -620,17 +624,9 @@ function drawNightMask(ctx,w,h,sx,sy,ox,oy,key){
  m.setTransform(sx*mw/w,0,0,sy*mh/h,ox*mw/w,oy*mh/h);m.globalCompositeOperation='destination-out';
  function light(x,y,r,strength){if(x*sx+ox+r*sx<0||x*sx+ox-r*sx>w||y*sy+oy+r*sy<0||y*sy+oy-r*sy>h)return;const gr=m.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(0,0,0,'+strength+')');gr.addColorStop(.72,'rgba(0,0,0,'+strength+')');gr.addColorStop(1,'rgba(0,0,0,0)');m.fillStyle=gr;m.fillRect(x-r,y-r,r*2,r*2)}
  for(const b of bases)if(b.team===0)light(b.x,b.y,240,.72);
- for(const u of units)if(u.team===0&&u.hp>0)light(u.x,u.y,VISION[u.i]*sgVision(0),.94);
+ function fan(x,y,a,r){if(x*sx+ox+r*sx<0||x*sx+ox-r*sx>w||y*sy+oy+r*sy<0||y*sy+oy-r*sy>h)return;const gr=m.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(.85,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,0)');m.fillStyle=gr;m.beginPath();m.moveTo(x,y);m.arc(x,y,r,a-FAN_HALF,a+FAN_HALF);m.closePath();m.fill();m.beginPath();m.arc(x,y,Math.min(r,SIGHT_NEAR),0,7);m.fill()}
+ for(const u of units)if(u.team===0&&u.hp>0)fan(u.x,u.y,u.a||0,VISION[u.i]*sgVision(0));
  m.setTransform(1,0,0,1,0,0);m.globalCompositeOperation='source-over';ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(cv,0,0,w,h);ctx.restore();
-}
-// 夜モード：味方ユニットの向いている方向（照準・砲塔の向き u.a）を扇形で表示。半径は視界（VISION）に合わせ、操作中・選択中は濃く縁取る
-const FAN_HALF=Math.PI/5;
-function drawFacingFans(ctx=g){
- if(!cfg.fog||!running)return;
- for(const u of units){if(u.team!==0||u.hp<=0)continue;const sel=u===selected||chosen.includes(u),r=VISION[u.i]*sgVision(0)*(sel?1:.75),a=u.a||0,col=sel?'255,226,120':'170,215,255',a0=a-FAN_HALF,a1=a+FAN_HALF;
-  const gr=ctx.createRadialGradient(u.x,u.y,u.r*.6,u.x,u.y,r);gr.addColorStop(0,'rgba('+col+','+(sel?.55:.38)+')');gr.addColorStop(.75,'rgba('+col+','+(sel?.28:.18)+')');gr.addColorStop(1,'rgba('+col+',.04)');
-  ctx.save();ctx.fillStyle=gr;ctx.beginPath();ctx.moveTo(u.x,u.y);ctx.arc(u.x,u.y,r,a0,a1);ctx.closePath();ctx.fill();
-  ctx.strokeStyle='rgba('+col+','+(sel?.85:.55)+')';ctx.lineWidth=Math.max(1,(sel?2.2:1.4)/cam.z);ctx.beginPath();ctx.moveTo(u.x+Math.cos(a0)*u.r,u.y+Math.sin(a0)*u.r);ctx.arc(u.x,u.y,r,a0,a1);ctx.lineTo(u.x+Math.cos(a1)*u.r,u.y+Math.sin(a1)*u.r);ctx.stroke();ctx.restore()}
 }
 // 背景・拠点画像（assets/terrain/*.png, assets/bases/*.png）。無いものは従来の図形で描く。地面は mapLayer に事前描画するので毎フレームの負担は増えない
 const BGART={tex:{},obj:{},base:{},texCv:{},baseCv:{}},BASE_KEY={'司令部':'hq','工場':'factory','空港':'airport','都市':'city'},TEX_SIZE={pavement:384,road:256,bridge:200,_:256},BASE_SIZE=100;
@@ -748,7 +744,6 @@ function draw(){let w=c.clientWidth,h=c.clientHeight;if(c.width!==w||c.height!==
  if(mode==='direct'&&selected&&running)drawAim(selected,tl);
  for(const e of effects){if(e.vt&&!e.vt[0])continue;const k=e.t/e.dur;g.globalAlpha=1-k;g.fillStyle=e.flash?'#fff1b0':'#ffb35c';g.beginPath();g.arc(e.x,e.y-(e.h||0)/tl,e.r*(.4+.6*k),0,7);g.fill();g.globalAlpha=1}
  drawNightMask(g,w,h,cam.z,cam.z*tl,w/2-cam.x*cam.z,h/2-cam.y*cam.z*tl,'main');
- drawFacingFans();
  if(mode==='command'&&device==='pad'){const s=12/cam.z;g.strokeStyle='#ffdf70';g.lineWidth=2/cam.z;g.beginPath();g.arc(cursor.x,cursor.y,s,0,7);g.moveTo(cursor.x-s*1.6,cursor.y);g.lineTo(cursor.x+s*1.6,cursor.y);g.moveTo(cursor.x,cursor.y-s*1.6);g.lineTo(cursor.x,cursor.y+s*1.6);g.stroke()}
  if(tut)tutDraw();
  g.restore();

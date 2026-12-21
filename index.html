@@ -107,7 +107,7 @@
 @media (orientation:landscape) and (max-height:360px){#panel>.prodPanel{gap:3px;padding:6px}.prodPanel .padhint{display:none}}
 </style></head><body><canvas id="c"></canvas><div id="hud"><span id="stats"><span>資金 <b id="hudMoney"></b></span><span id="hudCount"></span><span id="hudTime"></span><span id="hudMode"></span></span><button onclick="switchMode()">指揮</button><button onclick="cycle()">切替</button><button onclick="production()">生産</button><button onclick="orders()">全体指示</button><button onclick="menu()">メニュー</button><button id="swapBtn" onclick="swapPanel()" style="display:none">交代</button><button id="skillBtn" onclick="A('skill')" style="display:none"><span id="skillTxt"></span></button></div><canvas id="mini"></canvas><div id="cmdbar"></div><div id="guide"></div><div id="touch"><div class="stick" id="left"><i></i></div><div class="stick" id="right"><i></i></div></div><div id="panel"></div><div id="sgFace" aria-hidden="true"></div><div id="sgBanner" role="status"></div><div id="toast"></div><div id="tut"></div><script>
 // バージョン：更新（プッシュ）のたびに VERSION と BUILD を上げ、CHANGELOG の見出しにも同じ番号を書く。画像URLにも付けてキャッシュを避ける
-const VERSION='0.38.0',BUILD='2026-12-06',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
+const VERSION='0.38.1',BUILD='2026-12-21',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
 'use strict';
 /* =====================================================================
    TACTICAL COMBAT v0.2  (単一ファイル構成)
@@ -718,7 +718,14 @@ function brHTML(report){
 function stKey(team,pl){if(pl!=null)return pl;if(!net.role)return team?4:0;const S=net.seats||[];let k=S.findIndex(s=>s&&s.team===team&&s.kind==='cpu');if(k<0)k=S.findIndex(s=>s&&s.team===team&&s.kind!=='empty');return k>=0?k:team*4}
 const stOf=k=>ST[k]||(ST[k]={kills:0,loss:0,prod:0,dmg:0,cap:0});
 // 被弾：実際に減ったHPだけを与ダメージに数え、最後に当てた人を撃破者にする
-function hurt(v,d,team,pl,i){if(d>0&&(team===0||team===1))d*=sgUnit(team,'atk',i)*sgUnit(v.team,'def',v.i);if(v.hp>0&&d>0){const k=stKey(team,pl),r=Math.min(v.hp,d);stOf(k).dmg+=r;v.lastBy=k;if(effects.length<96)effects.push({x:v.x,y:v.y,h:ALT[v.i]*(v.landed?0:1),r:Math.min(16,v.r*.65),t:0,dur:.23,hit:1,vt:[visTo(0,v),visTo(1,v)]});if(team!==v.team){brAdd(team,i,'dmg',r);sgCharge(team,r/GAUGE_DEAL);sgCharge(v.team,r/GAUGE_TAKE)}}v.hp-=d}
+function terrainDamageMultiplier(v){
+ if(cls(v)!==0)return 1;
+ if(bases.some(b=>b.type==='都市'&&dist(v,b)<42))return .4;
+ return inForestPt(v.x,v.y)?.5:1;
+}
+function hurt(v,d,team,pl,i){
+ if(d>0)d*=terrainDamageMultiplier(v);
+ if(d>0&&(team===0||team===1))d*=sgUnit(team,'atk',i)*sgUnit(v.team,'def',v.i);if(v.hp>0&&d>0){const k=stKey(team,pl),r=Math.min(v.hp,d);stOf(k).dmg+=r;v.lastBy=k;if(effects.length<96)effects.push({x:v.x,y:v.y,h:ALT[v.i]*(v.landed?0:1),r:Math.min(16,v.r*.65),t:0,dur:.23,hit:1,vt:[visTo(0,v),visTo(1,v)]});if(team!==v.team){brAdd(team,i,'dmg',r);sgCharge(team,r/GAUGE_DEAL);sgCharge(v.team,r/GAUGE_TAKE)}}v.hp-=d}
 const stScore=r=>Math.round(r.dmg+r.kills*100+r.cap*150);
 function statRows(){const ks=new Set(Object.keys(ST).map(Number));if(net.role)net.seats.forEach((s,k)=>{if(s&&s.kind!=='empty')ks.add(k)});else{ks.add(0);ks.add(4)}
  return[...ks].sort((a,b)=>a-b).map(k=>{const r=stOf(k),s=net.role?net.seats[k]:null,cpu=net.role?!s||s.kind==='cpu':k>=4;return{k,team:seatTeam(k),n:cpu?(net.role?'CPU-'+(k%4+1):'CPU'):net.role?seatName(k):playerName(),cpu,kills:r.kills,loss:r.loss,prod:r.prod,dmg:Math.round(r.dmg),cap:r.cap}})}
@@ -762,7 +769,7 @@ const TUT_STEPS=[
  {t:'工場の封鎖',set:()=>{const b=tutBase('工場');if(b)tut.foe=tutFoe(0,b.x+6,b.y+6)},mark:()=>{const e=tutUnit(tut.foe);return e&&{x:e.x,y:e.y,r:26,red:1}},b:()=>`敵の<b>歩兵</b>が工場の上に乗りました。敵歩兵が乗っている工場・空港は<b>封鎖</b>され、生産・倉庫からの出撃・交代ができません（赤い枠と「封鎖中」）。<br>工場へ戻って敵の歩兵を倒し、封鎖を解きましょう。`,ok:()=>!tutUnit(tut.foe)},
  {t:'森に隠れる',set:()=>{cfg.fog=true;tutDirect('ground')},mark:()=>TUT_A,b:()=>`ここから<b>${fogName()}</b>がオンになります。敵は味方の視界の中にいるときだけ見えます。<br>地上ユニットは<b>森</b>に入ると、敵がすぐ近くに来るまで見つかりません（撃つと2秒ほど見つかります。車両は森で遅くなります）。<br>操作中のユニットで左下の森に入りましょう（同じ設定は「試合の設定」の「${fogName()}」で切り替えられます）。`,ok:()=>selected&&!isAir(selected)&&inForestPt(selected.x,selected.y)},
  {t:'森の敵を探す',set:()=>{tut.foe=tutFoe(0,TUT_B.x+10,TUT_B.y+8)},mark:()=>({...TUT_B,red:1}),b:()=>`右の森のどこかに敵の歩兵が隠れています。森の敵は<b>近づかないと見えません</b>。<br>森へ近づいて見つけ出し、撃破しましょう。`,p:()=>{const e=tutUnit(tut.foe);return e&&seen(e)?'見つけました！':''},ok:()=>!tutUnit(tut.foe)},
- {t:'都市の占領',set:()=>{if(!units.some(u=>u.team===0&&cls(u)===0)){const h=tutBase('司令部');if(h)spawn(0,0,h.x+60,h.y)}},mark:()=>{const b=tutCity();return b&&{x:b.x,y:b.y,r:46}},b:()=>`<b>歩兵</b>（歩兵・対戦車歩兵）だけが拠点を占領できます。<b>${TK.cycle()}</b> で歩兵に切り替え、目印の<b>都市</b>の上にとどまりましょう（中立は10秒、敵の拠点は20秒）。<br>拠点からは${cfg.interval}秒ごとに収入が入ります。敵と同時に乗ると占領は止まります。`,p:()=>{const b=tutCity();return b&&b.by===0&&b.p>0?`占領中 ${Math.floor(b.p)}/10秒`:''},ok:()=>bases.some(b=>b.type==='都市'&&b.team===0)},
+ {t:'都市の占領',set:()=>{if(!units.some(u=>u.team===0&&cls(u)===0)){const h=tutBase('司令部');if(h)spawn(0,0,h.x+60,h.y)}},mark:()=>{const b=tutCity();return b&&{x:b.x,y:b.y,r:46}},b:()=>`<b>歩兵</b>（歩兵・対戦車歩兵）だけが拠点を占領できます。<b>${TK.cycle()}</b> で歩兵に切り替え、目印の<b>都市</b>の上にとどまりましょう（中立は10秒、敵の拠点は20秒）。<br>歩兵系の被ダメージは都市で60%、森で50%減ります。拠点からは${cfg.interval}秒ごとに収入が入ります。敵と同時に乗ると占領は止まります。`,p:()=>{const b=tutCity();return b&&b.by===0&&b.p>0?`占領中 ${Math.floor(b.p)}/10秒`:''},ok:()=>bases.some(b=>b.type==='都市'&&b.team===0)},
  {t:'修理',set:()=>{cfg.repair=10;const u=tutUnit(tut.tank)||units.find(u=>u.team===0&&cls(u)===1)||selected;if(u){u.hp=Math.round(T[u.i][2]*.4);tut.rep=u.id}},mark:()=>{const u=tutUnit(tut.rep);if(!u)return null;const b=near(u,bases.filter(b=>b.team===0&&REPAIR_AT[cls(u)].includes(b.type)));return b&&{x:b.x,y:b.y,r:52}},b:()=>{const u=tutUnit(tut.rep);return`${u?'<b>'+T[u.i][0]+'</b>':'ユニット'}が傷ついています。自軍の拠点の近くにいると、資金を使って自動で修理されます。<br>車両は<b>工場・都市</b>、歩兵は<b>都市・司令部</b>、航空機は<b>空港</b>で修理できます（この練習では修理を速くしています）。<br>${TK.cycle()} で切り替えて目印の拠点へ連れて行き、修理しましょう。`},p:()=>{const u=tutUnit(tut.rep);return u?'HP '+Math.ceil(u.hp)+'/'+T[u.i][2]:''},ok:()=>{const u=tutUnit(tut.rep);return!u||u.hp>=T[u.i][2]*.95},done:()=>{cfg.repair=tut.saved.repair}},
  {t:'勝利条件',info:1,b:()=>`<b>勝利</b>：敵の<b>司令部を歩兵で占領</b>する（20秒）か、敵の出撃中のユニットが0体で、倉庫や生産からも出撃・購入できなくなったとき。<br><b>敗北</b>も同じ条件です。自分の司令部と工場・空港を守りましょう。<br>これでチュートリアルは終わりです。おつかれさまでした！`}];
 function tutCity(){const c=bases.filter(b=>b.type==='都市'&&b.team!==0);const s=selected||tutUnit(tut.tank)||{x:300,y:550};return near(s,c)}

@@ -6,7 +6,7 @@ const names=['海岸線の攻防','内海の制海権'];
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch();try{
 const url=`http://127.0.0.1:${server.address().port}/index.html?net=local`,errors=[];
 const partSim=async()=>{const page=await browser.newPage({viewport:{width:1280,height:800}});page.on('pageerror',e=>errors.push(e.message));await page.goto(url);await page.waitForTimeout(800);
-const R=await page.evaluate(names=>{const out={};cfg.fog=false;cfg.funds=200000;cfg.deploy=16;cfg.cap=36;
+const R=await page.evaluate(names=>{const out={},R0={};window.R0=R0;cfg.fog=false;cfg.funds=200000;cfg.deploy=16;cfg.cap=36;
  const step=(sec,f)=>{for(let k=0;k<sec*30&&running;k++){update(1/30);if(f)f(k)}};
  out.tempo=T[10][4]===110*.8&&T[12][6]===4/.8;out.art=[[10,'radar'],[10,'turret'],[11,'radar'],[11,'tubes'],[11,'turret'],[12,'turret'],[12,'bridge'],[12,'mast'],[12,'radar'],[12,'secondary'],[13,'periscope']].every(([i,n])=>ART.img[i].main&&ART.img[i].mark&&ART.img[i][n])&&!!BGART.base.port&&!!BGART.base.port_team;
  // 港の無いマップでは編成・生産できない
@@ -28,7 +28,17 @@ const R=await page.evaluate(names=>{const out={};cfg.fog=false;cfg.funds=200000;
  const setup=(...L)=>{cfg.map='海岸線の攻防';start(true,[0]);money[1]=1e6;shog.forEach(s=>s.id='binwan');units=[];unitMap=new Map();mode='command';return L.map(([i,t,x,y])=>{const u=spawn(i,t,x,y);u.order={k:'hold',x,y};u.retreatAt=0;return u})};
  let[s,d]=setup([13,1,1200,200],[12,0,1000,200]);updateVis();const far=seen(s);[s,d]=setup([13,1,1200,200],[11,0,1050,200]);updateVis();out.subHidden=!far&&seen(s);
  [s,d]=setup([13,1,1200,200],[12,0,1000,200]);s.revealT=2;updateVis();out.subReveal=seen(s);
- out.subHit=!canHit(12,13)&&!canHit(3,13)&&canHit(11,13)>0&&canHit(13,12)>0&&!canHit(13,3);
+ out.subHit=[1,3,4,5,7,9,10,11,12,13].every(i=>canHit(i,13)>0)&&[0,2,6,8].every(i=>[10,11,12,13].every(j=>!canHit(i,j)))&&canHit(13,12)>0&&!canHit(13,3);
+ // 見えない潜水艦に戦艦の弾は当たらず、見えていれば当たる
+ const shellAt=vis=>{const[s,d]=setup([13,1,1200,200],[12,0,900,200]);updateVis();if(vis){s.revealT=2;updateVis()}d.order={k:'hold',x:900,y:200};splash(1200,200,48,0,12);return s.hp<T[13][2]};out.subUnseen=!shellAt(false)&&shellAt(true);
+ // 相性：射程内で向かい合って撃ち合う（中央値ではなく6回中の勝ち数）
+ const duel=(a,b,D)=>{let w=0;const ts=[];for(let k=0;k<6;k++){const[u,v]=setup([a,0,1200-D/2,200],[b,1,1200+D/2,200]);let t=0;while(u.hp>0&&v.hp>0&&t<120){update(1/30);t+=1/30;if(!running)break}if(u.hp>0&&v.hp<=0)w++;ts.push(Math.round(t))}return[w,ts.join()]};
+ R0.duel={'駆逐艦>潜水艦':duel(11,13,220),'潜水艦>戦艦':duel(13,12,220),'戦艦>駆逐艦':duel(12,11,280),'駆逐艦>巡視艇':duel(11,10,210),'戦艦>巡視艇':duel(12,10,210),'駆逐艦>ヘリ':duel(11,7,200)};out.triangle=Object.values(R0.duel).every(x=>x[0]>=5);
+ out.airBal=canHit(11,7)>canHit(10,7)&&canHit(11,8)>canHit(10,8);
+ // 巡視艇は駆逐艦から離れ、戦艦は潜水艦より駆逐艦を狙う。CPUは見えている敵艦に強い艦を選ぶ
+ {const[p,x]=setup([10,0,1200,200],[11,1,1010,200]);p.order={k:'free'};x.cd=99;updateVis();step(6);R0.flee=[p.hp,p.x,p.y];out.patrolFlee=dist(p,x)>250}
+ {const[b]=setup([12,0,1200,200],[13,1,1400,200],[11,1,1000,200]);units[1].revealT=2;updateVis();out.target=pickTarget(b,400)?.i===11}
+ {const pk=i=>{setup([i,0,1200,200],[12,1,1290,200]);const o=units[1];o.i=0;units[0].revealT=2;units[0].vis=[true,true];reserve=[[],[]];return autoPick(1,'港')};out.counter=[13,12,11].map(pk).join()==='11,13,12'}
  [s,d]=setup([13,0,1020,200],[12,1,1200,200]);step(8);out.torpedo=d.hp<T[12][2];
  [s,d]=setup([12,0,1100,250],[4,1,1100,560]);d.hp=600;step(12);out.bombard=d.hp<600;
  [s,d]=setup([12,1,1000,150]);const h0=s.hp;shots.push({x:s.x-55,y:s.y-40,h:0,a:Math.PI/2,team:0,i:11,life:1,speed:450});s.hull=0;step(1);out.bowHit=s.hp<h0;
@@ -43,7 +53,7 @@ const R=await page.evaluate(names=>{const out={};cfg.fog=false;cfg.funds=200000;
  const mid=bases.findIndex(b=>b.type==='港'&&b.team<0);[s]=setup([0,0,bases[mid].x,bases[mid].y]);step(11);out.capture=bases[mid].team===0;
  production(port);out.ui=panel.querySelectorAll('.prodUnits .ub').length===4;hide();book();out.book=panel.textContent.includes('潜水艦');running=false;
  return out},names);
-console.log(JSON.stringify(R,null,1));return R};
+console.log(JSON.stringify(R),JSON.stringify(await page.evaluate(()=>R0),null,1));return R};
 // 表示：PC・スマホ縦横
 const partView=async vp=>{const p=await browser.newPage({viewport:vp,hasTouch:vp.width!==1280});p.on('pageerror',e=>errors.push(e.message));await p.goto(url);await p.waitForTimeout(700);
  for(const n of names){await p.evaluate(n=>{running=false;cfg.quality='高';matchSetup('free');pickMap(n)},n);await p.waitForTimeout(80);if(SHOT&&n===names[0])await p.screenshot({path:`${SHOT}/setup-${vp.width}.png`});

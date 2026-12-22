@@ -51,6 +51,6 @@ node tests/battle-start-ui.test.js # Chromium：PC・スマホ縦横の指揮開
 
 ```
 node tests/wide-maps.test.js   # 全6マップ×PC/スマホ縦横、16体配置、経路、生産、寸法復帰
-node tests/naval.test.js      # 艦船4種・港・海戦マップ：CPU同士の戦闘、潜水艦の発見、魚雷・艦砲、命令・直接操作・修理・交代・生産・封鎖・占領、PC/スマホ縦横、通信（SHOT=フォルダ で画像保存）
+node tests/naval.test.js      # 艦船4種・港・海戦マップ：CPU同士の戦闘、潜水艦の発見、相性の1対1、魚雷・艦砲、命令・直接操作・修理・交代・生産・封鎖・占領、PC/スマホ縦横、通信（SHOT=フォルダ で画像保存）
 node tests/wide-online.test.js # 全6マップで2タブ対戦、寸法・拠点・占領同期・参加者の直接操作
 ```

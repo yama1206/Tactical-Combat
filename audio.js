@@ -70,7 +70,7 @@ const SND=(()=>{
  const PRIO={cannon:2,heavy:2,artillery:2,exM:2,exL:3,exS:1,capture:3,lost:3,income:3,click:3,move:3,ready:3,bomb:1};
  const GAP={rifle:.035,mg:.035,aa:.04,move:.02};
  // 兵種ごとの発射音（T の並び：歩兵,対戦車歩兵,偵察車,軽戦車,重戦車,自走砲,対空車両,戦闘ヘリ,戦闘機,爆撃機）
- const WEAPON=['rifle','rocket','mg','cannon','heavy','artillery','aa','heli','missile','bomb'];
+ const WEAPON=['rifle','rocket','mg','cannon','heavy','artillery','aa','heli','missile','bomb','mg','cannon','heavy','missile'];
  function getBuf(name){if(fileBuf[name])return fileBuf[name];if(buf[name])return buf[name];if(!GEN[name]||!ac)return null;const t0=performance.now();const d=GEN[name]();const b=ac.createBuffer(1,d.length,sr);b.copyToChannel?b.copyToChannel(d,0):b.getChannelData(0).set(d);buf[name]=b;stats.genMs+=performance.now()-t0;return b}
 
  // ---------- 初期化・解除（最初の操作で） ----------

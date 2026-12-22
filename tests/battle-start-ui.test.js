@@ -13,7 +13,7 @@ const path=require('node:path');
    const baseSpeed=[45,40,120,90,40,45,80,130,220,160],baseInterval=[.4,2,.3,1.5,3,4,.3,1.5,1,5];
    const close=(a,b)=>Math.abs(a-b)<1e-8;terrain=[];units=[];unitMap.clear();
    const checks=[];
-   for(const team of [0,1])for(let i=0;i<T.length;i++){
+   for(const team of [0,1])for(let i=0;i<baseSpeed.length;i++){// 艦船は海でしか動けないので naval.test.js で確認
     units=[];const u=spawn(i,team,500,550);move(u,1,0,1);
     checks.push(close(u.x-500,baseSpeed[i]*.8*terrainSpeed(T[i][8],500,550)));
     shoot(u,0,{x:700,y:550});checks.push(close(u.cd,baseInterval[i]/.8));

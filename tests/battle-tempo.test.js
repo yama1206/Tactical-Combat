@@ -12,6 +12,8 @@ vm.runInContext(`
  const isDirect=()=>false,bump=()=>{},cpuFormation=()=>[0],resetNav=()=>{},genObstacles=()=>[],sgInit=()=>{},computeFront=()=>{},hide=()=>{},campRestore=()=>{},tutEnd=()=>{};
  const lastSeen=[new Map(),new Map()],NAV={},CAMP=[];
  ${section('const T=','const ORDERS=')}
+ ${section('const airI=','const cls=')}
+ const hasPort=()=>false,unitOk=i=>!shipI(i),buildSea=()=>{};
  ${section('const MX=','const inShape=')}
  ${section('function spawn(','function bump(')}
  ${section('function move(','// 自走砲は地点指定')}

@@ -21,7 +21,7 @@ const partSim=async()=>{const page=await open();const R=await page.evaluate(()=>
  [c,a]=setup([15,0,1200,900],[0,0,1230,900]);A('load',c.id);c.x=1000;c.y=150;out.heliSea=A('unload',c.id)===0&&c.cargo.length===1;c.y=900;out.heliLand=A('unload',c.id)===1;
  [c,a]=setup([16,0,1000,150],[3,0,1000,240]);board(c,a);out.shipSea=A('unload',c.id)===0;const sh=seaNear({x:900,y:600});c.x=sh.x;c.y=sh.y;out.shipLand=A('unload',c.id)===1&&terrainSpeed(1,a.x,a.y)>0;
  // 空母：戦闘機とヘリを載せて発艦。発艦後は飛べる
- [c,a,b]=setup([17,0,1200,200],[8,0,1230,220],[7,0,1170,200]);out.cv=A('load',c.id)===2;step(3);out.launch=A('unload',c.id)===2;const x0=a.x,y0=a.y;step(2);out.fly=Math.hypot(a.x-x0,a.y-y0)>20;
+ [c,a,b]=setup([17,0,1200,200],[8,0,1230,220],[7,0,1170,200]);out.cv=A('load',c.id)===2;out.deck=JSON.stringify(deckOf(c).sort())==='[7,8]';step(3);out.launch=A('unload',c.id)===2&&deckOf(c).length===0;const x0=a.x,y0=a.y;step(2);out.fly=Math.hypot(a.x-x0,a.y-y0)>20;
  // 対空だけ弱く撃つ
  [c,a]=setup([17,0,1200,200],[7,1,1200,330]);a.cd=99;step(4);out.aa=a.hp<T[7][2]&&a.hp>0;[c,a]=setup([17,0,1200,200],[12,1,1400,200]);a.cd=99;step(4);out.noShip=a.hp===T[12][2];
  [c,a]=setup([14,0,1200,1100],[0,1,1260,1100]);a.cd=99;selected=c;mode='direct';out.unarmed=shoot(c,0)===false;mode='command';selected=null;
@@ -47,7 +47,7 @@ const partView=async vp=>{const p=await open({viewport:vp,hasTouch:vp.width!==12
  await p.evaluate(()=>{cfg.map='海岸線の攻防';cfg.funds=200000;cfg.deploy=8;formation(false);[14,15,16,17].forEach(i=>formPicks.push(i));renderFormation()});await p.waitForTimeout(100);if(SHOT)await p.screenshot({path:`${SHOT}/tform-${vp.width}.png`});
  await p.evaluate(()=>{start(true,[0]);units=[];unitMap=new Map();money=[90000,1e6];const S=(i,x,y)=>{const u=spawn(i,0,x,y);u.order={k:'hold',x,y};return u};S(17,900,330);S(16,1080,400);S(14,1000,760);S(15,1080,700);S(0,1040,790);S(1,970,800);S(8,860,300);S(3,1200,760);selected=units.find(u=>u.i===14);board(selected,units.find(u=>u.i===1));units.forEach(u=>u.thinkT=99);if(innerWidth!==1280)device='touch';mode='direct'});await p.waitForTimeout(350);
  const box=()=>p.evaluate(()=>['loadBtn','unloadBtn'].map(id=>{const e=document.getElementById(id),r=e.getBoundingClientRect();return{t:e.textContent,ok:r.width>40&&r.left>=0&&r.right<=innerWidth&&(innerWidth===1280||r.height>=44)}}));const B=await box();assert.deepEqual(B.map(b=>b.t),['乗せる','降ろす 1']);assert(B.every(b=>b.ok),JSON.stringify(B));if(SHOT)await p.screenshot({path:`${SHOT}/truck-${vp.width}.png`});
- await p.evaluate(()=>{selected=units.find(u=>u.i===17)});await p.waitForTimeout(300);assert.equal((await box())[0].t,'着艦させる');if(SHOT)await p.screenshot({path:`${SHOT}/cv-${vp.width}.png`});
+ await p.evaluate(()=>{selected=units.find(u=>u.i===17)});await p.waitForTimeout(300);assert.equal((await box())[0].t,'着艦させる');await p.evaluate(()=>{const H=spawn(7,0,860,340);board(selected,units.find(u=>u.i===8));board(selected,H)});await p.waitForTimeout(200);if(SHOT)await p.screenshot({path:`${SHOT}/cv-${vp.width}.png`});
  await p.evaluate(()=>{mode='command';chosen=units.filter(u=>u.i===14||u.i===0);refreshCmdbar()});await p.waitForTimeout(300);assert(await p.evaluate(()=>['board','unload'].every(k=>{const r=cmdbar.querySelector(`[data-k=${k}]`).getBoundingClientRect();return r.width>20&&r.right<=innerWidth&&r.bottom<=innerHeight})));if(SHOT)await p.screenshot({path:`${SHOT}/tcmd-${vp.width}.png`});
  for(const ty of['港','工場']){await p.evaluate(ty=>production(bases.findIndex(b=>b.type===ty&&b.team===0)),ty);await p.waitForTimeout(100);if(SHOT)await p.screenshot({path:`${SHOT}/tprod-${ty}-${vp.width}.png`});assert(await p.evaluate(()=>{const e=panel.firstElementChild,r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight+1&&e.scrollHeight<=e.clientHeight+1}),ty+vp.width)}
  await p.close()};
@@ -59,7 +59,10 @@ const partNet=async()=>{const ctx=await browser.newContext(),h=await ctx.newPage
  await g.evaluate(()=>{selected=units.find(u=>u.i===0&&u.team===0);mode='direct'});await g.waitForTimeout(300);await g.evaluate(()=>loadUse());await g.waitForTimeout(600);
  const on={h:await h.evaluate(()=>{const c=units.find(u=>u.i===14);return[c.team,cargoN(c),c.cargo[0]?.team,units.some(u=>u.i===0&&u.team===1)]}),g:await g.evaluate(()=>[selected?.i,cargoN(selected),deployedCount(0),document.getElementById('unloadBtn').textContent])};
  await g.evaluate(()=>unloadUse());await g.waitForTimeout(600);const off={h:await h.evaluate(()=>{const c=units.find(u=>u.i===14),a=units.find(u=>u.i===0&&u.team===1);return[cargoN(c),!!a,a&&a.team]}),g:await g.evaluate(()=>[selected?.i,cargoN(selected),units.filter(u=>u.team===0).length])};
- console.log('net',JSON.stringify({on,off}));assert.deepEqual(on,{h:[1,1,1,false],g:[14,1,3,'降ろす 1']});assert.deepEqual(off,{h:[0,true,1],g:[14,0,3]})};
+ console.log('net',JSON.stringify({on,off}));assert.deepEqual(on,{h:[1,1,1,false],g:[14,1,3,'降ろす 1']});assert.deepEqual(off,{h:[0,true,1],g:[14,0,3]});
+ // ホストの空母に載せた機体が、参加者の画面でも甲板に出る（中身の詳細は送らない）
+ await h.evaluate(()=>{const c=spawn(17,0,1200,200),a=spawn(8,0,1230,220);c.order={k:'hold',x:1200,y:200};board(c,a)});await g.waitForTimeout(600);
+ assert.deepEqual(await g.evaluate(()=>{const c=units.find(u=>u.i===17);return[c.team,deckOf(c),cargoN(c)]}),[1,[8],0])};
 const[R]=await Promise.all([partSim(),partNet(),...[{width:1280,height:800},{width:390,height:844},{width:844,height:390}].map(partView)]);
 assert.deepEqual(errors,[]);for(const[k,v]of Object.entries(R))if(k!=='R0')assert.equal(v,true,k);
 console.log('ALL OK')}finally{await browser.close();server.close()}})().catch(e=>{console.error(e);process.exitCode=1});

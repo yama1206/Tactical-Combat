@@ -108,7 +108,7 @@
 @media (orientation:landscape) and (max-height:360px){#panel>.prodPanel{gap:3px;padding:6px}.prodPanel .padhint{display:none}}
 </style></head><body><canvas id="c"></canvas><div id="hud"><span id="stats"><span>資金 <b id="hudMoney"></b></span><span id="hudCount"></span><span id="hudTime"></span><span id="hudMode"></span></span><button onclick="switchMode()">指揮</button><button onclick="cycle()">切替</button><button onclick="production()">生産</button><button onclick="orders()">全体指示</button><button onclick="menu()">メニュー</button><button id="swapBtn" onclick="swapPanel()" style="display:none">交代</button><button id="loadBtn" class="cargoBtn" onclick="loadUse()" style="display:none">乗せる</button><button id="unloadBtn" class="cargoBtn" onclick="unloadUse()" style="display:none">降ろす</button><button id="skillBtn" onclick="A('skill')" style="display:none"><span id="skillTxt"></span></button></div><canvas id="mini"></canvas><div id="cmdbar"></div><div id="guide"></div><div id="touch"><div class="stick" id="left"><i></i></div><div class="stick" id="right"><i></i></div></div><div id="panel"></div><div id="sgFace" aria-hidden="true"></div><div id="sgBanner" role="status"></div><div id="toast"></div><div id="tut"></div><script>
 // バージョン：更新（プッシュ）のたびに VERSION と BUILD を上げ、CHANGELOG の見出しにも同じ番号を書く。画像URLにも付けてキャッシュを避ける
-const VERSION='0.44.5',BUILD='2026-12-22',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
+const VERSION='0.45.0',BUILD='2026-12-22',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
 'use strict';
 /* =====================================================================
    TACTICAL COMBAT v0.2  (単一ファイル構成)
@@ -328,7 +328,7 @@ function muzzle(u,a=u.a){const i=u.i,L=ART.img[i],tl=tiltOf();let x=u.x,y=u.y,h=
  if(L&&L.main){const S=ART.size[i]/512,b=L.order.find(p=>p.rot==='barrel'&&L[p.n]),tu=L.order.find(p=>p.rot==='turret');
   if(b){const tA=tu&&tu.at||[0,0],ch=Math.cos(u.hull),sh=Math.sin(u.hull),r=(b.at[0]+(b.muzzle||60))*S;x+=(ch*tA[0]-sh*tA[1])*S+Math.cos(a)*r;y+=(sh*tA[0]+ch*tA[1])*S+Math.sin(a)*r;h+=(b.lift||0)*(tl<1?1:.35)}
   else if(tu&&tu.ats){const A=tu.ats[0],r=(tu.muzzle||60)*S,ch=Math.cos(u.hull),sh=Math.sin(u.hull);x+=(ch*A[0]-sh*A[1])*S+Math.cos(a)*r;y+=(sh*A[0]+ch*A[1])*S+Math.sin(a)*r;h+=(tu.lift||0)*(tl<1?1:.35)}
-  else{const r=ART.len[i]*.5;x+=Math.cos(a)*r;y+=Math.sin(a)*r;if(T[i][8]===0)h+=4}}
+  else{const r=i===CV?u.r+9:ART.len[i]*.5;x+=Math.cos(a)*r;y+=Math.sin(a)*r;if(T[i][8]===0)h+=4}}
  else{x+=Math.cos(a)*(u.r+9);y+=Math.sin(a)*(u.r+9)}
  return{x,y,h}}
 function shoot(u,a,pt){let t=T[u.i];if(u.cd>0||!t[3])return false;const elite=sgOf(u.team)?.id==='gouka'?(sgActive(u.team)?1.4:u.hp>=t[2]*.8?1.3:1):1;u.cd=t[6]*sgMul(u.team,'cd');u.a=a;u.revealT=REVEAL_T;const mz=muzzle(u,a);if(u.i!==9&&(net.role==='host'||seen(u)||u.team===0))effects.push({x:mz.x,y:mz.y,h:mz.h,r:u.i<2?5:12,t:0,dur:.16,flash:1,a,vt:[visTo(0,u),visTo(1,u)]});
@@ -1048,7 +1048,7 @@ function drawCarrier(ctx,i,team,hull){const P=tc(team),line='#1d2722',box=(x,y,w
   box(-12,8,30,11,'#c9cfca');box(-2,10,10,7,'#5c6b70',1);box(-40,8,14,9,'#59646a',1);box(50,-6,5,10,P.mark,0);box(-68,-14,5,28,P.unit,0)}
  ctx.restore()}
 function drawUnitShape(ctx,i,team,hull,a,r,u){const col=tc(team).unit,L=ART.img[i];
- if(shipI(i)){if(L&&L.main)drawParts(ctx,i,team,hull,a,u);else if(CARRY[i])drawCarrier(ctx,i,team,hull);else drawShip(ctx,i,team,hull,a);return}
+ if(shipI(i)){if(L&&L.main)drawParts(ctx,i,team,hull,a,u);else if(CARRY[i])drawCarrier(ctx,i,team,hull);else drawShip(ctx,i,team,hull,a);if(i===CV)drawDeck(ctx,u,team,hull);return}
  if((i===14||i===15)&&!(L&&L.main)){drawCarrier(ctx,i,team,hull);return}
  if(L&&L.main){ctx.fillStyle=tc(team).unit+'55';ctx.beginPath();ctx.arc(0,0,r+4,0,7);ctx.fill();drawParts(ctx,i,team,hull,a,u);if(ART.turret[i]&&!L.turret){ctx.save();ctx.rotate(a);ctx.fillStyle=col;ctx.fillRect(-5,-5,10,10);ctx.fillStyle='#27352e';ctx.fillRect(0,-2,r+9,4);ctx.restore()}return}
  ctx.save();ctx.rotate(hull);ctx.fillStyle='#28342c';ctx.fillRect(-r,-r,r*2,r*2);ctx.fillStyle=col;if(T[i][8]===0){ctx.beginPath();ctx.arc(0,0,7,0,7);ctx.fill()}else if(airI(i)){ctx.beginPath();ctx.moveTo(20,0);ctx.lineTo(-14,-15);ctx.lineTo(-7,0);ctx.lineTo(-14,15);ctx.closePath();ctx.fill()}else{ctx.fillRect(-12,-10,24,20)}ctx.rotate(a-hull);ctx.fillStyle=col;ctx.fillRect(-5,-5,10,10);ctx.fillStyle='#27352e';ctx.fillRect(0,-2,r+9,4);ctx.restore()}
@@ -1284,7 +1284,7 @@ function renderPadConfig(){const grp=[['メニュー・画面操作',['ok','back
 // paint=塗装部分を軍の色へ置き換える（読み込み後に軍ごとに1回だけ生成してキャッシュ、毎フレームの負荷なし）
 // pivot=[x,y] パーツ画像内の回転軸（省略時は画像中心）/ ats=複数位置に同じ絵を描く / scale=倍率 / z=描画順 / tint=白いパーツを軍の色で自動着色
 // 敵色の専用版は <パーツ名>_enemy.png（任意）。main のパーツが読めた兵種だけ画像描画、無ければ従来の図形描画。
-const ART={dir:'assets/units/',keys:['infantry','at_infantry','recon','light_tank','heavy_tank','artillery','anti_air','attack_heli','fighter','bomber','patrol_boat','destroyer','battleship','submarine','transport_truck','transport_heli','landing_ship'],size:[43,48,61,76,92,84,80,84,83,91,48,90,136,71,54,72,102],len:[22,24,40,42,52,48,44,54,54,56,46,86,130,68,50,64,92],turret:[0,0,1,1,1,1,1,0,0,0,1,1,1,0,0,0,0],img:[],
+const ART={dir:'assets/units/',keys:['infantry','at_infantry','recon','light_tank','heavy_tank','artillery','anti_air','attack_heli','fighter','bomber','patrol_boat','destroyer','battleship','submarine','transport_truck','transport_heli','landing_ship','carrier'],size:[43,48,61,76,92,84,80,84,83,91,48,90,136,71,54,72,102,169],len:[22,24,40,42,52,48,44,54,54,56,46,86,130,68,50,64,92,152],turret:[0,0,1,1,1,1,1,0,0,0,1,1,1,0,0,0,0,0],img:[],
  parts:{// 2026-12-04 りょうさん提供の全兵種シート（改訂版）から切り出し（512pxキャンバス、シート画素1:1）
   infantry:[{n:'body',main:1,paint:1,paintA:.7,lift:1,thick:1}],
   at_infantry:[{n:'body',main:1,paint:1,paintA:.7,lift:1,thick:1}],
@@ -1308,7 +1308,13 @@ const ART={dir:'assets/units/',keys:['infantry','at_infantry','recon','light_tan
   // 輸送ヘリは 2026-12-22 りょうさん提供の機体・メインローター・テールローター
   transport_heli:[{n:'hull',main:1,paint:1,paintA:.85,thick:3},{n:'tail_rotor',rot:'spin',speed:45,at:[-209,4],scale:.42},{n:'rotor',rot:'spin',speed:26,at:[53,0],scale:.92}],
   // 輸送船は 2026-12-22 りょうさん提供（揚陸艦）の船体・ランプ。船体の絵に畳んだランプが描かれているので、別パーツのランプは船体の下に置き、岸で止まったときだけ船首から前へ出す（rampOut）
-  landing_ship:[{n:'ramp',rot:'ramp',at:[158,0],out:88,scale:.39},{n:'hull',main:1,paint:1,paintA:.45,thick:3}]}};
+  landing_ship:[{n:'ramp',rot:'ramp',at:[158,0],out:88,scale:.39},{n:'hull',main:1,paint:1,paintA:.45,thick:3}],
+  // 空母は 2026-12-22 りょうさん提供の船体（艦橋・対空砲込み）と回転レーダー
+  carrier:[{n:'hull',main:1,paint:1,paintA:.4,thick:4},{n:'radar',rot:'spin',speed:1.4,at:[-62,-66],scale:.24,lift:4}]}};
+// 空母の甲板に載せている航空機を並べて描く（512キャンバス換算の位置・向き・縮尺）。空中より小さく見せ、ローターは止める
+const DECK=[{at:[78,-4],a:0},{at:[-134,2],a:-.21}],DECK_S=.62;
+const deckOf=u=>u?u.cargo&&u.cargo.length?u.cargo.map(v=>v.i):u.deck||[]:[];
+function drawDeck(ctx,u,team,hull){const S=ART.size[CV]/512,c=Math.cos(hull),s=Math.sin(hull);deckOf(u).slice(0,DECK.length).forEach((i,k)=>{const{at:[x,y],a}=DECK[k],L=ART.img[i],h=hull+a;ctx.save();ctx.translate((c*x-s*y)*S,(s*x+c*y)*S);ctx.scale(DECK_S,DECK_S);if(L&&L.main)drawParts(ctx,i,team,h,h,{cd:0,odo:0,parked:1});else drawUnitShape(ctx,i,team,h,h,unitR(i),null);ctx.restore()})}
 // 輸送船のランプの出具合（0=収納〜1=渡した状態）。見た目だけなので画面ごとに位置から求め、通信はしない
 function rampOut(u){if(!u)return 0;const t=elapsed,dt=clamp(t-(u.rmT??t),0,.1);if(u.rmX===undefined||Math.hypot(u.x-u.rmX,u.y-u.rmY)>1){u.rmX=u.x;u.rmY=u.y;u.rmS=t}u.rmT=t;
  const c=Math.cos(u.hull),s=Math.sin(u.hull),shore=[60,85].some(d=>{const g=groundAt(u.x+c*d,u.y+s*d);return g!==6&&g!==7&&g!==2}),want=shore&&t-u.rmS>.4?1:0;
@@ -1326,7 +1332,7 @@ function drawParts(ctx,i,team,hull,a,u){const L=ART.img[i],sc=ART.size[i]/L.main
  for(const p of L.order){const orig=L[p.n];if(!orig)continue;const ro=p.rot==='ramp'?rampOut(u):1;if(ro<.02)continue;const q=L.q||(L.q=Math.min(1,ART.size[i]*2/L.main.width)),get=(key,src,op)=>L[key]||(L[key]=bake(src,q,op)),base=team&&L[p.n+'_enemy']?get(p.n+'_e',L[p.n+'_enemy']):p.tint?get(p.n+'_t'+team,orig,['tint',team]):p.paint&&cfg.teamPaint!==false?get(p.n+'_p'+team,orig,['paint',team,p.paintA]):get(p.n+'_s',orig);const s=p.scale||1,w=orig.width*s,h=orig.height*s,pv=p.pivot?[p.pivot[0]*s,p.pivot[1]*s]:[w/2,h/2],lift=(p.lift||0)*(tl<1?1:.35),th=tl<1&&cfg.quality!=='低'?(p.thick||0):0,dark=th?L[p.n+'_d'+team]||(L[p.n+'_d'+team]=bake(base,1,['shade'])):null;
   for(let d=th;d>=0;d--){const im=d?dark:base;if(!im)continue;
    for(const at of p.ats||[p.at||[0,0]]){ctx.save();ctx.translate(0,-(lift-d)/tl);ctx.rotate(hull);ctx.scale(sc,sc);
-    if(p.rot==='turret'){ctx.translate(at[0]*k,at[1]*k);ctx.rotate(rel)}else if(p.rot==='barrel'){ctx.translate(tAt[0]*k,tAt[1]*k);ctx.rotate(rel);ctx.translate((at[0]-(p.recoil||0)*fired)*k,at[1]*k)}else if(p.rot==='spin'){ctx.translate(at[0]*k,at[1]*k);ctx.rotate(elapsed*(p.speed||20)%(Math.PI*2))}else ctx.translate((at[0]+(p.out||0)*ro)*k,at[1]*k);
+    if(p.rot==='turret'){ctx.translate(at[0]*k,at[1]*k);ctx.rotate(rel)}else if(p.rot==='barrel'){ctx.translate(tAt[0]*k,tAt[1]*k);ctx.rotate(rel);ctx.translate((at[0]-(p.recoil||0)*fired)*k,at[1]*k)}else if(p.rot==='spin'){ctx.translate(at[0]*k,at[1]*k);ctx.rotate(u&&u.parked?0:elapsed*(p.speed||20)%(Math.PI*2))}else ctx.translate((at[0]+(p.out||0)*ro)*k,at[1]*k);
     if(p.rot==='scroll'&&!d){if(p.band){ctx.drawImage(im,-pv[0],-pv[1],w,h);const o=odo*(p.speed||1)%(p.pitch*s),x0=p.band[0]*s-pv[0],x1=p.band[1]*s-pv[0];ctx.beginPath();ctx.rect(x0,-pv[1],x1-x0,h);ctx.clip();ctx.drawImage(im,-pv[0]+o,-pv[1],w,h)}else{const off=odo*(p.speed||1)%w;ctx.beginPath();ctx.rect(-pv[0],-pv[1],w,h);ctx.clip();ctx.drawImage(im,-pv[0]-off,-pv[1],w,h);ctx.drawImage(im,-pv[0]-off+w,-pv[1],w,h)}}
     else ctx.drawImage(im,-pv[0],-pv[1],w,h);ctx.restore()}}}}
 
@@ -1383,7 +1389,7 @@ const r1=x=>Math.round(x*10)/10,r2=x=>Math.round(x*100)/100;
 function netSnap(tm){const f=t=>tm===0||t<0?t:1-t,dc=new Map();if(selected&&mode==='direct')dc.set(selected.id,0);for(const[k,p]of PL)if(p.mode==='direct'&&p.sel!=null)dc.set(p.sel,k);
  const s={t:'s',e:r1(elapsed),m:[Math.floor(money[tm]),Math.floor(money[1-tm])],sg:[shog[tm],shog[1-tm]].map(x=>[x.id,r2(x.g),r1(x.t),x.n]),ad:tm?side1.autoDeploy:autoDeploy,od:tm?side1.order:order,
  u:units.filter(u=>visTo(tm,u)).map(u=>{const d=[u.id,u.i,f(u.team),r1(u.x),r1(u.y),r2(u.hull),r2(u.a),Math.ceil(u.hp),r2(u.cd),Math.round(u.odo||0),(u.forest?1:0)|(u.landed?2:0),u.pl??null,dc.has(u.id)?dc.get(u.id):null];
-  if(u.team===tm){const x={o:u.order,ra:u.retreatAt};if(u.retreating)x.rt=1;if(cargoN(u))x.cg=u.cargo.map(v=>[v.id,v.i,Math.ceil(v.hp),v.pl??null]);if(u.dest&&u.path)x.pa=u.path.slice(u.pi||0,(u.pi||0)+40).map(p=>[Math.round(p.x),Math.round(p.y)]);d.push(x)}return d}),
+  if(u.team===tm){const x={o:u.order,ra:u.retreatAt};if(u.retreating)x.rt=1;if(cargoN(u))x.cg=u.cargo.map(v=>[v.id,v.i,Math.ceil(v.hp),v.pl??null]);if(u.dest&&u.path)x.pa=u.path.slice(u.pi||0,(u.pi||0)+40).map(p=>[Math.round(p.x),Math.round(p.y)]);d.push(x)}else if(u.i===CV&&cargoN(u))d.push({dk:u.cargo.map(v=>v.i)});return d}),
  b:bases.map(b=>({t:f(b.team),by:f(b.by),p:r1(b.p),...(b.team===tm?{ra:b.rally,re:b.repeat,au:b.auto,af:b.after}:{})})),
  inc:incoming.filter(s=>s.team===tm||!cfg.fog||s.vis[tm]).map(s=>[s.id,s.i,f(s.team),r1(s.x),r1(s.y),r1(s.t),s.pl??null,sealed(bases[s.bid])?1:0]),
  q:queue.filter(q=>q.team===tm).map(q=>({id:q.id,i:q.i,bid:q.bid,l:r1(q.left),tt:q.total,w:q.wait?1:0})),
@@ -1394,7 +1400,7 @@ function netSnap(tm){const f=t=>tm===0||t<0?t:1-t,dc=new Map();if(selected&&mode
 // 参加者：スナップショットを反映（位置は毎フレームなめらかに追従）
 function netApply(s){elapsed=s.e;money=s.m;if(s.sg)shog=s.sg.map(([id,g,t,n])=>({id,g,t,n}));autoDeploy=s.ad;order=s.od;const old=new Map(units.filter(u=>!u.fake).map(u=>[u.id,u])),next=[];unitMap=new Map();
  for(const d of s.u){const[id,i,t,x,y,h,a,hp,cd,od,fl,pl,dc,ex]=d;let u=old.get(id);if(!u||u.i!==i)u={id,i,x,y,hull:h,a,px:x,py:y,vx:0,vy:0,r:unitR(i),order:{k:'free'},retreatAt:.25,vis:[true,true]};
-  if(Math.hypot(u.x-x,u.y-y)>150){u.x=x;u.y=y;u.hull=h}u.team=t;u.tx=x;u.ty=y;u.th=h;u.ta=a;u.hp=hp;u.cd=cd;u.odo=od;u.forest=!!(fl&1);u.landed=!!(fl&2);u.pl=pl;u.dc=dc;u.cargo=ex&&ex.cg?ex.cg.map(([id,i,hp,pl])=>({id,i,hp,pl,team:t,aboard:u.id,r:unitR(i),order:{k:'free'},retreatAt:.25})):[];u.aboard=null;
+  if(Math.hypot(u.x-x,u.y-y)>150){u.x=x;u.y=y;u.hull=h}u.team=t;u.tx=x;u.ty=y;u.th=h;u.ta=a;u.hp=hp;u.cd=cd;u.odo=od;u.forest=!!(fl&1);u.landed=!!(fl&2);u.pl=pl;u.dc=dc;u.cargo=ex&&ex.cg?ex.cg.map(([id,i,hp,pl])=>({id,i,hp,pl,team:t,aboard:u.id,r:unitR(i),order:{k:'free'},retreatAt:.25})):[];u.deck=ex&&ex.dk||null;u.aboard=null;
   if(ex){u.order=ex.o||{k:'free'};u.retreating=!!ex.rt;u.retreatAt=ex.ra;if(ex.pa){u.path=ex.pa.map(([x,y])=>({x,y}));u.pi=0;u.dest=u.path[u.path.length-1]||null}else{u.path=null;u.dest=null}}
   next.push(u);unitMap.set(id,u)}
  units=next;s.b.forEach((d,k)=>{const b=bases[k];if(!b)return;if(b.team!==d.t)miniDirty=true;b.team=d.t;b.by=d.by;b.p=d.p;b.rally=d.ra||null;b.repeat=d.re??-1;b.auto=!!d.au;b.after=d.af||'free'});

@@ -108,7 +108,7 @@
 @media (orientation:landscape) and (max-height:360px){#panel>.prodPanel{gap:3px;padding:6px}.prodPanel .padhint{display:none}}
 </style></head><body><canvas id="c"></canvas><div id="hud"><span id="stats"><span>資金 <b id="hudMoney"></b></span><span id="hudCount"></span><span id="hudTime"></span><span id="hudMode"></span></span><button onclick="switchMode()">指揮</button><button onclick="cycle()">切替</button><button onclick="production()">生産</button><button onclick="orders()">全体指示</button><button onclick="menu()">メニュー</button><button id="swapBtn" onclick="swapPanel()" style="display:none">交代</button><button id="loadBtn" class="cargoBtn" onclick="loadUse()" style="display:none">乗せる</button><button id="unloadBtn" class="cargoBtn" onclick="unloadUse()" style="display:none">降ろす</button><button id="skillBtn" onclick="A('skill')" style="display:none"><span id="skillTxt"></span></button></div><canvas id="mini"></canvas><div id="cmdbar"></div><div id="guide"></div><div id="touch"><div class="stick" id="left"><i></i></div><div class="stick" id="right"><i></i></div></div><div id="panel"></div><div id="sgFace" aria-hidden="true"></div><div id="sgBanner" role="status"></div><div id="toast"></div><div id="tut"></div><script>
 // バージョン：更新（プッシュ）のたびに VERSION と BUILD を上げ、CHANGELOG の見出しにも同じ番号を書く。画像URLにも付けてキャッシュを避ける
-const VERSION='0.45.1',BUILD='2026-12-22',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
+const VERSION='0.45.2',BUILD='2026-12-22',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
 'use strict';
 /* =====================================================================
    TACTICAL COMBAT v0.2  (単一ファイル構成)
@@ -136,6 +136,8 @@ const CARRY={14:{ok:[0],cap:2,r:75},15:{ok:[0],cap:2,r:75},16:{ok:[0,1],cap:2,r:
 const SUB_HIT=[7,10,11,13],SUB_SEE={10:180,11:240},canHit=(i,j)=>M[i][T[j][8]!==4?T[j][8]:j<14?j-6:j-8]||0;
 const shotHits=(i,team,v)=>v.i!==SUB||SUB_HIT.includes(i)||visTo(team,v)||isArc(i)&&elapsed-(lastSeen[team]?.get(v.id)?.at??-9)<2.5?canHit(i,v.i):0;
 const BB_SHOT=485,isArc=i=>i===5||i===12,arcR=i=>i===12?48:32,arcT=(i,d=0)=>i===12?Math.max(.35,d/BB_SHOT):2,shotSpd=i=>i===SUB?200:450;// 曲射（自走砲・戦艦）の爆発半径・着弾までの秒数（戦艦は秒速 BB_SHOT で距離に比例）と弾速。潜水艦は魚雷
+// 爆撃機：投下から着弾まで fall 秒、爆風の半径 r、旋回の速さ turn（ラジアン/秒）
+const BOMB={fall:.6,r:55,turn:1.8};
 // 全兵種・両軍共通：移動速度と攻撃頻度を従来の80%にする。図鑑も同じ実効値を使う。
 const BATTLE_TEMPO=.8;
 for(const t of T){t[4]*=BATTLE_TEMPO;t[6]/=BATTLE_TEMPO}
@@ -308,10 +310,23 @@ function navigate(u,dt){const D=u.dest,dx=D.x-u.x,dy=D.y-u.y,d=Math.hypot(dx,dy)
  move(u,mx,my,dt);
  u.stuckClock=(u.stuckClock||0)+dt;if(cls(u)===4&&Math.abs(angDiff(Math.atan2(my,mx),u.hull))>.6)u.stuckClock=Math.min(u.stuckClock,.3);if(u.stuckClock>=.6){const mv=Math.hypot(u.x-u.sx0,u.y-u.sy0);u.sx0=u.x;u.sy0=u.y;u.stuckClock=0;
   if(mv<6){u.stuckN=(u.stuckN||0)+1;if(d<D.tol+45&&u.stuckN>=2){u.dest=null;u.path=null;u.reached=true;u.stuckN=0;return}const sd=rand()<.5?1:-1;u.sideX=-my*sd;u.sideY=mx*sd;u.sideT=elapsed+(cls(u)===4?1.6:.45);u.repathAt=elapsed+.5}else u.stuckN=0}}
+// 落下中の味方の爆弾がこの敵に与える見込みのダメージ（同じ敵への重ね落としを防ぐ）
+function bombPending(u,e){let n=0;for(const p of shots)if(p.kind==='bomb'&&p.team===u.team){const s=Math.max(0,p.dur-p.t),d=bodyDist(e,p.x-(e.vx||0)*s,p.y-(e.vy||0)*s);if(d<=BOMB.r+e.r)n+=T[p.i][3]*canHit(p.i,e.i)*terrainDamageMultiplier(e)*(1-.5*clamp(d/BOMB.r,0,1))}return Math.min(n,e.hp)}
+// (x,y) で今落としたときに与えられるダメージの見込み（端ほど小さい）。敵の移動を lead 倍で先読みする
+function bombValue(u,x,y,lead=1,sees=e=>visTo(u.team,e)){let n=0;for(const e of units){if(e.team===u.team||e.hp<=0||isAir(e)||Math.abs(e.x-x)>200||Math.abs(e.y-y)>200)continue;const m=canHit(u.i,e.i);if(!m||!sees(e))continue;const s=BOMB.fall*lead,d=bodyDist(e,x-(e.vx||0)*s,y-(e.vy||0)*s);if(d<=BOMB.r+e.r)n+=Math.min(e.hp-bombPending(u,e),T[u.i][3]*m*terrainDamageMultiplier(e))*(1-.5*d/BOMB.r)}return n}
+// 爆撃の操縦：狙う敵の未来位置の真上を通り、効果が一番大きい所で落とす。投下後は味方側へ離れ、次の爆弾が用意できる頃に戻る
+function bomberAct(u,e,dt){const spd=T[u.i][4]*sgUnit(u.team,'spd',u.i),ai=isCpuUnit(u)?diff():null,ld=ai?ai.lead:1,k=effOrder(u).k;let want=null,run=false;
+ if(e&&!u.landed&&k!=='move'&&k!=='retreat'&&k!=='board'){const er=ai?ai.aim*150:0,s=Math.min(.3,dist(u,e)/spd)+BOMB.fall*ld,p={x:clamp(e.x+(e.vx||0)*s+(u.bombEr?.x||0)*er,20,W-20),y:clamp(e.y+(e.vy||0)*s+(u.bombEr?.y||0)*er,20,H-20)},d=dist(u,p),a=Math.atan2(p.y-u.y,p.x-u.x),off=angDiff(a,u.hull),rad=spd/BOMB.turn;
+  if((d+rad*Math.abs(off))/spd>=u.cd||u.cd<=1&&u.bombRun){run=true;const sg=off<0?-1:1,cx=u.x-Math.sin(u.hull)*rad*sg,cy=u.y+Math.cos(u.hull)*rad*sg;in0=Math.hypot(p.x-cx,p.y-cy)/rad;if(Math.abs(off)<.15||in0>1.3)u.bombOut=false;else if(in0<1)u.bombOut=true;want=u.bombOut?u.hull:a}// 旋回の内側にいて届かない敵には、いったん直進して距離を取る
+  else if(k!=='hold'&&k!=='follow'){const F=front[u.team],dx=F?.dx??(u.team?-1:1),dy=F?.dy??0,q=clampPt({x:e.x-dx*300,y:e.y-dy*300});if(dist(u,q)>90)want=Math.atan2(q.y-u.y,q.x-u.x);else want=u.hull+1.2}}
+ if(u.cd<=0&&!u.landed){const now=bombValue(u,u.x,u.y,ld);if(now>0){const st=spd*Math.max(dt,.04),nx=bombValue(u,u.x+Math.cos(u.hull)*st,u.y+Math.sin(u.hull)*st,ld);
+  // 狙いの途中で通りかかった相手には、十分な効果があるときだけ落とす
+  if(nx<=now&&now>=(run?Math.min(e.hp,T[u.i][3]*canHit(u.i,e.i)*terrainDamageMultiplier(e))*.55:100)&&shoot(u,u.hull))u.bombEr={x:rand()*2-1,y:rand()*2-1}}}
+ u.bombRun=run;planeFly(u,dt,want,run?20:60);u.a=u.hull}
 // 飛行機は常時移動。旋回速度制限つきで目標へ向かい、近くでは旋回待機
-function planeFly(u,dt){if(u.landed){const p=u.padPt;if(p){const dx=p.x-u.x,dy=p.y-u.y,d=Math.hypot(dx,dy);if(d>3){const s=Math.min(d,60*dt);u.x+=dx/d*s;u.y+=dy/d*s}}return}
- let want=u.hull;if(u.dest){const dx=u.dest.x-u.x,dy=u.dest.y-u.y;want=Math.hypot(dx,dy)<80?u.hull+1.2:Math.atan2(dy,dx)}
- if(u.x<60||u.x>W-60||u.y<60||u.y>H-60)want=Math.atan2(H/2-u.y,W/2-u.x);const rate=u.i===8?2.6:1.8;u.hull+=clamp(angDiff(want,u.hull),-rate*dt,rate*dt);move(u,Math.cos(u.hull),Math.sin(u.hull),dt)}
+function planeFly(u,dt,want=null,edge=60){if(u.landed){const p=u.padPt;if(p){const dx=p.x-u.x,dy=p.y-u.y,d=Math.hypot(dx,dy);if(d>3){const s=Math.min(d,60*dt);u.x+=dx/d*s;u.y+=dy/d*s}}return}
+ if(want==null){want=u.hull;if(u.dest){const dx=u.dest.x-u.x,dy=u.dest.y-u.y;want=Math.hypot(dx,dy)<80?u.hull+1.2:Math.atan2(dy,dx)}}
+ if(u.x<edge||u.x>W-edge||u.y<edge||u.y>H-edge)want=Math.atan2(H/2-u.y,W/2-u.x);const rate=u.i===8?2.6:BOMB.turn;u.hull+=clamp(angDiff(want,u.hull),-rate*dt,rate*dt);move(u,Math.cos(u.hull),Math.sin(u.hull),dt)}
 
 // ---------- 4 ユニット生成・移動・射撃 ----------
 function spawn(i,team,x,y,hp){let u={id:nextId++,i,team,x,y,hp:hp??T[i][2],a:team?Math.PI:0,hull:team?Math.PI:0,cd:0,r:unitR(i),order:{k:'free'},retreatAt:team===0||net.role?cfg.retreat/100:diff().retreat,thinkT:rand()*.25,px:x,py:y,vx:0,vy:0,sx0:x,sy0:y};units.push(u);unitMap.set(u.id,u);return u}
@@ -333,7 +348,7 @@ function muzzle(u,a=u.a){const i=u.i,L=ART.img[i],tl=tiltOf();let x=u.x,y=u.y,h=
  return{x,y,h}}
 function shoot(u,a,pt){let t=T[u.i];if(u.cd>0||!t[3])return false;const elite=sgOf(u.team)?.id==='gouka'?(sgActive(u.team)?1.4:u.hp>=t[2]*.8?1.3:1):1;u.cd=t[6]*sgMul(u.team,'cd');u.a=a;u.revealT=REVEAL_T;const mz=muzzle(u,a);if(u.i!==9&&(net.role==='host'||seen(u)||u.team===0))effects.push({x:mz.x,y:mz.y,h:mz.h,r:u.i<2?5:12,t:0,dur:.16,flash:1,a,vt:[visTo(0,u),visTo(1,u)]});
  if(isArc(u.i)){const d=pt?clamp(Math.hypot(pt.x-u.x,pt.y-u.y),120,(t[5]*sgMul(u.team,'range'))):(t[5]*sgMul(u.team,'range'))*.7;shots.push({kind:'shell',x:mz.x,y:mz.y,sx:mz.x,sy:mz.y,h:mz.h,tx:clamp(u.x+Math.cos(a)*d,0,W),ty:clamp(u.y+Math.sin(a)*d,0,H),t:0,dur:arcT(u.i,d),team:u.team,pl:u.pl,i:u.i,elite,life:1})}
- else if(u.i===9)shots.push({kind:'bomb',x:u.x,y:u.y,h:mz.h,t:0,dur:.6,team:u.team,pl:u.pl,i:u.i,elite,life:1});
+ else if(u.i===9)shots.push({kind:'bomb',x:u.x,y:u.y,h:mz.h,t:0,dur:BOMB.fall,team:u.team,pl:u.pl,i:u.i,elite,life:1});
  else shots.push({x:mz.x,y:mz.y,h:mz.h,a,team:u.team,pl:u.pl,i:u.i,elite,life:(t[5]*sgMul(u.team,'range'))/shotSpd(u.i),speed:shotSpd(u.i)});return true}
 // 当たり判定までの距離。艦船は細長いので船体の中心線からの距離で測る
 function bodyDist(v,x,y){if(cls(v)!==4)return Math.hypot(v.x-x,v.y-y);const h=Math.max(0,SHIP[v.i].len/2-v.r),ca=Math.cos(v.hull),sa=Math.sin(v.hull),t=clamp((x-v.x)*ca+(y-v.y)*sa,-h,h);return Math.hypot(v.x+ca*t-x,v.y+sa*t-y)}
@@ -434,7 +449,7 @@ function setRetreatCore(v){const sel=getSel();for(const u of sel)u.retreatAt=v/1
 function nearestEnemy(u,f,maxD){let b=null,bd=maxD;for(const e of units){if(e.team===u.team||!visTo(u.team,e)||!f(e))continue;const d=dist(u,e);if(d<bd){bd=d;b=e}}return b}
 function nearestFriend(u,f,maxD){let b=null,bd=maxD;for(const e of units){if(e===u||e.team!==u.team||!f(e))continue;const d=dist(u,e);if(d<bd){bd=d;b=e}}return b}
 const clusterCount=(e,r)=>units.reduce((n,v)=>n+(v!==e&&v.team===e.team&&!isAir(v)&&dist(v,e)<r),0);
-function pickTarget(u,maxD,C,cr){let best=null,bs=Infinity;u.cpuF=isCpuUnit(u)?diff().focus:0;for(const e of units){if(e.team===u.team||e.hp<=0||!visTo(u.team,e))continue;const ek=T[e.i][8];if(!canHit(u.i,e.i))continue;const d=dist(u,e);if(d>maxD||(C&&dist(C,e)>cr))continue;
+function pickTarget(u,maxD,C,cr){let best=null,bs=Infinity;u.cpuF=isCpuUnit(u)?diff().focus:0;for(const e of units){if(e.team===u.team||e.hp<=0||!visTo(u.team,e))continue;const ek=T[e.i][8];if(!canHit(u.i,e.i)||u.i===9&&bombPending(u,e)>=e.hp)continue;const d=dist(u,e);if(d>maxD||(C&&dist(C,e)>cr))continue;
   // 海と陸をまたぐ相手は、射程まで近づけるときだけ狙う
   if((ek===4)!==(cls(u)===4)&&!isAir(u)&&!isAir(e)){const R=T[u.i][5]*sgMul(u.team,'range');if(d>R&&(ek===4||dist(seaNear(e)||u,e)>R*.9))continue}
   let p=PRIO[u.i][ek];if(ek===4)p*=canHit(u.i,e.i);if(ek===0&&bases.some(b=>b.team===u.team&&isFac(b)&&sealer(b,e)))p*=2.5;if(u.i===3&&e.i===5)p*=2;if(u.i===7&&units.some(v=>v.team===e.team&&v.i===6&&dist(v,e)<300))p*=.4;if(u.i===9)p*=1+clusterCount(e,70);if(e.id===u.tgt)p*=1.3;if(u.cpuF)p*=1+u.cpuF*clamp(1-e.hp/T[e.i][2],0,1);if(p<=0)continue;const s=d/p;if(s<bs){bs=s;best=e}}return best}
@@ -473,7 +488,7 @@ function runOrder(u,o){const t=T[u.i],R=(t[5]*sgMul(u.team,'range')),own=o===u.o
   const b=facPt(bases[fb],u),s=slot(u.id,spacing(u)*.6),px=b.x+s.x,py=b.y+s.y,d=dist(u,b);tgtIn(R);
   if(cls(u)===3){if(d<110||u.landed){u.landed=true;u.padPt={x:px,y:py};clearDest(u)}else setDest(u,px,py,20)}else holdAt(u,px,py,10);
   if(d<(cls(u)===4?DOCK_R:55)&&u.hp>=t[2]-.01){u.landed=false;if(o.auto)endRetreat(u,false);else if(own)u.order={k:'defend',bid:fb}}return}
- case'hold':tgtIn(R);holdAt(u,o.x??u.x,o.y??u.y,10);return;
+ case'hold':if(u.i===9)u.tgt=pickTarget(u,900,{x:o.x??u.x,y:o.y??u.y},R+160)?.id??null;else tgtIn(R);holdAt(u,o.x??u.x,o.y??u.y,10);return;
  case'move':tgtIn(R);holdAt(u,o.x,o.y,cls(u)===3?30:10);if(own&&o.then&&arrived(u,o)){u.order=o.then;u.thinkT=0}return;
  case'attack':{if(o.uid!=null){const e=unitMap.get(o.uid);if(!e||e.hp<=0){if(own)u.order={k:'free'};return}if(!canHit(u.i,e.i)){if(own)u.order={k:'attack',x:e.x,y:e.y};return}u.tgt=e.id;engagePos(u,e);return}
   const e=pickTarget(u,R+180);if(e){u.tgt=e.id;engagePos(u,e);return}u.tgt=null;holdAt(u,o.x,o.y,14);if(own&&arrived(u,o)){u.order=o.front?{k:'free'}:{k:'defend',x:o.x,y:o.y};u.thinkT=0}return}
@@ -482,7 +497,7 @@ function runOrder(u,o){const t=T[u.i],R=(t[5]*sgMul(u.team,'range')),own=o===u.o
   u.tgt=null;const s=slot(u.id,spacing(u)*1.4),q=clampPt({x:C.x+s.x,y:C.y+s.y});holdAt(u,q.x,q.y,12);return}
  case'capture':{const b=bases[o.bid];if(!b){if(own)u.order={k:'free'};return}if(b.team===u.team){if(own){u.order={k:'defend',bid:o.bid};u.thinkT=0}else runOrder(u,{k:'defend',bid:o.bid});return}
   if(cls(u)===0){tgtIn(R);const s=slot(u.id,9);holdAt(u,b.x+s.x,b.y+s.y,6);return}runOrder(u,{k:'defend',bid:o.bid});return}
- case'follow':{const L=unitMap.get(o.uid);if(!L||L.hp<=0||L===u){if(own)u.order={k:'free'};return}tgtIn(R+40);if(cls(u)===3){setDest(u,L.x,L.y,60);return}const s=slot(u.id,spacing(u)*1.5),p=clampPt({x:L.x+s.x,y:L.y+s.y});if(dist(u,p)>45)setDest(u,p.x,p.y,20);else clearDest(u);return}
+ case'follow':{const L=unitMap.get(o.uid);if(!L||L.hp<=0||L===u){if(own)u.order={k:'free'};return}if(u.i===9)u.tgt=pickTarget(u,900,L,R+160)?.id??null;else tgtIn(R+40);if(cls(u)===3){setDest(u,L.x,L.y,60);return}const s=slot(u.id,spacing(u)*1.5),p=clampPt({x:L.x+s.x,y:L.y+s.y});if(dist(u,p)>45)setDest(u,p.x,p.y,20);else clearDest(u);return}
  case'board':{const L=unitMap.get(o.uid);if(!L||!canCarry(L,u)||o.t&&elapsed>o.t){if(own){u.order={k:'free'};if(!o.t)notify(u.team,T[u.i][0]+'は乗れませんでした')}return}if(loadNear(L,u)){board(L,u);return}tgtIn(R);setDest(u,L.x,L.y,cls(u)===3?60:10);if(u.reached)u.goalPt=null;return}
  case'unload':{u.tgt=null;if(!cargoN(u)){if(own)u.order={k:'free'};return}if(u.i===CV){unload(u,o,{k:'attack',x:o.x,y:o.y});if(!cargoN(u))u.order={k:'hold',x:u.x,y:u.y};return}
   const g=cls(u)===4?seaNear(o)||u:o;setDest(u,g.x,g.y,12);if(dist(u,g)<45||u.reached){unload(u,o);if(!cargoN(u))u.order={k:'free'};else{u.order={k:'hold',x:u.x,y:u.y};notify(u.team,T[u.i][0]+'：降ろせる場所が足りません')}}return}
@@ -583,12 +598,10 @@ function autoBehavior(u){const t=T[u.i],R=(t[5]*sgMul(u.team,'range')),F=front[u
   default:p=bestCluster(u.team)||{x:F.fx,y:F.fy}}
  p=clampPt(p);setDest(u,p.x,p.y,tol)}
 // 毎フレームの行動：射撃・移動・向き
-function act(u,dt){const t=T[u.i],k=t[8],e=u.tgt!=null?unitMap.get(u.tgt):null;let firing=false;
+function act(u,dt){const t=T[u.i],k=t[8],e=u.tgt!=null?unitMap.get(u.tgt):null;let firing=false;if(u.i===9){bomberAct(u,e&&e.hp>0&&canHit(9,e.i)?e:null,dt);return}
  if(e&&e.hp>0&&canHit(u.i,e.i)>0){const d=dist(u,e),a=Math.atan2(e.y-u.y,e.x-u.x);
-  if(u.i===9){if(d<40)firing=shoot(u,u.hull)}
-  else if(d<(t[5]*sgMul(u.team,'range'))&&!(isArc(u.i)&&d<120)){u.a=a;const ai=u.cd<=0&&isCpuUnit(u)?diff():null,er=ai?(rand()*2-1)*ai.aim:0;if(isArc(u.i)){const pt=lead(e,arcT(u.i,d));shoot(u,Math.atan2(pt.y-u.y,pt.x-u.x)+er,ai&&ai.aim?clampPt({x:pt.x+(rand()*2-1)*ai.aim*d,y:pt.y+(rand()*2-1)*ai.aim*d}):pt)}else{let sa=a;if(ai&&ai.lead){const q=lead(e,d/shotSpd(u.i)*ai.lead);sa=Math.atan2(q.y-u.y,q.x-u.x)}shoot(u,sa+er)}firing=true}
+  if(d<(t[5]*sgMul(u.team,'range'))&&!(isArc(u.i)&&d<120)){u.a=a;const ai=u.cd<=0&&isCpuUnit(u)?diff():null,er=ai?(rand()*2-1)*ai.aim:0;if(isArc(u.i)){const pt=lead(e,arcT(u.i,d));shoot(u,Math.atan2(pt.y-u.y,pt.x-u.x)+er,ai&&ai.aim?clampPt({x:pt.x+(rand()*2-1)*ai.aim*d,y:pt.y+(rand()*2-1)*ai.aim*d}):pt)}else{let sa=a;if(ai&&ai.lead){const q=lead(e,d/shotSpd(u.i)*ai.lead);sa=Math.atan2(q.y-u.y,q.x-u.x)}shoot(u,sa+er)}firing=true}
   else if(d<(t[5]*sgMul(u.team,'range'))+150)u.a=a}
- if(u.i===9&&u.cd<=0&&nearestEnemy(u,x=>canHit(9,x.i)>0,35))shoot(u,u.hull);
  if(u.pushT>0){u.pushT-=dt;if(!u.dest&&(k<2||k===4))move(u,u.push.x,u.push.y,dt*.7)}
  if(!(e&&e.hp>0&&dist(u,e)<t[5]*sgMul(u.team,'range')+150)&&(u.dest||k===3))u.a+=clamp(angDiff(u.hull,u.a),-3*dt,3*dt);// 交戦していない移動中は進む方向を向く（夜モードの視界の向き）
  if(k===3)planeFly(u,dt);else if(u.dest)navigate(u,dt);else if(firing&&u.i===4)u.hull+=clamp(angDiff(u.a,u.hull),-1.6*dt,1.6*dt)}// 重戦車は正面装甲を敵へ
@@ -802,7 +815,7 @@ function update(dt){elapsed+=dt;netRD=net.role==='host'?remoteDirect():null;for(
   if(netRD&&netRD.has(u.id)){const I=netRD.get(u.id).in||{};u.wasDirect=true;u.landed=false;let dx=clamp(+I.dx||0,-1.5,1.5),dy=clamp(+I.dy||0,-1.5,1.5);if(t[8]===3&&!dx&&!dy){dx=Math.cos(u.hull);dy=Math.sin(u.hull)}move(u,dx,dy,dt);if(Number.isFinite(I.a))u.a=I.a;if(I.f)shoot(u,u.a,I.pt&&Number.isFinite(I.pt.x)?clampPt(I.pt):null);continue}
   if(training&&u.team===1)continue;if((u.thinkT-=dt)<=0){u.thinkT=isCpuUnit(u)?diff().think:.25;think(u);if(u.aboard)continue}act(u,dt)}
  for(let b of bases){let a=units.filter(u=>T[u.i][8]===0&&dist(u,b)<42),s=new Set(a.map(u=>u.team));if(s.size===1&&a[0].team!==b.team&&!(tut&&b.type==='司令部')){if(b.by!==a[0].team){b.by=a[0].team;b.p=0}b.p+=dt*sgMul(a[0].team,'cap');if(b.p>=(b.team<0?10:20)){let old=b.team;stOf(stKey(b.by,a[0].pl)).cap++;brAdd(b.by,a[0].i,'cap');b.team=b.by;b.p=0;b.repeat=-1;b.auto=false;b.rally=null;b.after='free';miniDirty=true;if(b.type==='司令部'&&old>=0&&(!camp||b.team===1||camp.m.goal==='hq')){end(b.team===0);return}}}else if(s.size===0)b.p=Math.max(0,b.p-dt)}
- for(let p of shots){if(p.kind){p.t+=dt;if(p.kind==='shell'){const k=Math.min(1,p.t/p.dur);p.x=p.sx+(p.tx-p.sx)*k;p.y=p.sy+(p.ty-p.sy)*k;if(k>=1){splash(p.tx,p.ty,arcR(p.i),p.team,p.i,p.pl,p.elite);p.life=0}}else if(p.t>=p.dur){splash(p.x,p.y,55,p.team,p.i,p.pl,p.elite);p.life=0}continue}
+ for(let p of shots){if(p.kind){p.t+=dt;if(p.kind==='shell'){const k=Math.min(1,p.t/p.dur);p.x=p.sx+(p.tx-p.sx)*k;p.y=p.sy+(p.ty-p.sy)*k;if(k>=1){splash(p.tx,p.ty,arcR(p.i),p.team,p.i,p.pl,p.elite);p.life=0}}else if(p.t>=p.dur){splash(p.x,p.y,BOMB.r,p.team,p.i,p.pl,p.elite);p.life=0}continue}
   p.life-=dt;p.x+=Math.cos(p.a)*p.speed*dt;p.y+=Math.sin(p.a)*p.speed*dt;if(p.i===SUB&&groundAt(p.x,p.y)!==6){p.life=0;effects.push({x:p.x,y:p.y,r:12,t:0,dur:.3,hit:1});continue}let v=units.find(u=>u.team!==p.team&&shotHits(p.i,p.team,u)>0&&bodyDist(u,p.x,p.y)<u.r+5);if(v){let angle=Math.abs(Math.atan2(Math.sin(p.a+Math.PI-v.hull),Math.cos(p.a+Math.PI-v.hull)));hurt(v,(p.elite||1)*T[p.i][3]*canHit(p.i,v.i)*(T[v.i][8]===1&&p.i!==5?(angle>2.35?1.5*sgMul(p.team,'flank'):angle>.78?1.25*sgMul(p.team,'flank'):1):1),p.team,p.pl,p.i);p.life=0}else if(p.i!==5&&T[p.i][8]<2){let o=terrain.find(o=>o.hp>0&&!o.forest&&dist(o,p)<o.r);if(o){if(!o.rock){o.hp-=T[p.i][3];if(o.hp<=0)terrainBroken()}p.life=0}}}
  shots=shots.filter(p=>p.life>0);for(const e of effects)e.t+=dt;effects=effects.filter(e=>e.t<e.dur);
  for(const u of units)if(u.hp<=0){unitMap.delete(u.id);stOf(stKey(u.team,u.pl)).loss++;brAdd(u.team,u.i,'loss');if(u.lastBy!=null)stOf(u.lastBy).kills++;effects.push({x:u.x,y:u.y,h:ALT[u.i]*(u.landed?0:1),r:u.r*2.2,t:0,dur:.9,blast:1,vt:[visTo(0,u),visTo(1,u)]});notify(u.team,T[u.i][0]+'が撃破されました'+(cargoN(u)?`（載せていた${u.cargo.map(v=>T[v.i][0]).join('・')}も失いました）`:''));for(const v of u.cargo||[]){v.hp=0;stOf(stKey(v.team,v.pl)).loss++;brAdd(v.team,v.i,'loss');if(u.lastBy!=null)stOf(u.lastBy).kills++}}
@@ -1059,10 +1072,10 @@ function drawOrders(){const lw=Math.max(1.5,1.6/cam.z);for(const u of units){if(
   if(sel&&u.path&&u.dest&&!isAir(u)){g.globalAlpha=.55;g.strokeStyle='#ffffff';g.setLineDash([2*lw,4*lw]);g.beginPath();g.moveTo(u.x,u.y);for(let k=u.pi;k<u.path.length;k++)g.lineTo(u.path[k].x,u.path[k].y);g.stroke();g.setLineDash([])}}g.globalAlpha=1}
 // 直接操作中の照準：砲口から射程の端まで点線、先端に照準マーク。線上の見えている敵を捉えたら赤くしてその敵に表示
 function drawAim(u,tl){if(isLoader(u)){g.save();g.strokeStyle='#c9a2ff';g.globalAlpha=.6;g.lineWidth=Math.max(1.2,1.4/cam.z);g.setLineDash([6,6]);g.beginPath();g.arc(u.x,u.y,CARRY[u.i].r,0,7);g.stroke();g.restore()}if(!T[u.i][3])return;const t=T[u.i],mz=muzzle(u),lw=Math.max(1.2,1.4/cam.z);let ex,ey,hit=null,h=mz.h/tl;
- if(u.i===9){ex=u.x;ey=u.y;h=0}else if(isArc(u.i)){const pt=directAimPoint(u),d=pt?clamp(Math.hypot(pt.x-u.x,pt.y-u.y),120,(t[5]*sgMul(u.team,'range'))):(t[5]*sgMul(u.team,'range'))*.7;ex=u.x+Math.cos(u.a)*d;ey=u.y+Math.sin(u.a)*d;h=0}
+ if(u.i===9){ex=u.x;ey=u.y;h=0;hit=bombValue(u,ex,ey,1,seen)>0}else if(isArc(u.i)){const pt=directAimPoint(u),d=pt?clamp(Math.hypot(pt.x-u.x,pt.y-u.y),120,(t[5]*sgMul(u.team,'range'))):(t[5]*sgMul(u.team,'range'))*.7;ex=u.x+Math.cos(u.a)*d;ey=u.y+Math.sin(u.a)*d;h=0}
  else{const R=(t[5]*sgMul(u.team,'range')),ca=Math.cos(u.a),sa=Math.sin(u.a);let best=R;for(const e of units){if(e.team===u.team||!seen(e)||!canHit(u.i,e.i))continue;const vx=e.x-mz.x,vy=e.y-mz.y,along=vx*ca+vy*sa,off=Math.abs(-vx*sa+vy*ca);if(along>0&&along<best&&off<e.r+4){best=along;hit=e}}ex=mz.x+ca*best;ey=mz.y+sa*best}
  const col=hit?'#ff5a4a':'#ffdf70';g.save();g.globalAlpha=.75;g.strokeStyle=col;g.lineWidth=lw;if(u.i!==9&&!isArc(u.i)){g.setLineDash([lw*4,lw*4]);g.beginPath();g.moveTo(mz.x,mz.y-h);g.lineTo(ex,ey-h);g.stroke();g.setLineDash([])}
- const rr=isArc(u.i)?arcR(u.i):u.i===9?55:hit?hit.r+6:10;g.globalAlpha=.9;g.beginPath();g.arc(ex,ey-h,rr,0,7);g.stroke();g.beginPath();g.moveTo(ex-rr-5,ey-h);g.lineTo(ex-rr+4,ey-h);g.moveTo(ex+rr-4,ey-h);g.lineTo(ex+rr+5,ey-h);g.moveTo(ex,ey-h-rr-5);g.lineTo(ex,ey-h-rr+4);g.moveTo(ex,ey-h+rr-4);g.lineTo(ex,ey-h+rr+5);g.stroke();g.restore()}
+ const rr=isArc(u.i)?arcR(u.i):u.i===9?BOMB.r:hit?hit.r+6:10;g.globalAlpha=.9;g.beginPath();g.arc(ex,ey-h,rr,0,7);g.stroke();g.beginPath();g.moveTo(ex-rr-5,ey-h);g.lineTo(ex-rr+4,ey-h);g.moveTo(ex+rr-4,ey-h);g.lineTo(ex+rr+5,ey-h);g.moveTo(ex,ey-h-rr-5);g.lineTo(ex,ey-h-rr+4);g.moveTo(ex,ey-h+rr-4);g.lineTo(ex,ey-h+rr+5);g.stroke();g.restore()}
 function drawBadge(u){const o=effOrder(u);if(o.k==='free')return;const s=clamp(15/cam.z,14,34),x=u.x+u.r*.4,y=u.y-u.r-ALT[u.i]-12-s;g.fillStyle=ORDER_COLOR[o.k];g.fillRect(x,y,s,s);g.strokeStyle='#111';g.lineWidth=1;g.strokeRect(x,y,s,s);g.fillStyle='#111';g.font=`bold ${Math.round(s*.75)}px sans-serif`;g.textAlign='center';g.textBaseline='middle';g.save();g.translate(x+s/2,y+s/2+1);g.scale(1,1/tiltOf());g.fillText(ORDER_BY[o.k].ic,0,0);g.restore();g.textBaseline='alphabetic'}
 // 艦船の影と航跡（白い波）
 function drawWake(u,hi){const S=SHIP[u.i],sw=S.w*BEAM[u.i],h=S.len/2,v=clamp(Math.hypot(u.vx||0,u.vy||0)/40,0,1);g.save();g.translate(u.x,u.y);g.rotate(u.hull);if(hi){g.fillStyle='#0a243055';g.beginPath();g.ellipse(0,4,h*1.02,sw*.62,0,0,7);g.fill()}

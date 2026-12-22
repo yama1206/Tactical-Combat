@@ -8,7 +8,7 @@ const url=`http://127.0.0.1:${server.address().port}/index.html?net=local`,error
 const partSim=async()=>{const page=await browser.newPage({viewport:{width:1280,height:800}});page.on('pageerror',e=>errors.push(e.message));await page.goto(url);await page.waitForTimeout(800);
 const R=await page.evaluate(names=>{const out={};cfg.fog=false;cfg.funds=200000;cfg.deploy=16;cfg.cap=36;
  const step=(sec,f)=>{for(let k=0;k<sec*30&&running;k++){update(1/30);if(f)f(k)}};
- out.tempo=T[10][4]===110*.8&&T[12][6]===4/.8;out.art=!!ART.img[12].main&&!!ART.img[12].turret;
+ out.tempo=T[10][4]===110*.8&&T[12][6]===4/.8;out.art=[[10,'radar'],[11,'radar'],[11,'tubes'],[12,'turret']].every(([i,n])=>ART.img[i].main&&ART.img[i].turret&&ART.img[i].mark&&ART.img[i][n]);
  // 港の無いマップでは編成・生産できない
  cfg.map='平原';formation(false);out.noShipForm=panel.querySelectorAll('.units .ub').length===10;start(false,[12,0]);out.noShipStart=units.filter(u=>u.team===0).length===1&&units[0].i===0;running=false;
  for(const n of names){const r=out[n]={};cfg.map=n;formation(false);r.form=panel.querySelectorAll('.units .ub').length===14;

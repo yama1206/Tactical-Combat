@@ -107,7 +107,7 @@
 @media (orientation:landscape) and (max-height:360px){#panel>.prodPanel{gap:3px;padding:6px}.prodPanel .padhint{display:none}}
 </style></head><body><canvas id="c"></canvas><div id="hud"><span id="stats"><span>資金 <b id="hudMoney"></b></span><span id="hudCount"></span><span id="hudTime"></span><span id="hudMode"></span></span><button onclick="switchMode()">指揮</button><button onclick="cycle()">切替</button><button onclick="production()">生産</button><button onclick="orders()">全体指示</button><button onclick="menu()">メニュー</button><button id="swapBtn" onclick="swapPanel()" style="display:none">交代</button><button id="skillBtn" onclick="A('skill')" style="display:none"><span id="skillTxt"></span></button></div><canvas id="mini"></canvas><div id="cmdbar"></div><div id="guide"></div><div id="touch"><div class="stick" id="left"><i></i></div><div class="stick" id="right"><i></i></div></div><div id="panel"></div><div id="sgFace" aria-hidden="true"></div><div id="sgBanner" role="status"></div><div id="toast"></div><div id="tut"></div><script>
 // バージョン：更新（プッシュ）のたびに VERSION と BUILD を上げ、CHANGELOG の見出しにも同じ番号を書く。画像URLにも付けてキャッシュを避ける
-const VERSION='0.40.1',BUILD='2026-12-22',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
+const VERSION='0.41.0',BUILD='2026-12-22',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
 'use strict';
 /* =====================================================================
    TACTICAL COMBAT v0.2  (単一ファイル構成)
@@ -127,7 +127,7 @@ try{Object.assign(cfg,JSON.parse(localStorage.tc||'{}'));if(!localStorage.tcInco
 // 兵種: 名前,価格,HP,攻撃,速度,射程,攻撃間隔,生産秒,区分(0歩兵/1車両/2ヘリ/3飛行機/4艦船)。M=相性倍率[歩兵,車両,ヘリ,飛行機,艦船]
 const T=[['歩兵',1000,120,8,45,100,.4,8,0],['対戦車歩兵',3000,120,35,40,180,2,15,0],['偵察車',4000,180,15,120,150,.3,15,1],['軽戦車',7000,300,50,90,220,1.5,22,1],['重戦車',18000,650,120,40,250,3,45,1],['自走砲',9000,150,100,45,500,4,30,1],['対空車両',8000,250,20,80,300,.3,22,1],['戦闘ヘリ',12000,250,60,130,230,1.5,30,2],['戦闘機',20000,300,100,220,300,1,45,3],['爆撃機',22000,400,200,160,100,5,52,3],['巡視艇',5000,200,18,110,220,.3,18,4],['駆逐艦',14000,420,55,75,300,1.5,34,4],['戦艦',28000,900,140,35,420,4,60,4],['潜水艦',16000,250,130,50,240,3.5,38,4]],M=[[1,.1,.1,0,0],[.5,1,0,0,.6],[2,.3,.25,0,0],[1.5,1,0,0,.6],[1.5,1,0,0,.8],[1,1,0,0,.8],[1.5,.25,2,2,0],[1.5,1,.5,0,1],[0,0,1.5,1,0],[1.5,1.5,0,0,1.5],[1.5,.3,1.2,1,.6],[.8,.7,.6,.6,1.2],[1,1,0,0,1.2],[0,0,0,0,1.6]];
 // 艦船（v0.40.0）：海（地面6）だけを進む。r=当たり判定 len/w=見た目の長さと幅 turn=旋回の速さ(ラジアン/秒)
-const SHIP={10:{r:11,len:46,w:15,turn:3.2},11:{r:16,len:86,w:20,turn:1.9},12:{r:22,len:130,w:26,turn:1},13:{r:13,len:68,w:15,turn:1.6}},SUB=13,DOCK_R=130;
+const SHIP={10:{r:11,len:46,w:19,turn:3.2},11:{r:16,len:86,w:19,turn:1.9},12:{r:22,len:130,w:26,turn:1},13:{r:13,len:68,w:15,turn:1.6}},SUB=13,DOCK_R=130;
 // 潜水艦に攻撃を当てられるのは 戦闘ヘリ・巡視艇・駆逐艦・潜水艦 だけ。canHit=その兵種への相性倍率（0=攻撃不可）
 const SUB_HIT=[7,10,11,13],SUB_SEE={10:180,11:240},canHit=(i,j)=>j===SUB&&!SUB_HIT.includes(i)?0:M[i][T[j][8]];
 const isArc=i=>i===5||i===12,arcR=i=>i===12?48:32,shotSpd=i=>i===SUB?200:450;// 曲射（自走砲・戦艦）の爆発半径と弾速。潜水艦は魚雷
@@ -1224,8 +1224,9 @@ const ART={dir:'assets/units/',keys:['infantry','at_infantry','recon','light_tan
   bomber:[{n:'hull',main:1,paint:1,thick:2},{n:'prop',rot:'spin',speed:35,scale:.45,ats:[[94,-108],[94,-58],[94,49],[94,99]]}],
   // 戦艦は 2026-12-22 りょうさん提供シートから切り出し（船体・三連装砲塔・白い枠）
   // 艦船（v0.40.0）。turret は砲身込みの砲塔1枚を ats の全位置に置く（回転の中心＝キャンバス中心、muzzle=砲口までの長さ）
-  patrol_boat:[{n:'hull',main:1,paint:1,thick:2},{n:'mark',tint:1},{n:'turret',paint:1,rot:'turret',ats:[[110,0]],muzzle:60,lift:3,thick:1}],
-  destroyer:[{n:'hull',main:1,paint:1,thick:3},{n:'mark',tint:1},{n:'turret',paint:1,rot:'turret',ats:[[128,0],[-150,0]],muzzle:60,lift:4,thick:2}],
+  // 巡視艇・駆逐艦は 2026-12-22 りょうさん提供シートから切り出し（砲塔・発射管・レーダーは船体の台座に合わせて縮小）
+  patrol_boat:[{n:'hull',main:1,paint:1,paintA:.3,thick:2},{n:'mark',tint:1},{n:'radar',rot:'spin',speed:2.2,at:[-82,0],scale:.75,lift:4},{n:'turret',paint:1,paintA:.6,rot:'turret',ats:[[125,0]],scale:.75,muzzle:91,lift:3,thick:1}],
+  destroyer:[{n:'hull',main:1,paint:1,paintA:.3,thick:3},{n:'mark',tint:1},{n:'tubes',at:[-84,0],scale:.4,lift:2,thick:1},{n:'radar',rot:'spin',speed:1.8,at:[39,0],scale:.42,lift:5},{n:'turret',paint:1,paintA:.6,rot:'turret',ats:[[123,0],[-146,0]],scale:.58,muzzle:67,lift:3,thick:2}],
   battleship:[{n:'hull',main:1,paint:1,paintA:.22,thick:4},{n:'mark',tint:1},{n:'turret',paint:1,paintA:.55,rot:'turret',ats:[[112,0],[-134,0]],muzzle:84,lift:4,thick:3}],
   submarine:[{n:'hull',main:1,paint:1,paintA:.6,thick:1},{n:'mark',tint:1}]}};
 // 読み込み後、表示解像度へ縮小した版を軍ごとに1回だけ作ってキャッシュ（op: null=縮小のみ / ['paint',軍,濃さ] / ['tint',軍] / ['shade']）

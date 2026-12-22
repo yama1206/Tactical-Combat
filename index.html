@@ -108,7 +108,7 @@
 @media (orientation:landscape) and (max-height:360px){#panel>.prodPanel{gap:3px;padding:6px}.prodPanel .padhint{display:none}}
 </style></head><body><canvas id="c"></canvas><div id="hud"><span id="stats"><span>資金 <b id="hudMoney"></b></span><span id="hudCount"></span><span id="hudTime"></span><span id="hudMode"></span></span><button onclick="switchMode()">指揮</button><button onclick="cycle()">切替</button><button onclick="production()">生産</button><button onclick="orders()">全体指示</button><button onclick="menu()">メニュー</button><button id="swapBtn" onclick="swapPanel()" style="display:none">交代</button><button id="loadBtn" class="cargoBtn" onclick="loadUse()" style="display:none">乗せる</button><button id="unloadBtn" class="cargoBtn" onclick="unloadUse()" style="display:none">降ろす</button><button id="skillBtn" onclick="A('skill')" style="display:none"><span id="skillTxt"></span></button></div><canvas id="mini"></canvas><div id="cmdbar"></div><div id="guide"></div><div id="touch"><div class="stick" id="left"><i></i></div><div class="stick" id="right"><i></i></div></div><div id="panel"></div><div id="sgFace" aria-hidden="true"></div><div id="sgBanner" role="status"></div><div id="toast"></div><div id="tut"></div><script>
 // バージョン：更新（プッシュ）のたびに VERSION と BUILD を上げ、CHANGELOG の見出しにも同じ番号を書く。画像URLにも付けてキャッシュを避ける
-const VERSION='0.46.1',BUILD='2026-12-22',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
+const VERSION='0.47.0',BUILD='2026-12-22',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
 'use strict';
 /* =====================================================================
    TACTICAL COMBAT v0.2  (単一ファイル構成)
@@ -246,13 +246,13 @@ function makeBases(name,team=0){return baseLayout(name).map(([x,y,t,type])=>({x,
 function configureBattleMap(){if(!MAPS[cfg.map])cfg.map='河川';[W,H]=mapSize(cfg.map);resetNav();cam={x:W/2,y:H/2,z:1};cursor={x:W/2,y:H/2};mapDirty=miniDirty=true}
 const MAP_NAMES=Object.keys(MAPS),curMap=()=>MAPS[cfg.map]||MAPS['河川'];
 // ---------- 2b 自作マップ（v0.46.0）：100×100の正方形パネルを並べたマップ ----------
-// 定義 {id,n:名前,sz:大きさ,g:地面,t:パネルの文字列（左上から右へ）,b:[[列,行,軍,種類],...]}。localStorage.tcMaps に保存し、MAPS には 'my:'+id で登録する
+// 定義 {id,n:名前,sz:大きさ,g:最初の地面,gd:マスごとの地面（g草地 o荒れ地 p舗装。見た目だけ）,t:パネルの文字列（左上から右へ）,b:[[列,行,軍,種類],...]}。localStorage.tcMaps に保存し、MAPS には 'my:'+id で登録する
 // 地形の種類 g は groundAt と同じ番号。森・岩・建物は平地の上の散在物（genObstacles）になる
-const TILE=100,TILE_SIZES={s:[18,11,'小'],m:[24,16,'中'],l:[30,20,'大']},TILE_G={'.':0,r:1,w:2,b:3,f:4,m:5,s:6,x:7,t:0,k:0,h:0},TILE_BASES=['司令部','工場','空港','都市','港'],TILE_BLOCK='wmsxkht',MAP_BASE_MAX=24,MY_MAP_MAX=20;
+const TILE=100,TILE_SIZES={s:[18,11,'小'],m:[24,16,'中'],l:[30,20,'大']},TILE_G={'.':0,r:1,w:2,b:3,f:4,m:5,s:6,x:7,t:0,k:0,h:0},TILE_BASES=['司令部','工場','空港','都市','港'],TILE_BLOCK='wmsxkht',GROUND={g:['grass','#778a56'],o:['rough','#8a8068'],p:['pavement','#9a958a']},groundKey=g=>Object.keys(GROUND).find(k=>GROUND[k][0]===g)||'g',MAP_BASE_MAX=24,MY_MAP_MAX=20;
 // 外から来たデータ（保存・通信）を検査して作り直す。形が違えば null
 function mapNormalize(d){if(!d||typeof d!=='object'||!Object.hasOwn(TILE_SIZES,d.sz)||typeof d.t!=='string')return null;const[cw,ch]=TILE_SIZES[d.sz];if(d.t.length!==cw*ch||/[^.rwbfmsxtkh]/.test(d.t)||!Array.isArray(d.b))return null;const t=[...d.t],used=new Set(),b=[],hq=new Set();
  for(const q of d.b.slice(0,MAP_BASE_MAX)){if(!Array.isArray(q))continue;const[x,y,m,k]=q;if(![x,y,m,k].every(Number.isInteger)||x<0||y<0||x>=cw||y>=ch||m<-1||m>1||k<0||k>=TILE_BASES.length)continue;const i=y*cw+x;if(used.has(i)||k===0&&(m<0||hq.has(m)))continue;if(k===0)hq.add(m);used.add(i);if(TILE_BLOCK.includes(t[i]))t[i]='.';b.push([x,y,m,k])}
- return{id:/^[a-z0-9]{1,16}$/.test(d.id)?d.id:Math.random().toString(36).slice(2,10),n:String(d.n??'').replace(/\s+/g,' ').trim().slice(0,16)||'マイマップ',sz:d.sz,g:['grass','rough','pavement'].includes(d.g)?d.g:'grass',t:t.join(''),b}}
+ return{id:/^[a-z0-9]{1,16}$/.test(d.id)?d.id:Math.random().toString(36).slice(2,10),n:String(d.n??'').replace(/\s+/g,' ').trim().slice(0,16)||'マイマップ',sz:d.sz,g:GROUND[groundKey(d.g)][0],gd:typeof d.gd==='string'&&d.gd.length===cw*ch&&!/[^gop]/.test(d.gd)?d.gd:groundKey(d.g).repeat(cw*ch),t:t.join(''),b}}
 // 遊べる形か調べる。err=直すまで遊べない warn=遊べるが注意
 function mapCheck(d){const[cw,ch]=TILE_SIZES[d.sz],err=[],warn=[],nm=['自軍','敵軍'],at=(x,y)=>x<0||y<0||x>=cw||y>=ch?'':d.t[y*cw+x];
  for(const m of[0,1])for(const k of[0,1,2])if(!d.b.some(b=>b[2]===m&&b[3]===k))err.push(nm[m]+'の'+TILE_BASES[k]+'がありません');
@@ -261,7 +261,7 @@ function mapCheck(d){const[cw,ch]=TILE_SIZES[d.sz],err=[],warn=[],nm=['自軍','
   if(!foot.has(goal))warn.push('司令部どうしが陸でつながっていません（輸送ユニットが必要）');else if(!car.has(goal))warn.push('車両が敵の司令部へ行けません（川には橋か浅瀬を置いてください）')}
  return{err,warn}}
 function mapRegister(key,d){const[cw,ch]=TILE_SIZES[d.sz],ord=[];for(const m of[0,1])for(const k of[0,1,2]){const i=d.b.findIndex(b=>b[2]===m&&b[3]===k);if(i>=0)ord.push(i)}d.b.forEach((_,i)=>ord.includes(i)||ord.push(i));// 先頭6つは 司令部・工場・空港 ×2軍（開始位置の計算が番号で参照する）
- delete mapThumbCache[key];return MAPS[key]={w:cw*TILE,h:ch*TILE,n:d.n,def:d,d:'自作マップ',g:d.g,obj:null,roads:[],sea:d.t.includes('s')?[]:null,tiles:d.t,cols:cw,rows:ch,ok:!mapCheck(d).err.length,bases:ord.map(i=>{const[x,y,m,k]=d.b[i];return[(x+.5)*TILE,(y+.5)*TILE,m,TILE_BASES[k]]})}}
+ delete mapThumbCache[key];return MAPS[key]={w:cw*TILE,h:ch*TILE,n:d.n,def:d,d:'自作マップ',g:d.g,obj:null,roads:[],sea:d.t.includes('s')?[]:null,tiles:d.t,gd:d.gd,cols:cw,rows:ch,ok:!mapCheck(d).err.length,bases:ord.map(i=>{const[x,y,m,k]=d.b[i];return[(x+.5)*TILE,(y+.5)*TILE,m,TILE_BASES[k]]})}}
 const mapThumbCache={};
 let myMaps=(()=>{try{const a=JSON.parse(localStorage.tcMaps||'[]');return Array.isArray(a)?a.map(mapNormalize).filter(Boolean).slice(0,MY_MAP_MAX):[]}catch{return[]}})();
 for(const d of myMaps)mapRegister('my:'+d.id,d);
@@ -1017,8 +1017,10 @@ function texStyle(c,n){const im=BGART.tex[n];if(!im)return null;texFill(c,n,0,0,
 // near=つながる仲間 grow=仲間のいない辺を外へ広げる幅（負なら内側へ）
 function tilePath(c,M,cells,near,grow=0,rad=30){const at=(x,y)=>x<0||y<0||x>=M.cols||y>=M.rows?null:M.tiles[y*M.cols+x];c.beginPath();for(let i=0;i<M.tiles.length;i++){if(!cells.includes(M.tiles[i]))continue;const x=i%M.cols,y=i/M.cols|0,j=(dx,dy)=>{const v=at(x+dx,y+dy);return v===null||near(v,x+dx,y+dy)},l=j(-1,0),r=j(1,0),u=j(0,-1),d=j(0,1),q=(a,b,dx,dy)=>a||b||j(dx,dy)?0:Math.max(0,rad+grow),x1=x*TILE-(l?1:grow),y1=y*TILE-(u?1:grow),x2=(x+1)*TILE+(r?1:grow),y2=(y+1)*TILE+(d?1:grow);
   if(c.roundRect)c.roundRect(x1,y1,x2-x1,y2-y1,[q(l,u,-1,-1),q(r,u,1,-1),q(r,d,1,1),q(l,d,-1,1)]);else c.rect(x1,y1,x2-x1,y2-y1)}}
+// マスごとの地面。土台（M.g）と違うマスだけを重ねる（縮小図は土台の色が違うことがあるので全部塗る）
+function drawGround(m,M,hi,noTex){if(!M.gd)return;const N={...M,tiles:M.gd};for(const k in GROUND){const[n,col]=GROUND[k];if(!M.gd.includes(k)||!noTex&&n===M.g)continue;const same=v=>v===k;if(hi){tilePath(m,N,k,same,k==='p'?3:7);m.fillStyle=k==='p'?'#6f6a5e':col+'70';m.fill()}tilePath(m,N,k,same,0);m.fillStyle=!noTex&&texStyle(m,n)||col;m.fill()}}
 function drawTiles(m,M,hi,layer,noTex){const has=k=>M.tiles.includes(k),wet=v=>'wfbsx'.includes(v),sea=v=>'sx'.includes(v),fill=(cells,near,style,grow,rad)=>{tilePath(m,M,cells,near,grow,rad);m.fillStyle=style;m.fill()},tex=(n,cells,near,al)=>{const st=!noTex&&texStyle(m,n);if(st){m.globalAlpha=al;fill(cells,near,st);m.globalAlpha=1}return st},each=(k,f)=>{for(let i=0;i<M.tiles.length;i++)if(M.tiles[i]===k)f((i%M.cols+.5)*TILE,((i/M.cols|0)+.5)*TILE,i)},rnd=i=>{let z=i*7919+13;return()=>(z=(Math.imul(z,1664525)+1013904223)>>>0)/4294967296},at=(i,dx,dy)=>{const x=i%M.cols+dx,y=(i/M.cols|0)+dy;return x<0||y<0||x>=M.cols||y>=M.rows?'.':M.tiles[y*M.cols+x]};
- if(layer===0){const S=has('s')||has('x');
+ if(layer===0){const S=has('s')||has('x');drawGround(m,M,hi,noTex);
   if(S)fill('sx',wet,!noTex&&texStyle(m,'sand')||'#d9c78f',hi?16:12);
   if(has('w')||has('b'))fill('wb',wet,hi?'#3e6b4a':'#4f7a52',hi?7:3);
   if(has('f')){const sd=!noTex&&texStyle(m,'sand')||'#d9c78f';fill('f',wet,sd,hi?9:4);each('f',(x,y,i)=>{if([[1,0],[-1,0],[0,1],[0,-1]].some(([p,q])=>sea(at(i,p,q)))){m.fillStyle=sd;m.fillRect(x-66,y-66,132,132)}})}

@@ -24,7 +24,7 @@
 .edPal{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
 .edBases{grid-template-columns:repeat(5,minmax(0,1fr))}
 #panel .edPal .edT{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 2px;min-width:0;font-size:12px}
-.edT canvas{width:36px;height:36px;border-radius:2px}
+.edT canvas{width:36px;height:36px;border-radius:2px}.edT b{height:36px;font-size:26px;line-height:36px;color:#ffdb93}
 #panel .mapEd button.on{outline:2px solid #ffdf70;outline-offset:-2px}
 .edOwn{flex:none;display:flex;flex-wrap:wrap;gap:6px}.edTeams{display:flex;flex:1;gap:4px}
 #panel .edOwn button{flex:1;padding:4px 6px;white-space:nowrap;font-size:13px}
@@ -34,10 +34,12 @@
  #panel>div.mapEd{padding:6px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"top" "stage" "side" "hint"}
  #edC{width:100%}.edZoom{top:auto;bottom:6px;grid-auto-flow:column}
  .edSide{overflow:visible;gap:5px}.edPal{grid-template-columns:repeat(6,minmax(0,1fr))}.edBases{grid-template-columns:repeat(5,minmax(0,1fr))}
- #panel .edPal .edT{font-size:11px;padding:3px 1px}.edT canvas{width:32px;height:32px}
+ #panel .edPal .edT{font-size:11px;padding:3px 1px}.edT canvas{width:32px;height:32px}.edT b{height:32px;line-height:32px}
  #panel .edTop button{padding:4px 7px;font-size:12px}
 }
 @media(orientation:landscape) and (max-height:480px){
  #panel>div.mapEd{padding:4px;gap:4px;grid-template-columns:minmax(0,1fr) 250px}
- .edStat{min-height:32px;font-size:11px}.edT canvas{width:28px;height:28px}#panel .edPal .edT{font-size:11px;gap:0;padding:2px}
+ .edStat{min-height:32px;font-size:11px}.edPal{grid-template-columns:repeat(5,minmax(0,1fr))}.edT canvas{width:28px;height:28px}.edT b{height:28px;line-height:28px}#panel .edPal .edT{font-size:11px;gap:0;padding:2px}
 }
+/* 縦に短いスマホ：盤面に重なるので拡大ボタンは出さない（2本指で移動・拡大できる） */
+@media(orientation:portrait) and (max-width:760px) and (max-height:720px){.edZoom{display:none}}

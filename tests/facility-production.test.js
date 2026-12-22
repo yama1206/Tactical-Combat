@@ -55,7 +55,7 @@ const server=http.createServer((req,res)=>{
    }
    await mobile.touchscreen.tap(x,y);
    await mobile.locator('.prodPanel').waitFor();assert.equal(await mobile.evaluate(()=>prodBid),factory);
-   assert.equal(await mobile.locator('.prodUnits button').count(),7);await fit(mobile,'factory '+width);
+   assert.equal(await mobile.locator('.prodUnits button').count(),8);await fit(mobile,'factory '+width);
    for(let n=0;n<4;n++)await mobile.locator('.prodUnits [data-unit="0"]').tap();
    assert.match(await mobile.locator('#prodStatus').innerText(),/生産中：歩兵/);
    await mobile.getByRole('button',{name:'予約',exact:true}).tap();await fit(mobile,'queue '+width);
@@ -71,7 +71,7 @@ const server=http.createServer((req,res)=>{
    await mobile.getByRole('button',{name:'戻る',exact:true}).tap();
    ({x,y}=await point(airport));await mobile.touchscreen.tap(x,y);
    assert.equal(await mobile.evaluate(()=>prodBid),airport);
-   assert.deepEqual(await mobile.locator('.prodUnits button').evaluateAll(el=>el.map(x=>+x.dataset.unit)),[7,8,9]);
+   assert.deepEqual(await mobile.locator('.prodUnits button').evaluateAll(el=>el.map(x=>+x.dataset.unit)),[7,8,9,15]);
    await fit(mobile,'airport '+width);await mobile.getByRole('button',{name:'戻る',exact:true}).tap();
   }
   await solo.evaluate(()=>{start(true,[0]);mode='command';draw()});

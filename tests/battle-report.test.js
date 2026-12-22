@@ -71,7 +71,7 @@ const server=http.createServer((req,res)=>{
   for(const [width,height] of [[390,844],[844,390],[1200,750]]){
    await page.setViewportSize({width,height});
    await page.evaluate(()=>{show(resultHTML(true,[],T.map((_,i)=>[i,12345,3,2])))});
-   assert.equal(await page.locator('.brTypes li').count(),14);
+   assert.equal(await page.locator('.brTypes li').count(),18);
    assert.ok(await page.evaluate(()=>{
     const report=document.querySelector('.battleReport'),pan=report.closest('#panel>div'),bounds=report.getBoundingClientRect();
     return bounds.left>=0&&bounds.right<=innerWidth&&report.scrollWidth<=report.clientWidth+1&&pan.clientHeight<=innerHeight;

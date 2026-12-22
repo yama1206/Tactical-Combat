@@ -10,8 +10,8 @@ const R=await page.evaluate(names=>{const out={},R0={};window.R0=R0;cfg.fog=fals
  const step=(sec,f)=>{for(let k=0;k<sec*30&&running;k++){update(1/30);if(f)f(k)}};
  out.tempo=T[10][4]===110*.8&&T[12][6]===4/.8;out.art=[[10,'radar'],[10,'turret'],[11,'radar'],[11,'tubes'],[11,'turret'],[12,'turret'],[12,'bridge'],[12,'mast'],[12,'radar'],[12,'secondary'],[13,'periscope']].every(([i,n])=>ART.img[i].main&&ART.img[i].mark&&ART.img[i][n])&&!!BGART.base.port&&!!BGART.base.port_team;
  // 港の無いマップでは編成・生産できない
- cfg.map='平原';formation(false);out.noShipForm=panel.querySelectorAll('.units .ub').length===10;start(false,[12,0]);out.noShipStart=units.filter(u=>u.team===0).length===1&&units[0].i===0;running=false;
- for(const n of names){const r=out[n]={};cfg.map=n;formation(false);r.form=panel.querySelectorAll('.units .ub').length===14;
+ cfg.map='平原';formation(false);out.noShipForm=panel.querySelectorAll('.units .ub').length===12;start(false,[12,0]);out.noShipStart=units.filter(u=>u.team===0).length===1&&units[0].i===0;running=false;
+ for(const n of names){const r=out[n]={};cfg.map=n;formation(false);r.form=panel.querySelectorAll('.units .ub').length===18;
   start(false,[10,11,12,13,12,12,0,3,3]);paused=true;buildNav();
   r.spawnSea=units.filter(u=>shipI(u.i)&&u.team===0).length===6&&units.filter(u=>shipI(u.i)).every(u=>seaOk(u.x,u.y,u.r));
   r.noOverlap=units.every((u,i)=>units.slice(i+1).every(v=>layI(u.i)!==layI(v.i)||dist(u,v)>=u.r+v.r));
@@ -55,7 +55,7 @@ const R=await page.evaluate(names=>{const out={},R0={};window.R0=R0;cfg.fog=fals
  out.buy=buy(11,0,port)==='ok'&&buy(3,0,port)==='nofac'&&buy(11,0,1)==='nofac';step(45);out.made=units.some(u=>u.i===11&&u.team===0);
  [s]=setup([0,1,bases[port].x,bases[port].y]);out.seal=sealed(bases[port]);
  const mid=bases.findIndex(b=>b.type==='港'&&b.team<0);[s]=setup([0,0,bases[mid].x,bases[mid].y]);step(11);out.capture=bases[mid].team===0;
- production(port);out.ui=panel.querySelectorAll('.prodUnits .ub').length===4;hide();book();out.book=panel.textContent.includes('潜水艦');running=false;
+ production(port);out.ui=panel.querySelectorAll('.prodUnits .ub').length===6;hide();book();out.book=panel.textContent.includes('潜水艦');running=false;
  return out},names);
 console.log(JSON.stringify(R),JSON.stringify(await page.evaluate(()=>R0),null,1));return R};
 // 表示：PC・スマホ縦横
@@ -64,7 +64,7 @@ const partView=async vp=>{const p=await browser.newPage({viewport:vp,hasTouch:vp
   await p.evaluate(()=>{cfg.funds=200000;cfg.deploy=8;formation(false);[10,11,12,13].forEach(i=>formPicks.push(i));renderFormation()});await p.waitForTimeout(80);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));if(SHOT&&n===names[0])await p.screenshot({path:`${SHOT}/form-${vp.width}.png`});
   await p.evaluate(()=>{start(false,[10,11,12,13,3,0]);for(let k=0;k<30*14;k++)update(1/30)});await p.waitForTimeout(300);if(SHOT)await p.screenshot({path:`${SHOT}/cmd-${vp.width}-${names.indexOf(n)}.png`});
   await p.evaluate(()=>{selected=units.find(u=>u.i===12&&u.team===0)||selected;mode='direct'});await p.waitForTimeout(300);if(SHOT)await p.screenshot({path:`${SHOT}/direct-${vp.width}-${names.indexOf(n)}.png`});
-  await p.evaluate(()=>{production(bases.findIndex(b=>b.type==='港'&&b.team===0))});await p.waitForTimeout(100);assert(await p.evaluate(()=>{const r=panel.firstElementChild.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&panel.querySelectorAll('.prodUnits .ub').length===4}));if(SHOT&&n===names[0])await p.screenshot({path:`${SHOT}/prod-${vp.width}.png`})}
+  await p.evaluate(()=>{production(bases.findIndex(b=>b.type==='港'&&b.team===0))});await p.waitForTimeout(100);assert(await p.evaluate(()=>{const r=panel.firstElementChild.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&panel.querySelectorAll('.prodUnits .ub').length===6}));if(SHOT&&n===names[0])await p.screenshot({path:`${SHOT}/prod-${vp.width}.png`})}
  await p.close()}
 // 通信：参加者も艦船を受け取り、敵の潜水艦は届かない
 const partNet=async()=>{const ctx=await browser.newContext(),h=await ctx.newPage(),g=await ctx.newPage();for(const p of[h,g]){p.setDefaultTimeout(15000);p.on('pageerror',e=>errors.push(e.message));await p.goto(url)}

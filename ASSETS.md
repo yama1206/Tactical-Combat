@@ -110,6 +110,7 @@
 輸送車は `hull.png` `wheel.png`（1枚を3軸で使い回し） `mark.png`。背景が透過のPNGなら、マゼンタの背景は不要です。
 輸送船は `hull.png`（畳んだランプ込み）と `ramp.png`（ランプだけ）。`rot:'ramp'` のパーツは、岸へ船首を向けて止まったときに `out` の分だけ前へ出ます。
 空母は `hull.png`（艦橋・対空砲込み）と `radar.png`。甲板の航空機は搭載中のユニットの画像を縮小して描きます（位置は index.html の `DECK`）。
+艦船は `BEAM` の倍率で幅だけ広げて表示します（画像はそのまま）。
 画像を受け取ったら `ART.keys` `ART.size` `ART.len` `ART.turret` `ART.parts` に追加します。
 
 ### 対空車両 `anti_air/`

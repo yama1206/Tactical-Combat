@@ -108,7 +108,7 @@
 @media (orientation:landscape) and (max-height:360px){#panel>.prodPanel{gap:3px;padding:6px}.prodPanel .padhint{display:none}}
 </style></head><body><canvas id="c"></canvas><div id="hud"><span id="stats"><span>資金 <b id="hudMoney"></b></span><span id="hudCount"></span><span id="hudTime"></span><span id="hudMode"></span></span><button onclick="switchMode()">指揮</button><button onclick="cycle()">切替</button><button onclick="production()">生産</button><button onclick="orders()">全体指示</button><button onclick="menu()">メニュー</button><button id="swapBtn" onclick="swapPanel()" style="display:none">交代</button><button id="loadBtn" class="cargoBtn" onclick="loadUse()" style="display:none">乗せる</button><button id="unloadBtn" class="cargoBtn" onclick="unloadUse()" style="display:none">降ろす</button><button id="skillBtn" onclick="A('skill')" style="display:none"><span id="skillTxt"></span></button></div><canvas id="mini"></canvas><div id="cmdbar"></div><div id="guide"></div><div id="touch"><div class="stick" id="left"><i></i></div><div class="stick" id="right"><i></i></div></div><div id="panel"></div><div id="sgFace" aria-hidden="true"></div><div id="sgBanner" role="status"></div><div id="toast"></div><div id="tut"></div><script>
 // バージョン：更新（プッシュ）のたびに VERSION と BUILD を上げ、CHANGELOG の見出しにも同じ番号を書く。画像URLにも付けてキャッシュを避ける
-const VERSION='0.46.0',BUILD='2026-12-22',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
+const VERSION='0.46.1',BUILD='2026-12-22',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
 'use strict';
 /* =====================================================================
    TACTICAL COMBAT v0.2  (単一ファイル構成)
@@ -984,7 +984,7 @@ function drawNightMask(ctx,w,h,sx,sy,ox,oy,key){
 const BGART={tex:{},obj:{},base:{},texCv:{},baseCv:{}},BASE_KEY={'司令部':'hq','工場':'factory','空港':'airport','都市':'city','港':'port'},TEX_SIZE={pavement:384,road:256,bridge:200,_:256},BASE_SIZE=100;
 function loadBgArt(){if(location.protocol==='about:')return;const ld=(dir,n,set,then)=>{const im=new Image();im.onload=()=>{set[n]=im;then()};im.onerror=()=>{};im.src='assets/'+dir+'/'+n+'.png?v='+VERSION};
  ['grass','rough','pavement','road','water','bridge','sea','ford','sand'].forEach(n=>ld('terrain',n,BGART.tex,()=>{delete BGART.texCv[n];mapDirty=true}));
- ['tree','rock','building','rubble'].forEach(n=>ld('terrain',n,BGART.obj,()=>mapDirty=true));
+ ['tree','rock','building','rubble','mountain','mountain2','reef'].forEach(n=>ld('terrain',n,BGART.obj,()=>mapDirty=true));
  Object.values(BASE_KEY).forEach(n=>[n,n+'_team'].forEach(f=>ld('bases',f,BGART.base,()=>BGART.baseCv={})))}
 function texFill(m,n,x,y,w,h){const im=BGART.tex[n];if(!im)return false;let cv=BGART.texCv[n];if(!cv){const tw=TEX_SIZE[n]||TEX_SIZE._;cv=BGART.texCv[n]=document.createElement('canvas');cv.width=tw;cv.height=Math.round(tw*im.height/im.width);const x2=cv.getContext('2d');x2.imageSmoothingQuality='high';x2.drawImage(im,0,0,cv.width,cv.height)}const pt=m.createPattern(cv,'repeat');pt.setTransform(new DOMMatrix([1,0,0,1,x,y]));m.fillStyle=pt;m.fillRect(x,y,w,h);return true}
 // 港：画像 assets/bases/port.png（＋port_team.png）が無い間はコードで描く
@@ -1020,7 +1020,8 @@ function tilePath(c,M,cells,near,grow=0,rad=30){const at=(x,y)=>x<0||y<0||x>=M.c
 function drawTiles(m,M,hi,layer,noTex){const has=k=>M.tiles.includes(k),wet=v=>'wfbsx'.includes(v),sea=v=>'sx'.includes(v),fill=(cells,near,style,grow,rad)=>{tilePath(m,M,cells,near,grow,rad);m.fillStyle=style;m.fill()},tex=(n,cells,near,al)=>{const st=!noTex&&texStyle(m,n);if(st){m.globalAlpha=al;fill(cells,near,st);m.globalAlpha=1}return st},each=(k,f)=>{for(let i=0;i<M.tiles.length;i++)if(M.tiles[i]===k)f((i%M.cols+.5)*TILE,((i/M.cols|0)+.5)*TILE,i)},rnd=i=>{let z=i*7919+13;return()=>(z=(Math.imul(z,1664525)+1013904223)>>>0)/4294967296},at=(i,dx,dy)=>{const x=i%M.cols+dx,y=(i/M.cols|0)+dy;return x<0||y<0||x>=M.cols||y>=M.rows?'.':M.tiles[y*M.cols+x]};
  if(layer===0){const S=has('s')||has('x');
   if(S)fill('sx',wet,!noTex&&texStyle(m,'sand')||'#d9c78f',hi?16:12);
-  if(has('w')||has('b')||has('f'))fill('wfb',wet,hi?'#3e6b4a':'#4f7a52',hi?7:3);
+  if(has('w')||has('b'))fill('wb',wet,hi?'#3e6b4a':'#4f7a52',hi?7:3);
+  if(has('f')){const sd=!noTex&&texStyle(m,'sand')||'#d9c78f';fill('f',wet,sd,hi?9:4);each('f',(x,y,i)=>{if([[1,0],[-1,0],[0,1],[0,-1]].some(([p,q])=>sea(at(i,p,q)))){m.fillStyle=sd;m.fillRect(x-66,y-66,132,132)}})}
   if(S){fill('sx',wet,'#5fa9b8');fill('sx',wet,'#2f6f93',-20);if(!tex('sea','sx',wet,.6))tex('water','sx',wet,.35)}
   if(has('w')||has('b')||has('f')){fill('wfb',wet,'#518ca7');tex('water','wfb',wet,.8);
    // 橋の下：となりが海なら海の色
@@ -1029,7 +1030,8 @@ function drawTiles(m,M,hi,layer,noTex){const has=k=>M.tiles.includes(k),wet=v=>'
   each('x',(x,y,i)=>{const im=!noTex&&BGART.obj.reef;if(im){m.drawImage(im,x-50,y-50,100,100);return}m.fillStyle='#7cc0c4';m.beginPath();m.ellipse(x,y,45,38,0,0,7);m.fill();for(const[a,b,r]of[[-14,8,22],[16,-6,20],[2,-16,15]]){m.fillStyle='#55534a';m.beginPath();m.ellipse(x+a,y+b,r,r*.8,0,0,7);m.fill();m.fillStyle='#8f8b78';m.beginPath();m.ellipse(x+a-2,y+b-4,r*.7,r*.5,0,0,7);m.fill()}});
   if(has('r')){const onB=new Set((M.bases||[]).map(b=>(b[1]/TILE|0)*M.cols+(b[0]/TILE|0))),rd=(v,x,y)=>v==='r'||v==='b'||onB.has(y*M.cols+x);fill('r',rd,'#8d8060',-7,36);fill('r',rd,'#b5a98a',-11,36);}
   return}
- if(has('m')){const mt=v=>v==='m',a=!noTex&&BGART.obj.mountain,b=!noTex&&BGART.obj.mountain2;if(hi){m.save();m.translate(8,11);fill('m',mt,'#00000040',-6);m.restore()}fill('m',mt,'#6a6250',-4);each('m',(x,y,i)=>{const r=rnd(i),v=r();if(a){m.drawImage(b&&v<.5?b:a,x-56,y-60,112,112);return}const ox=(r()-.5)*14,s=.9+r()*.2;for(let k=0;k<4;k++){const f=(1-k*.23)*s;m.fillStyle=['#77705d','#8c8570','#a29b86','#e8e6dc'][k];m.beginPath();m.ellipse(x+ox*k/3,y+8-k*13,46*f*(k===3?.7:1),40*f*(k===3?.6:1),0,0,7);m.fill();if(hi&&k<3){m.strokeStyle='#0000002e';m.lineWidth=2;m.stroke()}}})}
+ if(has('m')){const mt=v=>v==='m',a=!noTex&&BGART.obj.mountain,b=!noTex&&BGART.obj.mountain2;if(hi){m.save();m.translate(8,11);fill('m',mt,'#00000040',-6);m.restore()}fill('m',mt,'#6a6250',-4);each('m',(x,y,i)=>{const r=rnd(i),v=r();if(a){// となりに山があれば少し大きく描いて、山脈としてつなげる
+   const z=[[1,0],[-1,0],[0,1],[0,-1]].some(([p,q])=>at(i,p,q)==='m')?130:112;m.drawImage(b&&Math.imul(i+1,2654435761)>>>31?b:a,x-z/2,Math.max(-8,y+52-z),z,z);return}const ox=(r()-.5)*14,s=.9+r()*.2;for(let k=0;k<4;k++){const f=(1-k*.23)*s;m.fillStyle=['#77705d','#8c8570','#a29b86','#e8e6dc'][k];m.beginPath();m.ellipse(x+ox*k/3,y+8-k*13,46*f*(k===3?.7:1),40*f*(k===3?.6:1),0,0,7);m.fill();if(hi&&k<3){m.strokeStyle='#0000002e';m.lineWidth=2;m.stroke()}}})}
  // 橋：道や陸が続く向きに渡す
  each('b',(x,y,i)=>{const land=(a,b)=>{const v=at(i,a,b);return v==='b'?.6:wet(v)?0:v==='r'?1.2:1},hz=land(1,0)+land(-1,0)>=land(0,1)+land(0,-1);m.save();m.translate(x,y);if(!hz)m.rotate(Math.PI/2);if(hi){m.fillStyle='#00000040';m.fillRect(-52,-38,104,86)}const im=!noTex&&BGART.tex.bridge;if(im)m.drawImage(im,-52,-42,104,84);else{m.fillStyle='#8a7350';m.fillRect(-52,-42,104,84);m.fillStyle='#a58a60';for(let k=-50;k<50;k+=10)m.fillRect(k,-39,6,78)}m.fillStyle='#4a341f';m.fillRect(-52,-44,104,6);m.fillRect(-52,38,104,6);m.restore()})}
 function drawFeatures(m,M,hi,layer,noTex){if(M.tiles)return drawTiles(m,M,hi,layer,noTex);if(layer===0){

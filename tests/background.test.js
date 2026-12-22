@@ -13,5 +13,5 @@ const run=async(root,map)=>{await pg.goto('file://'+path.join(root,'index.html')
  o.sprites=bases.map(b=>!!baseSprite(b)).every(x=>x);bases[6].team=1;draw();o.teamCache=Object.keys(BGART.baseCv).sort().join(',');o.mapLayer=!!mapLayer&&!mapDirty;
  const t=terrain[0];if(t){t.hp=0;terrainBroken();draw();o.rebuilt=!mapDirty}return o},map)};
 const r={};r.withArt=await run(RP,'河川');r.city=await run(RP,'市街地');r.mountain=await run(RP,'山岳');r.noArt=await run(RN,'河川');
-const ok=r.withArt.tex===6&&r.withArt.obj===4&&r.withArt.base===10&&r.withArt.sprites&&r.withArt.teamCache.includes('city_1')&&r.withArt.teamCache.includes('city_-1')&&r.withArt.rebuilt&&r.noArt.tex===0&&r.noArt.base===0&&r.noArt.sprites===false&&r.noArt.mapLayer&&!errs.length;
+const ok=r.withArt.tex===9&&r.withArt.obj===7&&r.withArt.base===10&&r.withArt.sprites&&r.withArt.teamCache.includes('city_1')&&r.withArt.teamCache.includes('city_-1')&&r.withArt.rebuilt&&r.noArt.tex===0&&r.noArt.base===0&&r.noArt.sprites===false&&r.noArt.mapLayer&&!errs.length;
 console.log(JSON.stringify(r),'ERR',errs,ok?'PASS':'FAIL');await b.close();fs.rmSync(RP,{recursive:true});fs.rmSync(RN,{recursive:true});process.exit(ok?0:1)})();

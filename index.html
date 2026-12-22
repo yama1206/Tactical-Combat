@@ -107,7 +107,7 @@
 @media (orientation:landscape) and (max-height:360px){#panel>.prodPanel{gap:3px;padding:6px}.prodPanel .padhint{display:none}}
 </style></head><body><canvas id="c"></canvas><div id="hud"><span id="stats"><span>資金 <b id="hudMoney"></b></span><span id="hudCount"></span><span id="hudTime"></span><span id="hudMode"></span></span><button onclick="switchMode()">指揮</button><button onclick="cycle()">切替</button><button onclick="production()">生産</button><button onclick="orders()">全体指示</button><button onclick="menu()">メニュー</button><button id="swapBtn" onclick="swapPanel()" style="display:none">交代</button><button id="skillBtn" onclick="A('skill')" style="display:none"><span id="skillTxt"></span></button></div><canvas id="mini"></canvas><div id="cmdbar"></div><div id="guide"></div><div id="touch"><div class="stick" id="left"><i></i></div><div class="stick" id="right"><i></i></div></div><div id="panel"></div><div id="sgFace" aria-hidden="true"></div><div id="sgBanner" role="status"></div><div id="toast"></div><div id="tut"></div><script>
 // バージョン：更新（プッシュ）のたびに VERSION と BUILD を上げ、CHANGELOG の見出しにも同じ番号を書く。画像URLにも付けてキャッシュを避ける
-const VERSION='0.38.3',BUILD='2026-12-22',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
+const VERSION='0.39.0',BUILD='2026-12-22',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
 'use strict';
 /* =====================================================================
    TACTICAL COMBAT v0.2  (単一ファイル構成)
@@ -119,7 +119,7 @@ const VERSION='0.38.3',BUILD='2026-12-22',VER_LABEL='v'+VERSION+'（'+BUILD+'）
 // ---------- 0 状態・定数 ----------
 const c=document.querySelector('#c'),g=c.getContext('2d'),panel=document.querySelector('#panel'),stats=document.querySelector('#stats'),guide=document.querySelector('#guide');
 const mini=document.querySelector('#mini'),mg=mini.getContext('2d'),cmdbar=document.querySelector('#cmdbar'),toastEl=document.querySelector('#toast'),hudEl=document.querySelector('#hud'),swapBtn=document.querySelector('#swapBtn');
-const W=1800,H=1100;
+let W=1800,H=1100;
 let units=[],incoming=[],bases=[],shots=[],effects=[],money=[10000,10000],queue=[],reserve=[[],[]],selected=null,chosen=[],mode='direct',running=false,paused=true,elapsed=0,last=0,income=0,enemyTimer=0,device=matchMedia('(pointer:coarse)').matches?'touch':'pc',order='自由行動',keys={},mouse={x:0,y:0,down:false},cam={x:W/2,y:H/2,z:1},joy=[0,0],aim=[1,0],fire=false,touchFire=false,prev=[],terrain=[],training=false;
 let nextId=1,seed=1,unitMap=new Map(),pendingCmd=null,multiSelect=false,rallyPick=-1,prodOpen=false,autoDeploy=true,cmdView={x:W/2,y:H/2,zoom:1},cursor={x:W/2,y:H/2},front=[null,null],frontTimer=0,visTimer=0,deployTimer=0,miniTimer=0,miniDirty=true,mapDirty=true,prodTimer=0,formPicks=[],formTraining=false;
 let cfg={cap:20,deploy:8,funds:10000,income:1000,interval:60,volume:70,bgm:60,sfx:80,mute:false,shake:50,dead:15,sens:50,quality:'高',view:'斜め',fog:false,map:'河川',difficulty:'中級',repair:2,retreat:25,shogun:'nekketsu',foeShogun:'random'};
@@ -191,7 +191,7 @@ function cpuFormation(budget){const plans=[[3,0,0,0],[2,1,0,0],[1,1,1,0],[2,2,0,
 // ---------- 2 地形 ----------
 // マップ定義。形：{r:[x1,y1,x2,y2]}=長方形 / {e:[cx,cy,rx,ry]}=楕円 / {p:[[x,y],...],w}=幅wの帯（川など）
 // water=深い水（車両は通れない・歩兵は遅い） ford=浅瀬（全員少し遅い） bridge=橋（水の上でも通れる） mount=山地（車両は通れない・歩兵は遅い） obj=散在物（forest/rock/building）
-// legacy=v0.10以前からある5マップ（地形と描画を従来どおりに保つ）。新しいマップは左右対称（x=900で反転）に作る
+// legacy=v0.10以前からある5マップ（地形と描画を従来どおりに保つ）。旧追加マップは左右対称。広域マップは固有の寸法・道路・拠点を下記で定義する
 const MX=sh=>sh.r?{r:[W-sh.r[2],sh.r[1],W-sh.r[0],sh.r[3]]}:sh.e?{e:[W-sh.e[0],sh.e[1],sh.e[2],sh.e[3]]}:{p:sh.p.map(([x,y])=>[W-x,y]),w:sh.w},SYM=a=>a.concat(a.map(MX));
 const MAPS={
  '河川':{legacy:1,g:'grass',obj:'forest',d:'中央に川。車両は中央の橋だけを渡れます',water:[{r:[855,-10,945,H+10]}],bridge:[{r:[855,485,945,615]}]},
@@ -203,27 +203,47 @@ const MAPS={
  '中州':{g:'grass',obj:'forest',d:'2本の川に囲まれた中州。浅瀬なら車両も渡れます',water:SYM([{p:[[760,-60],[740,250],[775,550],[745,850],[760,1160]],w:80}]),bridge:SYM([{r:[700,505,850,595]}]),ford:SYM([{r:[680,150,820,215]},{r:[680,885,820,950]}])},
  '峠':{g:'grass',obj:'rock',d:'中央の山脈を越える峠道。歩兵は山を登れます',mount:[{e:[900,40,160,130]},{e:[820,110,80,60]},{e:[980,110,80,60]},{e:[900,340,170,95]},{e:[810,340,70,55]},{e:[990,340,70,55]},{e:[900,1060,160,130]},{e:[820,990,80,60]},{e:[980,990,80,60]},{e:[900,760,170,95]},{e:[810,760,70,55]},{e:[990,760,70,55]},{e:[520,110,100,65]},{e:[1280,110,100,65]},{e:[520,990,100,65]},{e:[1280,990,100,65]}]},
  '湖沼':{g:'grass',obj:'forest',d:'2つの湖と流れ出る小川。沼地は足が遅くなります',water:[{e:[900,250,180,130]},{e:[900,850,180,130]},{p:[[900,-40],[900,150]],w:60},{p:[[900,950],[900,1140]],w:60}],bridge:[{r:[855,30,945,85]},{r:[855,1015,945,1070]}],ford:SYM([{e:[600,420,70,45]},{e:[520,860,80,50]}])}};
+// 広域マップは固有の寸法・道路・拠点を持つ。座標は定義時だけ比率から変換する。
+const DEFAULT_BASES=[[180,550,0,'司令部'],[300,350,0,'工場'],[300,750,0,'空港'],[1620,550,1,'司令部'],[1500,350,1,'工場'],[1500,750,1,'空港'],[650,250,-1,'都市'],[1150,850,-1,'都市'],[900,550,-1,'都市']];
+function wideMap(w,h,d,obj,roads,sites,features={}){
+ const shape=sh=>sh.r?{r:sh.r.map((v,i)=>v*(i%2?h:w))}:sh.e?{e:sh.e.map((v,i)=>v*(i%2?h:w))}:{p:sh.p.map(([x,y])=>[x*w,y*h]),w:sh.w||90};
+ return{w,h,d,obj,g:obj==='building'?'pavement':'grass',roads:roads.map(p=>shape({p})),bases:[[180,h/2,0,'司令部'],[320,h/2-220,0,'工場'],[320,h/2+220,0,'空港'],[w-180,h/2,1,'司令部'],[w-320,h/2-220,1,'工場'],[w-320,h/2+220,1,'空港'],...sites.map(([x,y,type='都市'])=>[x*w,y*h,-1,type])],...Object.fromEntries(Object.entries(features).map(([k,v])=>[k,v.map(shape)]))}
+}
+const laneRoads=ys=>ys.map(y=>[[.08,.5],[.25,y],[.75,y],[.92,.5]]);
+Object.assign(MAPS,{
+ '三叉の大平原':wideMap(2400,1650,'約2倍の戦場。中央突破と南北の迂回路。三方面の都市・工場を奪い合います','forest',laneRoads([.18,.5,.82]),[[.36,.18],[.64,.18],[.5,.5,'工場'],[.36,.82],[.64,.82]],{mount:[{e:[.5,.34,.13,.065]},{e:[.5,.66,.13,.065]}]}),
+ '双河の大橋':wideMap(2400,1650,'約2倍。二本の川に六本の橋。中洲の前線工場と南北の橋を巡る戦い','forest',laneRoads([.18,.5,.82]).concat([[[.5,.18],[.5,.82]]]),[[.32,.18],[.68,.18],[.5,.35,'工場'],[.5,.65,'工場'],[.32,.82],[.68,.82]],{water:[{r:[.39,-.01,.43,1.01]},{r:[.57,-.01,.61,1.01]}],bridge:[.18,.5,.82].flatMap(y=>[{r:[.375,y-.04,.445,y+.04]},{r:[.555,y-.04,.625,y+.04]}])}),
+ '環状都市':wideMap(2200,1350,'約1.5倍。中央市街地を外周道路が囲む。歩兵の市街戦と車両の包囲戦','building',[[[.08,.5],[.28,.5],[.28,.2],[.72,.2],[.72,.8],[.28,.8],[.28,.5]],[[.72,.5],[.92,.5]],[[.28,.5],[.72,.5]],[[.5,.2],[.5,.8]]],[[.28,.2,'工場'],[.72,.8,'工場'],[.4,.38],[.6,.62],[.5,.5]],{}),
+ '山峡の三関門':wideMap(2400,1650,'約2倍。山に分かれた三本の谷道。敵の薄い関門を突破して前線拠点を確保','rock',laneRoads([.16,.5,.84]),[[.5,.16,'工場'],[.5,.5],[.5,.84,'工場'],[.32,.5],[.68,.5]],{mount:[.31,.69].flatMap(y=>[.34,.5,.66].map(x=>({e:[x,y,.11,.09]})))}),
+ '大森林の補給線':wideMap(2700,1850,'約2.5倍。大森林と集落を結ぶ補給路。前線工場を占領し増援の移動を短縮','forest',[[[.07,.5],[.28,.25],[.5,.18],[.72,.25],[.93,.5]],[[.07,.5],[.28,.75],[.5,.82],[.72,.75],[.93,.5]],[[.28,.25],[.36,.5],[.28,.75]],[[.72,.25],[.64,.5],[.72,.75]],[[.36,.5],[.64,.5]]],[[.28,.25,'工場'],[.72,.25,'工場'],[.28,.75],[.72,.75],[.5,.18],[.5,.82],[.5,.5]],{water:[{e:[.5,.36,.065,.07]},{e:[.5,.64,.065,.07]}]}),
+ '国境大戦線':wideMap(3000,2000,'約3倍。北・中央・南の三戦線。各方面の工場と都市へ部隊を配分する大規模戦','forest',laneRoads([.16,.5,.84]).concat([[[.32,.16],[.32,.84]],[[.68,.16],[.68,.84]]]),[.16,.5,.84].flatMap(y=>[[.32,y,'工場'],[.5,y],[.68,y,'工場']]),{mount:[{e:[.5,.33,.1,.065]},{e:[.5,.67,.1,.065]}]})
+});
+const mapSize=name=>[MAPS[name]?.w||1800,MAPS[name]?.h||1100];
+const baseLayout=name=>MAPS[name]?.bases||DEFAULT_BASES;
+function makeBases(name,team=0){return baseLayout(name).map(([x,y,t,type])=>({x,y,team:t<0||!team?t:1-t,type,p:0,by:-1,rally:null,after:'free',repeat:-1,auto:false}))}
+function configureBattleMap(){if(!MAPS[cfg.map])cfg.map='河川';[W,H]=mapSize(cfg.map);resetNav();cam={x:W/2,y:H/2,z:1};cursor={x:W/2,y:H/2};mapDirty=miniDirty=true}
 const MAP_NAMES=Object.keys(MAPS),curMap=()=>MAPS[cfg.map]||MAPS['河川'];
 const inShape=(sh,x,y)=>{if(sh.r)return x>=sh.r[0]&&x<=sh.r[2]&&y>=sh.r[1]&&y<=sh.r[3];if(sh.e){const a=(x-sh.e[0])/sh.e[2],b=(y-sh.e[1])/sh.e[3];return a*a+b*b<1}const P=sh.p,h=sh.w/2;for(let k=1;k<P.length;k++){const[ax,ay]=P[k-1],[bx,by]=P[k],vx=bx-ax,vy=by-ay,t=clamp(((x-ax)*vx+(y-ay)*vy)/(vx*vx+vy*vy||1),0,1);if(Math.hypot(ax+vx*t-x,ay+vy*t-y)<h)return true}return false};
 const inAny=(a,x,y)=>!!a&&a.some(sh=>inShape(sh,x,y));
 // 地面の種類：0=平地 1=道路 2=深い水 3=橋 4=浅瀬・沼 5=山地
 const G_SPD=[[1,1],[1.2,1.3],[.3,0],[1,1],[.55,.5],[.5,0]];
-function groundAt(x,y,M=curMap()){if(inAny(M.bridge,x,y))return 3;if(inAny(M.ford,x,y))return 4;if(inAny(M.water,x,y))return 2;if(inAny(M.mount,x,y))return 5;return Math.abs(y-550)<40?1:0}
-const isRiver=(x,y)=>groundAt(x,y)===2,isBridge=(x,y)=>groundAt(x,y)===3,isRoad=(x,y)=>Math.abs(y-550)<40;
+function groundAt(x,y,M=curMap()){if(inAny(M.bridge,x,y))return 3;if(inAny(M.ford,x,y))return 4;if(inAny(M.water,x,y))return 2;if(inAny(M.mount,x,y))return 5;return M.roads?(inAny(M.roads,x,y)?1:0):(Math.abs(y-550)<40?1:0)}
+const isRiver=(x,y)=>groundAt(x,y)===2,isBridge=(x,y)=>groundAt(x,y)===3,isRoad=(x,y)=>groundAt(x,y)===1;
 // 区分ごとの地形速度倍率（0=通行不可）。航空は影響なし
 function terrainSpeed(k,x,y){if(k>=2)return 1;const g=groundAt(x,y);if(g)return G_SPD[g][k];if(inForestPt(x,y))return k===1?.6:.85;return 1}
 // 散在物（森・岩・建物）の配置。legacy は従来の式、新マップは左半分に置いて左右反転する（地形・拠点・道路を避ける）
-function genObstacles(name){const M=MAPS[name]||MAPS['河川'],out=[];if(!M.obj)return out;const fo=M.obj==='forest',hp=M.obj==='building'?300:100,BP=[[180,550],[300,350],[300,750],[1620,550],[1500,350],[1500,750],[650,250],[1150,850],[900,550]];
+function genObstacles(name){const M=MAPS[name]||MAPS['河川'],out=[];if(!M.obj)return out;const fo=M.obj==='forest',hp=M.obj==='building'?300:100,BP=baseLayout(name),[mw,mh]=mapSize(name);
  if(M.legacy){for(let i=0;i<24;i++){let x=440+(i*173)%920,y=100+(i*239)%900;const r=(22+i%4*8)*(fo?1.5:1);if(Math.abs(x-900)>(fo?60+r:90)&&BP.every(([bx,by])=>Math.hypot(bx-x,by-y)>(fo?70+r:90)))out.push({x,y,r,hp,rock:M.obj==='rock',forest:fo})}return out}
- for(let i=0;i<40&&out.length<26;i++){const x=150+(i*173)%740,y=70+(i*239)%960,r=(22+i%4*8)*(fo?1.4:1),pad=r+22;let ok=BP.every(([bx,by])=>Math.hypot(bx-x,by-y)>r+95&&Math.hypot(bx-W+x,by-y)>r+95)&&out.every(o=>Math.hypot(o.x-x,o.y-y)>o.r+r+10);
+ for(let i=0;i<(M.w?240:40)&&out.length<(M.w?(name==='大森林の補給線'?110:64):26);i++){const x=150+(i*173)%(mw/2-160),y=70+(i*239)%(mh-140),r=(22+i%4*8)*(fo?1.4:1),pad=r+22;let ok=(!M.w||(x>600&&x<mw-600))&&BP.every(([bx,by])=>Math.hypot(bx-x,by-y)>r+95&&Math.hypot(bx-mw+x,by-y)>r+95)&&out.every(o=>Math.hypot(o.x-x,o.y-y)>o.r+r+10);
   for(let a=0;ok&&a<9;a++){const px=x+(a?Math.cos(a*.785)*pad:0),py=y+(a?Math.sin(a*.785)*pad:0);if(groundAt(px,py,M)!==0)ok=false}
-  if(ok){out.push({x,y,r,hp,rock:M.obj==='rock',forest:fo});out.push({x:W-x,y,r,hp,rock:M.obj==='rock',forest:fo})}}return out}
+  if(ok){out.push({x,y,r,hp,rock:M.obj==='rock',forest:fo});out.push({x:mw-x,y,r,hp,rock:M.obj==='rock',forest:fo})}}return out}
 const inForestPt=(x,y)=>terrain.some(o=>o.forest&&Math.hypot(o.x-x,o.y-y)<o.r*.9);
 function terrainBroken(){terVer++;NAV.dirty=true;miniDirty=true;mapDirty=true}
 
 // ---------- 3 経路探索（A*・格子25px・地上2層） ----------
-const NAV={cs:25,cols:Math.ceil(W/25),rows:Math.ceil(H/25),grid:[null,null],dirty:true},NAV_N=NAV.cols*NAV.rows;
-const nG=new Float32Array(NAV_N),nCame=new Int32Array(NAV_N),nStamp=new Uint32Array(NAV_N),nClosed=new Uint32Array(NAV_N),HK=[],HI=[],DX=[1,-1,0,0,1,1,-1,-1],DY=[0,0,1,-1,1,-1,1,-1];let nGen=0;
+const NAV={cs:25,cols:Math.ceil(W/25),rows:Math.ceil(H/25),grid:[null,null],dirty:true};let NAV_N=NAV.cols*NAV.rows;
+let nG=new Float32Array(NAV_N),nCame=new Int32Array(NAV_N),nStamp=new Uint32Array(NAV_N),nClosed=new Uint32Array(NAV_N);const HK=[],HI=[],DX=[1,-1,0,0,1,1,-1,-1],DY=[0,0,1,-1,1,-1,1,-1];let nGen=0;
+function resetNav(){NAV.cols=Math.ceil(W/NAV.cs);NAV.rows=Math.ceil(H/NAV.cs);NAV_N=NAV.cols*NAV.rows;NAV.grid=[null,null];NAV.dirty=true;nG=new Float32Array(NAV_N);nCame=new Int32Array(NAV_N);nStamp=new Uint32Array(NAV_N);nClosed=new Uint32Array(NAV_N);nGen=0;HK.length=HI.length=pathQ.length=0}
 function buildNav(){NAV.dirty=false;for(let L=0;L<2;L++){const cl=L?15:8,gr=NAV.grid[L]||(NAV.grid[L]=new Float32Array(NAV_N));for(let r=0;r<NAV.rows;r++)for(let q=0;q<NAV.cols;q++){const x=(q+.5)*NAV.cs,y=(r+.5)*NAV.cs;let cost=0;if(x>=cl&&x<=W-cl&&y>=cl&&y<=H-cl){const s=terrainSpeed(L,x,y);if(s>0){cost=1/s;for(const o of terrain)if(o.hp>0&&!o.forest&&Math.hypot(o.x-x,o.y-y)<o.r+cl){cost=0;break}}}gr[r*NAV.cols+q]=cost}}}
 const cellIdx=(x,y)=>clamp(Math.floor(y/NAV.cs),0,NAV.rows-1)*NAV.cols+clamp(Math.floor(x/NAV.cs),0,NAV.cols-1),cellPt=i=>({x:(i%NAV.cols+.5)*NAV.cs,y:((i/NAV.cols|0)+.5)*NAV.cs});
 function nearestOpen(L,i){const gr=NAV.grid[L],C=NAV.cols,cx=i%C,cy=i/C|0;for(let r=1;r<14;r++){let best=-1,bd=1e9;for(let y=cy-r;y<=cy+r;y++)for(let x=cx-r;x<=cx+r;x++){if(Math.max(Math.abs(x-cx),Math.abs(y-cy))!==r||x<0||y<0||x>=C||y>=NAV.rows)continue;const k=y*C+x;if(gr[k]>0){const d=(x-cx)**2+(y-cy)**2;if(d<bd){bd=d;best=k}}}if(best>=0)return best}return-1}
@@ -599,10 +619,10 @@ function orders(){show('<h2>全体指示</h2><p><small>個別命令を持たな�
 // ---------- 9 開始・更新 ----------
 function start(tr,picks,foe,forces){if(camp&&!camp.launch)campRestore();if(tut)tutEnd();training=tr;ST={};BR=[[],[]];units=[];incoming=[];shots=[];effects=[];queue=[];terrain=[];reserve=[[],[]];unitMap=new Map();lastSeen[0].clear();lastSeen[1].clear();nextId=1;seed=(Date.now()>>>0)||1;
  const fund=tr?999999:cfg.funds,cpu=foe&&foe.length?foe.slice(0,cfg.deploy):cpuFormation(cfg.funds),cost=a=>a.reduce((s,i)=>s+T[i][1],0);picks=(picks&&picks.length?picks:[0]).slice(0,cfg.deploy);money=[tr?999999:Math.max(0,fund-cost(picks)),Math.max(0,cfg.funds-cost(cpu))];
- elapsed=income=enemyTimer=0;order='自由行動';mode='command';pendingCmd=null;rallyPick=-1;chosen=[];cmdView={x:W/2,y:H/2,zoom:1};
- bases=[[180,550,0,'司令部'],[300,350,0,'工場'],[300,750,0,'空港'],[1620,550,1,'司令部'],[1500,350,1,'工場'],[1500,750,1,'空港'],[650,250,-1,'都市'],[1150,850,-1,'都市'],[900,550,-1,'都市']].map(([x,y,team,type])=>({x,y,team,type,p:0,by:-1,rally:null,after:'free',repeat:-1,auto:false}));
+ configureBattleMap();elapsed=income=enemyTimer=0;order='自由行動';mode='command';pendingCmd=null;rallyPick=-1;chosen=[];cmdView={x:W/2,y:H/2,zoom:1};
+ bases=makeBases(cfg.map);
  if(forces){SEATS=[0,0];money=[cfg.funds,cfg.funds];for(const f of forces){SEATS[f.team]++;money[f.team]=Math.max(0,money[f.team]-cost(f.picks))}}else{SEATS=[1,1];forces=[{team:0,picks},{team:1,picks:cpu}]}
- const nth=[0,0];for(const f of forces){const j=nth[f.team]++;f.picks.forEach((i,k)=>{const air=T[i][8]>=2,t=f.team,b=bases[t*3+(air?2:0)],multi=SEATS[t]>1,u=spawn(i,t,b.x+(t?-1:1)*(air?150+j*45:150+(multi?(k%2)*28:0)),multi&&!air?250+j*170+k*40:(air?b.y:460)+k*48);u.pl=f.pl})}
+ const nth=[0,0],spawnSlots=[[0,0],[0,0]];for(const f of forces){const j=nth[f.team]++;f.picks.forEach((i,k)=>{const air=T[i][8]>=2,t=f.team,b=bases[t*3+(air?2:0)],multi=SEATS[t]>1,slot=spawnSlots[t][air?1:0]++,u=spawn(i,t,b.x+(t?-1:1)*(curMap().w?150+(slot%4)*45:air?150+j*45:150+(multi?(k%2)*28:0)),curMap().w?clamp(b.y-100+Math.floor(slot/4)*70,80,H-80):multi&&!air?250+j*170+k*40:(air?b.y:460)+k*48);u.pl=f.pl})}
  if(!MAPS[cfg.map])cfg.map='河川';terrain=genObstacles(cfg.map);
  sgInit();NAV.dirty=true;miniDirty=true;mapDirty=true;selected=units.find(u=>u.team===0)||null;computeFront(0);computeFront(1);running=true;hide()}
 // ---------- 8b ショーグン（producer-wars の指揮官システムをリアルタイム用に移植） ----------
@@ -826,18 +846,20 @@ function texFill(m,n,x,y,w,h){const im=BGART.tex[n];if(!im)return false;let cv=B
 function baseSprite(b){const n=BASE_KEY[b.type],im=BGART.base[n];if(!im)return null;const key=n+'_'+b.team;if(BGART.baseCv[key])return BGART.baseCv[key];
  const S=BASE_SIZE*2,cv=document.createElement('canvas');cv.width=cv.height=S;const x=cv.getContext('2d'),col=b.team>=0?tc(b.team).base:'#b8b3a0',tm=BGART.base[n+'_team'];x.imageSmoothingQuality='high';x.drawImage(im,0,0,S,S);
  const t=document.createElement('canvas');t.width=t.height=S;const y=t.getContext('2d');y.drawImage(tm||im,0,0,S,S);y.globalCompositeOperation=tm?'multiply':'color';y.globalAlpha=tm?1:.45;y.fillStyle=col;y.fillRect(0,0,S,S);y.globalAlpha=1;y.globalCompositeOperation='destination-in';y.drawImage(tm||im,0,0,S,S);x.drawImage(t,0,0);return BGART.baseCv[key]=cv}
-function buildMapLayer(){mapDirty=false;mapLayer=mapLayer||document.createElement('canvas');mapLayer.width=W;mapLayer.height=H;const m=mapLayer.getContext('2d'),hi=cfg.quality!=='低';
+function buildMapLayer(){mapDirty=false;mapLayer=mapLayer||document.createElement('canvas');const scale=Math.min(1,2048/Math.max(W,H));mapLayer.width=Math.round(W*scale);mapLayer.height=Math.round(H*scale);const m=mapLayer.getContext('2d'),hi=cfg.quality!=='低';m.scale(mapLayer.width/W,mapLayer.height/H);
  const MP=curMap(),gk=MP.g,gTex=texFill(m,gk,0,0,W,H);if(!gTex){m.fillStyle='#778a56';m.fillRect(0,0,W,H)}
  if(hi&&!gTex){let s=7;const r=()=>(s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296;for(let k=0;k<140;k++){m.fillStyle=r()<.5?'#82965e44':'#6a7c4c44';m.beginPath();m.ellipse(r()*W,r()*H,30+r()*90,18+r()*50,r()*3,0,7);m.fill()}}
  m.strokeStyle='#ffffff0b';for(let x=0;x<W;x+=80){m.beginPath();m.moveTo(x,0);m.lineTo(x,H);m.stroke()}for(let y=0;y<H;y+=80){m.beginPath();m.moveTo(0,y);m.lineTo(W,y);m.stroke()}
  if(!MP.legacy)drawFeatures(m,MP,hi,0);if(cfg.map==='河川'){if(hi){m.fillStyle='#3e6b4a';m.fillRect(849,0,102,H)}const wTex=texFill(m,'water',855,0,90,H);if(!wTex){m.fillStyle='#518ca7';m.fillRect(855,0,90,H)}if(hi){const gr=m.createLinearGradient(855,0,945,0);gr.addColorStop(0,'#2f5f7a');gr.addColorStop(.5,'#6aa6bf');gr.addColorStop(1,'#2f5f7a');m.fillStyle=gr;m.globalAlpha=wTex?.25:.6;m.fillRect(855,0,90,H);m.globalAlpha=1}}
- if(hi){m.fillStyle='#00000022';m.fillRect(0,590,W,6)}if(!texFill(m,'road',0,510,W,80)){m.fillStyle='#b5a98a';m.fillRect(0,510,W,80)}if(cfg.map==='河川'&&BGART.tex.bridge){m.fillStyle='#00000040';m.fillRect(851,612,98,6);texFill(m,'bridge',851,485,98,130);m.strokeStyle='#3b2c1c';m.lineWidth=3;m.strokeRect(851,485,98,130)}if(hi){m.fillStyle='#c9bf9f';m.fillRect(0,510,W,3);m.strokeStyle='#ffffff30';m.setLineDash([24,20]);m.beginPath();m.moveTo(0,550);m.lineTo(W,550);m.stroke();m.setLineDash([]);if(cfg.map==='河川'&&!BGART.tex.bridge){m.fillStyle='#8a7350';m.fillRect(851,485,98,130);m.fillStyle='#a58a60';for(let y=489;y<612;y+=10)m.fillRect(853,y,94,6);m.fillStyle='#b5a98a';m.fillRect(851,510,98,80)}}
+ if(MP.roads)drawRoads(m,MP,W);else{ if(hi){m.fillStyle='#00000022';m.fillRect(0,590,W,6)}if(!texFill(m,'road',0,510,W,80)){m.fillStyle='#b5a98a';m.fillRect(0,510,W,80)}if(cfg.map==='河川'&&BGART.tex.bridge){m.fillStyle='#00000040';m.fillRect(851,612,98,6);texFill(m,'bridge',851,485,98,130);m.strokeStyle='#3b2c1c';m.lineWidth=3;m.strokeRect(851,485,98,130)}if(hi){m.fillStyle='#c9bf9f';m.fillRect(0,510,W,3);m.strokeStyle='#ffffff30';m.setLineDash([24,20]);m.beginPath();m.moveTo(0,550);m.lineTo(W,550);m.stroke();m.setLineDash([]);if(cfg.map==='河川'&&!BGART.tex.bridge){m.fillStyle='#8a7350';m.fillRect(851,485,98,130);m.fillStyle='#a58a60';for(let y=489;y<612;y+=10)m.fillRect(853,y,94,6);m.fillStyle='#b5a98a';m.fillRect(851,510,98,80)}}}
+
  if(!MP.legacy)drawFeatures(m,MP,hi,1);
  for(const o of terrain){const oi=BGART.obj[o.hp<=0?'rubble':o.rock?'rock':MP.obj==='building'?'building':'tree'];if(oi&&o.forest&&o.hp>0){m.fillStyle='#1f3a1c66';m.beginPath();m.arc(o.x,o.y,o.r*1.02,0,7);m.fill();const n=Math.max(3,Math.round(o.r/12)),sz=o.r*1.15;for(let k=n-1;k>=0;k--){const a=k*2.4+o.x*.01,d=k?o.r*.5:0;m.drawImage(oi,o.x+Math.cos(a)*d-sz/2,o.y+Math.sin(a)*d-sz/2,sz,sz)}continue}if(oi){const sz=o.r*2.4;m.drawImage(oi,o.x-sz/2,o.y-sz/2,sz,sz);continue}
   if(o.hp<=0){m.fillStyle='#a39a7a';m.beginPath();m.arc(o.x,o.y,o.r,0,7);m.fill();continue}const col=o.rock?'#77776e':curMap().obj==='building'?'#a59c87':'#395c35';
   if(hi){m.fillStyle='#00000045';m.beginPath();m.ellipse(o.x+7,o.y+9,o.r*1.02,o.r*.9,0,0,7);m.fill();if(MP.obj==='building'){m.fillStyle='#6f6858';m.fillRect(o.x-o.r*.8,o.y-o.r*.8+8,o.r*1.6,o.r*1.6);m.fillStyle=col;m.fillRect(o.x-o.r*.8,o.y-o.r*.8,o.r*1.6,o.r*1.6);m.fillStyle='#ffffff22';m.fillRect(o.x-o.r*.8,o.y-o.r*.8,o.r*1.6,o.r*.25);continue}
    const lift=o.rock?o.r*.25:o.r*.35;m.fillStyle=o.rock?'#55554e':'#2a4428';m.beginPath();m.arc(o.x,o.y,o.r*.92,0,7);m.fill();const gr=m.createRadialGradient(o.x-o.r*.35,o.y-lift-o.r*.4,o.r*.1,o.x,o.y-lift,o.r);gr.addColorStop(0,o.rock?'#a5a59a':'#5b8a4e');gr.addColorStop(1,col);m.fillStyle=gr;m.beginPath();m.arc(o.x,o.y-lift,o.r,0,7);m.fill();continue}m.fillStyle=col;m.beginPath();m.arc(o.x,o.y,o.r,0,7);m.fill()}}
 // 新マップの地形を描く。layer 0=水・浅瀬（道路の下）/ 1=橋・山（道路の上）。ctx は地図座標（ミニマップ・サムネイルは縮小して使う）
+function drawRoads(c,M,w){if(M.roads){for(const sh of M.roads)fillShape(c,sh,'#b5a98a')}else{c.fillStyle='#b5a98a';c.fillRect(0,510,w,80)}}
 function shapePath(c,sh,grow=0){c.beginPath();if(sh.r)c.rect(sh.r[0]-grow,sh.r[1]-grow,sh.r[2]-sh.r[0]+grow*2,sh.r[3]-sh.r[1]+grow*2);else if(sh.e)c.ellipse(sh.e[0],sh.e[1],sh.e[2]+grow,sh.e[3]+grow,0,0,7);else{c.moveTo(...sh.p[0]);for(const q of sh.p.slice(1))c.lineTo(...q)}}
 function fillShape(c,sh,style,grow=0){if(sh.p){shapePath(c,sh);c.lineCap=c.lineJoin='round';c.lineWidth=sh.w+grow*2;c.strokeStyle=style;c.stroke()}else{shapePath(c,sh,grow);c.fillStyle=style;c.fill()}}
 function texStyle(c,n){const im=BGART.tex[n];if(!im)return null;texFill(c,n,0,0,0,0);return c.fillStyle}
@@ -854,15 +876,15 @@ function drawFeatures(m,M,hi,layer,noTex){if(layer===0){
   m.strokeStyle='#3b2c1c';m.lineWidth=3;m.strokeRect(x1,y1,w,h);m.fillStyle='#5a4128';if(hz){m.fillRect(x1,y1,w,4);m.fillRect(x1,y2-4,w,4)}else{m.fillRect(x1,y1,4,h);m.fillRect(x2-4,y1,4,h)}}}
 // マップの地形イメージと、正確な配置を見たいときの簡易配置図
 const MAP_ART={'河川':'river','平原':'plains','森林':'forest','市街地':'urban','山岳':'rocky','大河':'great-river','中州':'island','峠':'pass','湖沼':'lakes'};
-function mapArt(name){return 'assets/maps/'+(MAP_ART[name]||MAP_ART['河川'])+'.webp?v='+VERSION}
+function mapArt(name){if(MAPS[name]?.w)return mapThumb(name);return 'assets/maps/'+(MAP_ART[name]||MAP_ART['河川'])+'.webp?v='+VERSION}
 function toggleMapPlan(){const plan=document.getElementById('mapPlan'),btn=document.getElementById('mapPlanToggle');if(!plan||!btn)return;plan.hidden=!plan.hidden;btn.setAttribute('aria-expanded',String(!plan.hidden));btn.textContent=plan.hidden?'配置図を見る':'配置図を閉じる';if(!plan.hidden)plan.querySelector('img').src=mapThumb(cfg.map)}
 const mapThumbCache={};
-function mapThumb(name){if(mapThumbCache[name])return mapThumbCache[name];const M=MAPS[name],c=document.createElement('canvas'),sc=.12;c.width=W*sc;c.height=H*sc;const m=c.getContext('2d');m.scale(sc,sc);
- m.fillStyle=M.g==='rough'?'#8a8068':M.g==='pavement'?'#9a958a':'#778a56';m.fillRect(0,0,W,H);
- if(M.legacy){for(const sh of M.water||[])fillShape(m,sh,'#518ca7')}else drawFeatures(m,M,false,0,1);m.fillStyle='#b5a98a';m.fillRect(0,510,W,80);
+function mapThumb(name){if(mapThumbCache[name])return mapThumbCache[name];const M=MAPS[name],c=document.createElement('canvas'),[mw,mh]=mapSize(name),sc=480/mw;c.width=mw*sc;c.height=mh*sc;const m=c.getContext('2d');m.scale(sc,sc);
+ m.fillStyle=M.g==='rough'?'#8a8068':M.g==='pavement'?'#9a958a':'#778a56';m.fillRect(0,0,mw,mh);
+ if(M.legacy){for(const sh of M.water||[])fillShape(m,sh,'#518ca7')}else drawFeatures(m,M,false,0,1);drawRoads(m,M,mw);
  if(M.legacy){for(const sh of M.bridge||[])fillShape(m,sh,'#8a7350')}else drawFeatures(m,M,false,1,1);
  for(const o of genObstacles(name)){m.fillStyle=o.rock?'#55554e':o.forest?'#2f5a2a':'#a59c87';m.beginPath();m.arc(o.x,o.y,o.r,0,7);m.fill()}
- for(const[x,y,t]of[[180,550,0],[300,350,0],[300,750,0],[1620,550,1],[1500,350,1],[1500,750,1],[650,250,-1],[1150,850,-1],[900,550,-1]]){m.fillStyle=t<0?'#ddd':t?'#ff7a6a':'#6aaeff';m.fillRect(x-30,y-30,60,60)}
+ for(const[x,y,t]of baseLayout(name)){m.fillStyle=t<0?'#ddd':t?'#ff7a6a':'#6aaeff';m.fillRect(x-30,y-30,60,60)}
  try{return mapThumbCache[name]=c.toDataURL()}catch{return''}}
 // ---------- 試合の設定（フリーバトル／トレーニング／部屋を作るの直後。ロビーのホストは「設定を変更」から） ----------
 // kind: free / train / host（部屋を作る前）/ lobby（部屋の中のホスト）。変更はすぐ cfg に保存し、ロビーでは参加者へ送る（rcfg）
@@ -872,7 +894,7 @@ function matchSetup(kind,fromForm){if(running&&!net.role)return;setupKind=kind;s
 function setupGo(step){setupStep=clamp(step,0,2);uiIdx=0;uiKey=null;renderSetup()}
 function renderSetup(){const tr=setupKind==='train',M=curMap(),title={free:'フリーバトル',train:'トレーニング（CPUは動きません）',host:'オンライン対戦：部屋を作る',lobby:'オンライン対戦：部屋 '+net.code}[setupKind];
  const opt=([k,n,vals,f])=>{const v=vals.includes(cfg[k])?vals:[...vals,cfg[k]].sort((a,b)=>a-b);return`<label class="setupRule">${n}<select onchange="setOpt('${k}',+this.value)">${v.map(x=>`<option value="${x}" ${cfg[k]===x?'selected':''}>${f(x)}</option>`).join('')}</select></label>`};
- const map=`<div class="mappick"><img class="mapHero" src="${mapArt(cfg.map)}" alt="${cfg.map}の地形イメージ"><div class="mapIntro"><strong>${cfg.map}</strong><p>${M.d}</p><button id="mapPlanToggle" onclick="toggleMapPlan()" aria-expanded="false" aria-controls="mapPlan">配置図を見る</button></div></div><div id="mapPlan" class="mapPlan" hidden><img alt="実際の地形・拠点配置図"><small>青：自軍　赤：敵軍　白：中立拠点</small></div><div class="mapCards" aria-label="マップ選択">${MAP_NAMES.map(n=>`<button class="mapCard${n===cfg.map?' on':''}" onclick="pickMap('${n}')" aria-pressed="${n===cfg.map}"><img src="${mapArt(n)}" alt=""><span>${n}</span></button>`).join('')}</div>`;
+ const map=`<div class="mappick"><img class="mapHero" src="${mapArt(cfg.map)}" alt="${cfg.map}の地形イメージ"><div class="mapIntro"><strong>${cfg.map}</strong><p>${M.d}</p><small>${mapSize(cfg.map).join(' × ')} ／ 拠点${baseLayout(cfg.map).length}か所</small><button id="mapPlanToggle" onclick="toggleMapPlan()" aria-expanded="false" aria-controls="mapPlan">配置図を見る</button></div></div><div id="mapPlan" class="mapPlan" hidden><img alt="実際の地形・拠点配置図"><small>青：自軍　赤：敵軍　白：中立拠点</small></div><div class="mapCards" aria-label="マップ選択">${MAP_NAMES.map(n=>`<button class="mapCard${n===cfg.map?' on':''}" onclick="pickMap('${n}')" aria-pressed="${n===cfg.map}"><img src="${mapArt(n)}" alt=""><span>${n}</span></button>`).join('')}</div>`;
  const rules=tr?`<p class="setupTraining">トレーニングではCPUが停止し、軍資金は無制限です。</p>`:`<div class="setupRuleGroup">${diffPicker(true)}<p class="setopt setupFog">夜モード <button class="${cfg.fog?'':'on'}" onclick="setOpt('fog',false)">オフ</button><button class="${cfg.fog?'on':''}" onclick="setOpt('fog',true)">オン</button><br><small>視界外の敵は見えません（CPUも同じ）</small></p></div><h3>ルール</h3><div class="setupRules">${SETUP_OPTS.map(opt).join('')}</div>`;
  const next=setupStep===0?'次へ（将軍）':setupStep===1?'次へ（設定）':setupKind==='host'?'この設定で部屋を作る':setupKind==='lobby'||setupFromForm?'決定':'次へ（編成）';
  const old=panel.querySelector('.setupMain'),scroll=old?.scrollTop||0;
@@ -920,7 +942,7 @@ function draw(){let w=c.clientWidth,h=c.clientHeight;if(c.width!==w||c.height!==
  if(mode==='command'){cam.z=fit*cmdView.zoom;const hw=w/2/cam.z,hh=h/2/(cam.z*tl);cmdView.x=hw*2>=W?W/2:clamp(cmdView.x,hw,W-hw);cmdView.y=hh*2>=H?H/2:clamp(cmdView.y,hh,H-hh);cam.x=cmdView.x;cam.y=cmdView.y}
  else{cam.z=device==='touch'||device==='pad'&&touchScreen?Math.max(.35,Math.min(1.2,Math.min(w,h)/650)):Math.max(.65,Math.min(1.2,w/900));cam.x=selected?.x||W/2;cam.y=(selected?.y??H/2)-(tl<1?45:0)}
  g.fillStyle='#17221d';g.fillRect(0,0,w,h);g.save();g.translate(w/2,h/2);g.scale(cam.z,cam.z*tl);g.translate(-cam.x,-cam.y);
- if(mapDirty||!mapLayer)buildMapLayer();g.drawImage(mapLayer,0,0);
+ if(mapDirty||!mapLayer)buildMapLayer();g.drawImage(mapLayer,0,0,W,H);
  for(const [k,b] of bases.entries()){const label=isProdBase(b)?prodName(b,k):b.type,col=b.team>=0?tc(b.team).base:'#b8b3a0',sp=baseSprite(b);if(sp){const S=BASE_SIZE;if(hi){g.fillStyle='#00000038';g.beginPath();g.ellipse(b.x+6,b.y+8,S*.46,S*.42,0,0,7);g.fill()}g.drawImage(sp,b.x-S/2,b.y-S/2,S,S);g.fillStyle=col;g.fillRect(b.x-22,b.y+S/2-2,44,5);g.font='bold 13px sans-serif';g.textAlign='center';g.save();g.translate(b.x,b.y+S/2+14);g.scale(1,1/tl);g.lineWidth=3;g.strokeStyle='#000a';g.strokeText(label,0,0);g.fillStyle='white';g.fillText(label,0,0);g.restore()}else{if(hi){g.fillStyle='#00000040';g.fillRect(b.x-28,b.y-24,68,64);g.fillStyle=b.team>=0?tc(b.team).side:'#87836f';g.fillRect(b.x-32,b.y+24,64,10)}g.fillStyle=col;g.fillRect(b.x-32,b.y-32,64,64);g.strokeStyle='#252f29';g.lineWidth=3;g.strokeRect(b.x-32,b.y-32,64,64);if(hi){g.fillStyle='#ffffff20';g.fillRect(b.x-30,b.y-30,60,8)}g.fillStyle='white';g.font='14px sans-serif';g.textAlign='center';g.save();g.translate(b.x,b.y+5);g.scale(1,1/tl);g.fillText(label,0,0);g.restore()}if(sealed(b)){g.save();g.strokeStyle='#ff4a3a';g.lineWidth=4;g.globalAlpha=.85;g.strokeRect(b.x-46,b.y-46,92,92);g.beginPath();g.moveTo(b.x-30,b.y-30);g.lineTo(b.x+30,b.y+30);g.moveTo(b.x+30,b.y-30);g.lineTo(b.x-30,b.y+30);g.stroke();g.globalAlpha=1;g.font='bold 14px sans-serif';g.textAlign='center';g.translate(b.x,b.y-54);g.scale(1,1/tl);g.lineWidth=3;g.strokeStyle='#000b';g.strokeText('封鎖中',0,0);g.fillStyle='#ff7a6a';g.fillText('封鎖中',0,0);g.restore()}if(b.p){g.fillStyle='#ffe28a';g.fillRect(b.x-30,b.y-40,60*b.p/(b.team<0?10:20),5)}
   if(running&&isProdBase(b)){const q=queue.find(q=>q.bid===k&&q.team===0);if(q){const y=b.y+BASE_SIZE/2+32;g.save();g.translate(b.x,y);g.scale(1,1/tl);g.font='bold 14px sans-serif';g.textAlign='center';g.strokeStyle='#15241b';g.lineWidth=4;const left=prodTime(q);g.strokeText(left,0,0);g.fillStyle='#fff0ab';g.fillText(left,0,0);g.restore()}}
   if(b.rally&&b.team===0&&mode==='command'){g.strokeStyle='#ffffffa0';g.lineWidth=Math.max(1,1.4/cam.z);g.setLineDash([6,6]);g.beginPath();g.moveTo(b.x,b.y);g.lineTo(b.rally.x,b.rally.y);g.stroke();g.setLineDash([]);g.fillStyle='#fff';g.fillRect(b.rally.x-1,b.rally.y-22,2,22);g.fillStyle=tc(0).unit;g.beginPath();g.moveTo(b.rally.x+1,b.rally.y-22);g.lineTo(b.rally.x+14,b.rally.y-17);g.lineTo(b.rally.x+1,b.rally.y-12);g.fill()}}
@@ -954,7 +976,7 @@ function setHud(id,value){const el=document.getElementById(id);value=String(valu
 // ---------- 11 ミニマップ ----------
 let miniBg=null;
 function drawMini(){const w=mini.width,h=mini.height;if(!running||!w||!h)return;const sx=w/W,sy=h/H,k=w/180;
- if(miniDirty||!miniBg||miniBg.width!==w||miniBg.height!==h){miniBg=miniBg||document.createElement('canvas');miniBg.width=w;miniBg.height=h;const b=miniBg.getContext('2d');b.fillStyle='#778a56';b.fillRect(0,0,w,h);const MM=curMap();b.save();b.scale(sx,sy);if(MM.legacy){for(const sh of MM.water||[])fillShape(b,sh,'#518ca7')}else drawFeatures(b,MM,false,0,1);b.restore();b.fillStyle='#b5a98a';b.fillRect(0,510*sy,w,80*sy);b.save();b.scale(sx,sy);if(!MM.legacy)drawFeatures(b,MM,false,1,1);b.restore();for(const o of terrain){if(o.hp<=0)continue;b.fillStyle=o.rock?'#77776e':curMap().obj==='building'?'#a59c87':'#395c35';b.beginPath();b.arc(o.x*sx,o.y*sy,Math.max(1.5,o.r*sx),0,7);b.fill()}miniDirty=false}
+ if(miniDirty||!miniBg||miniBg.width!==w||miniBg.height!==h){miniBg=miniBg||document.createElement('canvas');miniBg.width=w;miniBg.height=h;const b=miniBg.getContext('2d');b.fillStyle='#778a56';b.fillRect(0,0,w,h);const MM=curMap();b.save();b.scale(sx,sy);if(MM.legacy){for(const sh of MM.water||[])fillShape(b,sh,'#518ca7')}else drawFeatures(b,MM,false,0,1);drawRoads(b,MM,W);if(!MM.legacy)drawFeatures(b,MM,false,1,1);b.restore();for(const o of terrain){if(o.hp<=0)continue;b.fillStyle=o.rock?'#77776e':curMap().obj==='building'?'#a59c87':'#395c35';b.beginPath();b.arc(o.x*sx,o.y*sy,Math.max(1.5,o.r*sx),0,7);b.fill()}miniDirty=false}
  mg.drawImage(miniBg,0,0);
  for(const b of bases){const s=Math.max(5*k,64*sx);mg.fillStyle=b.team>=0?tc(b.team).base:'#d8d3c0';mg.fillRect(b.x*sx-s/2,b.y*sy-s/2,s,s);mg.strokeStyle='#111';mg.lineWidth=Math.max(1,k*.5);mg.strokeRect(b.x*sx-s/2,b.y*sy-s/2,s,s);if(b.rally&&b.team===0){mg.fillStyle='#fff';mg.fillRect(b.rally.x*sx-k,b.rally.y*sy-4*k,1.5*k,4*k)}}
  drawNightMask(mg,w,h,sx,sy,0,0,'mini');
@@ -1286,8 +1308,8 @@ function netTryStart(){if(net.role!=='host'||running)return;const humans=net.sea
  for(const k of net.conns.keys()){const t=seatTeam(k);PL.set(k,{team:t,sel:(units.find(u=>u.team===t&&u.pl===k)||{}).id??null,mode:'command',in:{}});
   net.to(k,{t:'start',team:t,seat:k,seats:t?[SEATS[1],SEATS[0]]:SEATS.slice(),ter:terrain.map(o=>({x:o.x,y:o.y,r:o.r,hp:o.hp,rock:!!o.rock,forest:!!o.forest})),cfg:Object.fromEntries(ROOM_KEYS.map(k=>[k,cfg[k]]))})}}
 function netGuestStart(m){net.campIndex=Number.isInteger(m.campIndex)&&CAMP[m.campIndex]?m.campIndex:null;Object.assign(cfg,m.cfg||{});net.team=m.team;net.seat=m.seat;SEATS=m.seats||[1,1];training=false;units=[];incoming=[];shots=[];effects=[];queue=[];reserve=[[],[]];unitMap=new Map();nextId=1e7;terrain=m.ter||[];
- elapsed=0;order='自由行動';mode='command';pendingCmd=null;rallyPick=-1;chosen=[];selected=null;cmdView={x:W/2,y:H/2,zoom:1};const f=t=>t<0||!m.team?t:1-t;
- bases=[[180,550,0,'司令部'],[300,350,0,'工場'],[300,750,0,'空港'],[1620,550,1,'司令部'],[1500,350,1,'工場'],[1500,750,1,'空港'],[650,250,-1,'都市'],[1150,850,-1,'都市'],[900,550,-1,'都市']].map(([x,y,team,type])=>({x,y,team:f(team),type,p:0,by:-1,rally:null,after:'free',repeat:-1,auto:false}));
+ configureBattleMap();elapsed=0;order='自由行動';mode='command';pendingCmd=null;rallyPick=-1;chosen=[];selected=null;cmdView={x:W/2,y:H/2,zoom:1};
+ bases=makeBases(cfg.map,m.team);
  NAV.dirty=true;miniDirty=true;mapDirty=true;net.gotSnap=false;running=true;hide()}
 // 画面が裏に回る（タブ切替・アプリ切替）と requestAnimationFrame が止まるため、対戦中は setInterval で進行を続ける（ブラウザにより最短1秒間隔に制限される）
 setInterval(()=>{if(!net.role||!running)return;const now=performance.now();if(now-last<250)return;let t=Math.min(1,(now-last)/1000);last=now;while(t>1e-3){const d=Math.min(1/30,t);t-=d;if(net.role==='host')update(d);else netGuestTick(d);if(!running)break}netTick(1)},100);

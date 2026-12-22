@@ -46,3 +46,10 @@ python tests/commander-art.test.py
 node tests/battle-tempo.test.js    # ブラウザ不要：全兵種の移動・射撃と開始状態
 node tests/battle-start-ui.test.js # Chromium：PC・スマホ縦横の指揮開始とモード切替
 ```
+
+広域マップ（v0.39.0）:
+
+```
+node tests/wide-maps.test.js   # 全6マップ×PC/スマホ縦横、16体配置、経路、生産、寸法復帰
+node tests/wide-online.test.js # 全6マップで2タブ対戦、寸法・拠点・占領同期・参加者の直接操作
+```

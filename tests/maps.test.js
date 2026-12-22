@@ -25,7 +25,7 @@ const R=await pg.evaluate(()=>{const out={};
  cfg.map='峠';out.mount=[groundAt(900,330),terrainSpeed(0,900,330),terrainSpeed(1,900,330),groundAt(900,550)].join();
  cfg.map='河川';out.legacyRiver=[isRiver(900,200),isBridge(900,550),isRiver(840,200)].join();
  // 編成画面のマップ選択
- matchSetup('free');out.pickShown=panel.textContent.includes('マップ')&&panel.querySelectorAll('[onclick^="pickMap"]').length===MAP_NAMES.length;pickMap('湖沼');out.picked=cfg.map==='湖沼'&&panel.textContent.includes('湖沼');
+ running=false;matchSetup('free');out.pickShown=panel.textContent.includes('マップ')&&panel.querySelectorAll('[onclick^="pickMap"]').length===MAP_NAMES.length;pickMap('湖沼');out.picked=cfg.map==='湖沼'&&panel.textContent.includes('湖沼');
  return out});
 console.log(JSON.stringify(R,null,1));console.log('errors',errs.length?errs:'none');
 let ok=!errs.length&&R.types==='2,3,4,0'&&R.mount==='5,0.5,0,1'&&R.legacyRiver==='true,true,false'&&R.pickShown&&R.picked;

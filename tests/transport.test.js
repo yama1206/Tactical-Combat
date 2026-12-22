@@ -10,6 +10,8 @@ const partSim=async()=>{const page=await open();const R=await page.evaluate(()=>
  const setup=(...L)=>{cfg.map='海岸線の攻防';start(true,[0]);money[1]=1e6;shog.forEach(s=>s.id='binwan');units=[];unitMap=new Map();mode='command';selected=null;chosen=[];paused=false;return L.map(([i,t,x,y])=>{const u=spawn(i,t,x,y);u.order={k:'hold',x,y};u.retreatAt=0;return u})};
  out.data=[[14,5000],[15,7000],[16,10000],[17,30000]].every(([i,c])=>T[i][1]===c)&&[14,15,16].every(i=>T[i][3]===0)&&canHit(17,7)>0&&canHit(17,8)>0&&[0,3,12].every(i=>!canHit(17,i))&&Math.min(...[10,11,12,16,17].map(i=>T[i][4]))>T[13][4];
  out.fac=facType(14)==='工場'&&facType(15)==='空港'&&facType(16)==='港'&&facType(17)==='港';
+ // 輸送船のランプ：岸へ向いて止まると出る、沖向き・移動中は収納
+ {const y0=(()=>{setup();for(let y=100;y<H-150;y+=10)if(groundAt(2000,y)===6&&groundAt(2000,y+70)!==6)return y})(),run=(u,f)=>{for(let k=0;k<60;k++){elapsed+=1/30;f&&f(k);rampOut(u)}return u.rmp},u={x:2000,y:y0,hull:Math.PI/2};out.ramp=run(u)===1&&(u.hull=-Math.PI/2,run(u)===0)&&(u.hull=Math.PI/2,run(u,k=>u.x+=2)===0)}
  // 載せられる区分・上限2体・載せたものごと載せられない
  const ok={14:[0,1],15:[0,1],16:[0,1,2,3,4,5,6,14],17:[7,8,9,15]};out.types=[14,15,16,17].every(c=>T.every((_,i)=>{const[a,b]=setup([c,0,1000,900],[i,0,1040,900]);return canCarry(a,b)===ok[c].includes(i)}));
  let[c,a,b,d,e]=setup([14,0,1200,1100],[0,0,1240,1100],[1,0,1200,1140],[0,0,1160,1100],[16,0,1200,300]);const n0=deployedCount(0);

@@ -108,7 +108,7 @@
 @media (orientation:landscape) and (max-height:360px){#panel>.prodPanel{gap:3px;padding:6px}.prodPanel .padhint{display:none}}
 </style></head><body><canvas id="c"></canvas><div id="hud"><span id="stats"><span>資金 <b id="hudMoney"></b></span><span id="hudCount"></span><span id="hudTime"></span><span id="hudMode"></span></span><button onclick="switchMode()">指揮</button><button onclick="cycle()">切替</button><button onclick="production()">生産</button><button onclick="orders()">全体指示</button><button onclick="menu()">メニュー</button><button id="swapBtn" onclick="swapPanel()" style="display:none">交代</button><button id="loadBtn" class="cargoBtn" onclick="loadUse()" style="display:none">乗せる</button><button id="unloadBtn" class="cargoBtn" onclick="unloadUse()" style="display:none">降ろす</button><button id="skillBtn" onclick="A('skill')" style="display:none"><span id="skillTxt"></span></button></div><canvas id="mini"></canvas><div id="cmdbar"></div><div id="guide"></div><div id="touch"><div class="stick" id="left"><i></i></div><div class="stick" id="right"><i></i></div></div><div id="panel"></div><div id="sgFace" aria-hidden="true"></div><div id="sgBanner" role="status"></div><div id="toast"></div><div id="tut"></div><script>
 // バージョン：更新（プッシュ）のたびに VERSION と BUILD を上げ、CHANGELOG の見出しにも同じ番号を書く。画像URLにも付けてキャッシュを避ける
-const VERSION='0.44.4',BUILD='2026-12-22',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
+const VERSION='0.44.5',BUILD='2026-12-22',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
 'use strict';
 /* =====================================================================
    TACTICAL COMBAT v0.2  (単一ファイル構成)
@@ -1284,7 +1284,7 @@ function renderPadConfig(){const grp=[['メニュー・画面操作',['ok','back
 // paint=塗装部分を軍の色へ置き換える（読み込み後に軍ごとに1回だけ生成してキャッシュ、毎フレームの負荷なし）
 // pivot=[x,y] パーツ画像内の回転軸（省略時は画像中心）/ ats=複数位置に同じ絵を描く / scale=倍率 / z=描画順 / tint=白いパーツを軍の色で自動着色
 // 敵色の専用版は <パーツ名>_enemy.png（任意）。main のパーツが読めた兵種だけ画像描画、無ければ従来の図形描画。
-const ART={dir:'assets/units/',keys:['infantry','at_infantry','recon','light_tank','heavy_tank','artillery','anti_air','attack_heli','fighter','bomber','patrol_boat','destroyer','battleship','submarine','transport_truck','transport_heli'],size:[43,48,61,76,92,84,80,84,83,91,48,90,136,71,54,72],len:[22,24,40,42,52,48,44,54,54,56,46,86,130,68,50,64],turret:[0,0,1,1,1,1,1,0,0,0,1,1,1,0,0,0],img:[],
+const ART={dir:'assets/units/',keys:['infantry','at_infantry','recon','light_tank','heavy_tank','artillery','anti_air','attack_heli','fighter','bomber','patrol_boat','destroyer','battleship','submarine','transport_truck','transport_heli','landing_ship'],size:[43,48,61,76,92,84,80,84,83,91,48,90,136,71,54,72,102],len:[22,24,40,42,52,48,44,54,54,56,46,86,130,68,50,64,92],turret:[0,0,1,1,1,1,1,0,0,0,1,1,1,0,0,0,0],img:[],
  parts:{// 2026-12-04 りょうさん提供の全兵種シート（改訂版）から切り出し（512pxキャンバス、シート画素1:1）
   infantry:[{n:'body',main:1,paint:1,paintA:.7,lift:1,thick:1}],
   at_infantry:[{n:'body',main:1,paint:1,paintA:.7,lift:1,thick:1}],
@@ -1306,7 +1306,13 @@ const ART={dir:'assets/units/',keys:['infantry','at_infantry','recon','light_tan
   // 輸送車は 2026-12-22 りょうさん提供の車体・タイヤ・記章。タイヤ1枚を3軸に使い、奥側にも少しのぞかせる。走ると溝が流れる
   transport_truck:[{n:'wheel',rot:'scroll',ats:[[-145,-98],[-65,-98],[174,-74]],scale:.44,band:[12,148],pitch:20,lift:2,thick:1},{n:'hull',main:1,paint:1,paintA:.85,lift:2,thick:3},{n:'wheel',rot:'scroll',ats:[[-145,93],[-65,93],[174,93]],scale:.44,band:[12,148],pitch:20,lift:2,thick:1},{n:'mark',tint:1,at:[-104,-16],scale:.62,lift:2}],
   // 輸送ヘリは 2026-12-22 りょうさん提供の機体・メインローター・テールローター
-  transport_heli:[{n:'hull',main:1,paint:1,paintA:.85,thick:3},{n:'tail_rotor',rot:'spin',speed:45,at:[-209,4],scale:.42},{n:'rotor',rot:'spin',speed:26,at:[53,0],scale:.92}]}};
+  transport_heli:[{n:'hull',main:1,paint:1,paintA:.85,thick:3},{n:'tail_rotor',rot:'spin',speed:45,at:[-209,4],scale:.42},{n:'rotor',rot:'spin',speed:26,at:[53,0],scale:.92}],
+  // 輸送船は 2026-12-22 りょうさん提供（揚陸艦）の船体・ランプ。船体の絵に畳んだランプが描かれているので、別パーツのランプは船体の下に置き、岸で止まったときだけ船首から前へ出す（rampOut）
+  landing_ship:[{n:'ramp',rot:'ramp',at:[158,0],out:88,scale:.39},{n:'hull',main:1,paint:1,paintA:.45,thick:3}]}};
+// 輸送船のランプの出具合（0=収納〜1=渡した状態）。見た目だけなので画面ごとに位置から求め、通信はしない
+function rampOut(u){if(!u)return 0;const t=elapsed,dt=clamp(t-(u.rmT??t),0,.1);if(u.rmX===undefined||Math.hypot(u.x-u.rmX,u.y-u.rmY)>1){u.rmX=u.x;u.rmY=u.y;u.rmS=t}u.rmT=t;
+ const c=Math.cos(u.hull),s=Math.sin(u.hull),shore=[60,85].some(d=>{const g=groundAt(u.x+c*d,u.y+s*d);return g!==6&&g!==7&&g!==2}),want=shore&&t-u.rmS>.4?1:0;
+ return u.rmp=clamp((u.rmp||0)+Math.sign(want-(u.rmp||0))*dt*2,0,1)}
 // 読み込み後、表示解像度へ縮小した版を軍ごとに1回だけ作ってキャッシュ（op: null=縮小のみ / ['paint',軍,濃さ] / ['tint',軍] / ['shade']）
 function bake(im,q,op){const cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.width*q));cv.height=Math.max(1,Math.round(im.height*q));const x=cv.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,cv.width,cv.height);if(op){x.globalCompositeOperation=op[0]==='paint'?'color':'multiply';x.globalAlpha=op[0]==='paint'?(op[2]??1):1;x.fillStyle=op[0]==='paint'?tc(op[1]).paint:op[0]==='tint'?tc(op[1]).mark:'#3a3a30';x.fillRect(0,0,cv.width,cv.height);x.globalAlpha=1;x.globalCompositeOperation='destination-in';x.drawImage(im,0,0,cv.width,cv.height)}return cv}
 function painted(im,t,al=1){const cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;const x=cv.getContext('2d');x.drawImage(im,0,0);x.globalCompositeOperation='color';x.globalAlpha=al;x.fillStyle=tc(t).paint;x.fillRect(0,0,cv.width,cv.height);x.globalAlpha=1;x.globalCompositeOperation='destination-in';x.drawImage(im,0,0);return cv}
@@ -1317,10 +1323,10 @@ function loadArt(){if(location.protocol==='about:')return;ART.keys.forEach((key,
  load(mainP,'',()=>{for(const p of P){if(p!==mainP)load(p,'');load(p,'_enemy')}})})}
 // パーツを組み立てて描画（ctx は単位中心に移動済み）
 function drawParts(ctx,i,team,hull,a,u){const L=ART.img[i],sc=ART.size[i]/L.main.width,tu=L.order.find(p=>p.rot==='turret'),tAt=tu&&tu.at||[0,0],rel=a-hull,k=L.main.width/512,tl=tiltOf(),fired=u?clamp((u.cd/T[i][6]-.7)/.3,0,1):0,odo=(u&&u.odo||0)/sc;
- for(const p of L.order){const orig=L[p.n];if(!orig)continue;const q=L.q||(L.q=Math.min(1,ART.size[i]*2/L.main.width)),get=(key,src,op)=>L[key]||(L[key]=bake(src,q,op)),base=team&&L[p.n+'_enemy']?get(p.n+'_e',L[p.n+'_enemy']):p.tint?get(p.n+'_t'+team,orig,['tint',team]):p.paint&&cfg.teamPaint!==false?get(p.n+'_p'+team,orig,['paint',team,p.paintA]):get(p.n+'_s',orig);const s=p.scale||1,w=orig.width*s,h=orig.height*s,pv=p.pivot?[p.pivot[0]*s,p.pivot[1]*s]:[w/2,h/2],lift=(p.lift||0)*(tl<1?1:.35),th=tl<1&&cfg.quality!=='低'?(p.thick||0):0,dark=th?L[p.n+'_d'+team]||(L[p.n+'_d'+team]=bake(base,1,['shade'])):null;
+ for(const p of L.order){const orig=L[p.n];if(!orig)continue;const ro=p.rot==='ramp'?rampOut(u):1;if(ro<.02)continue;const q=L.q||(L.q=Math.min(1,ART.size[i]*2/L.main.width)),get=(key,src,op)=>L[key]||(L[key]=bake(src,q,op)),base=team&&L[p.n+'_enemy']?get(p.n+'_e',L[p.n+'_enemy']):p.tint?get(p.n+'_t'+team,orig,['tint',team]):p.paint&&cfg.teamPaint!==false?get(p.n+'_p'+team,orig,['paint',team,p.paintA]):get(p.n+'_s',orig);const s=p.scale||1,w=orig.width*s,h=orig.height*s,pv=p.pivot?[p.pivot[0]*s,p.pivot[1]*s]:[w/2,h/2],lift=(p.lift||0)*(tl<1?1:.35),th=tl<1&&cfg.quality!=='低'?(p.thick||0):0,dark=th?L[p.n+'_d'+team]||(L[p.n+'_d'+team]=bake(base,1,['shade'])):null;
   for(let d=th;d>=0;d--){const im=d?dark:base;if(!im)continue;
    for(const at of p.ats||[p.at||[0,0]]){ctx.save();ctx.translate(0,-(lift-d)/tl);ctx.rotate(hull);ctx.scale(sc,sc);
-    if(p.rot==='turret'){ctx.translate(at[0]*k,at[1]*k);ctx.rotate(rel)}else if(p.rot==='barrel'){ctx.translate(tAt[0]*k,tAt[1]*k);ctx.rotate(rel);ctx.translate((at[0]-(p.recoil||0)*fired)*k,at[1]*k)}else if(p.rot==='spin'){ctx.translate(at[0]*k,at[1]*k);ctx.rotate(elapsed*(p.speed||20)%(Math.PI*2))}else ctx.translate(at[0]*k,at[1]*k);
+    if(p.rot==='turret'){ctx.translate(at[0]*k,at[1]*k);ctx.rotate(rel)}else if(p.rot==='barrel'){ctx.translate(tAt[0]*k,tAt[1]*k);ctx.rotate(rel);ctx.translate((at[0]-(p.recoil||0)*fired)*k,at[1]*k)}else if(p.rot==='spin'){ctx.translate(at[0]*k,at[1]*k);ctx.rotate(elapsed*(p.speed||20)%(Math.PI*2))}else ctx.translate((at[0]+(p.out||0)*ro)*k,at[1]*k);
     if(p.rot==='scroll'&&!d){if(p.band){ctx.drawImage(im,-pv[0],-pv[1],w,h);const o=odo*(p.speed||1)%(p.pitch*s),x0=p.band[0]*s-pv[0],x1=p.band[1]*s-pv[0];ctx.beginPath();ctx.rect(x0,-pv[1],x1-x0,h);ctx.clip();ctx.drawImage(im,-pv[0]+o,-pv[1],w,h)}else{const off=odo*(p.speed||1)%w;ctx.beginPath();ctx.rect(-pv[0],-pv[1],w,h);ctx.clip();ctx.drawImage(im,-pv[0]-off,-pv[1],w,h);ctx.drawImage(im,-pv[0]-off+w,-pv[1],w,h)}}
     else ctx.drawImage(im,-pv[0],-pv[1],w,h);ctx.restore()}}}}
 

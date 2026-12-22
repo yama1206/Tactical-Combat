@@ -36,6 +36,8 @@ const R=await page.evaluate(names=>{const out={},R0={};window.R0=R0;cfg.fog=fals
  R0.duel={'駆逐艦>潜水艦':duel(11,13,220),'潜水艦>戦艦':duel(13,12,220),'戦艦>駆逐艦':duel(12,11,280),'駆逐艦>巡視艇':duel(11,10,210),'戦艦>巡視艇':duel(12,10,210),'駆逐艦>ヘリ':duel(11,7,200)};out.triangle=Object.values(R0.duel).every(x=>x[0]>=5);
  // 着弾までの時間：戦艦1.3秒、自走砲2秒
  out.shellTime=[[12,1.3],[5,2]].every(([i,sec])=>{const[u]=setup([i,0,900,200],[12,1,1200,200]);shots=[];shoot(u,0,{x:1200,y:200});const p=shots[0];let t=0;while(p.life>0&&t<5){update(1/30);t+=1/30}return Math.abs(t-sec)<.07});
+ // 同じ時間走らせると潜水艦が一番進まない
+ {const run=i=>{const[u]=setup([i,0,1000,200]);selected=u;mode='direct';keys={d:1};step(4);keys={};const m=u.x-1000;selected=null;mode='command';return Math.round(m)};R0.run=[10,11,12,13].map(run);out.subSlow=R0.run[3]>60&&R0.run.slice(0,3).every(m=>m>R0.run[3]*1.3)}
  out.airBal=canHit(11,7)>canHit(10,7)&&canHit(11,8)>canHit(10,8);
  // 巡視艇は駆逐艦から離れ、戦艦は潜水艦より駆逐艦を狙う。CPUは見えている敵艦に強い艦を選ぶ
  {const[p,x]=setup([10,0,1200,200],[11,1,1010,200]);p.order={k:'free'};x.cd=99;updateVis();step(6);R0.flee=[p.hp,p.x,p.y];out.patrolFlee=dist(p,x)>250}

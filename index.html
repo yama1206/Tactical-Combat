@@ -108,7 +108,7 @@
 @media (orientation:landscape) and (max-height:360px){#panel>.prodPanel{gap:3px;padding:6px}.prodPanel .padhint{display:none}}
 </style></head><body><canvas id="c"></canvas><div id="hud"><span id="stats"><span>資金 <b id="hudMoney"></b></span><span id="hudCount"></span><span id="hudTime"></span><span id="hudMode"></span></span><button onclick="switchMode()">指揮</button><button onclick="cycle()">切替</button><button onclick="production()">生産</button><button onclick="orders()">全体指示</button><button onclick="menu()">メニュー</button><button id="swapBtn" onclick="swapPanel()" style="display:none">交代</button><button id="loadBtn" class="cargoBtn" onclick="loadUse()" style="display:none">乗せる</button><button id="unloadBtn" class="cargoBtn" onclick="unloadUse()" style="display:none">降ろす</button><button id="skillBtn" onclick="A('skill')" style="display:none"><span id="skillTxt"></span></button></div><canvas id="mini"></canvas><div id="cmdbar"></div><div id="guide"></div><div id="touch"><div class="stick" id="left"><i></i></div><div class="stick" id="right"><i></i></div></div><div id="panel"></div><div id="sgFace" aria-hidden="true"></div><div id="sgBanner" role="status"></div><div id="toast"></div><div id="tut"></div><script>
 // バージョン：更新（プッシュ）のたびに VERSION と BUILD を上げ、CHANGELOG の見出しにも同じ番号を書く。画像URLにも付けてキャッシュを避ける
-const VERSION='0.44.3',BUILD='2026-12-22',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
+const VERSION='0.44.4',BUILD='2026-12-22',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
 'use strict';
 /* =====================================================================
    TACTICAL COMBAT v0.2  (単一ファイル構成)
@@ -1284,7 +1284,7 @@ function renderPadConfig(){const grp=[['メニュー・画面操作',['ok','back
 // paint=塗装部分を軍の色へ置き換える（読み込み後に軍ごとに1回だけ生成してキャッシュ、毎フレームの負荷なし）
 // pivot=[x,y] パーツ画像内の回転軸（省略時は画像中心）/ ats=複数位置に同じ絵を描く / scale=倍率 / z=描画順 / tint=白いパーツを軍の色で自動着色
 // 敵色の専用版は <パーツ名>_enemy.png（任意）。main のパーツが読めた兵種だけ画像描画、無ければ従来の図形描画。
-const ART={dir:'assets/units/',keys:['infantry','at_infantry','recon','light_tank','heavy_tank','artillery','anti_air','attack_heli','fighter','bomber','patrol_boat','destroyer','battleship','submarine','transport_truck'],size:[43,48,61,76,92,84,80,84,83,91,48,90,136,71,54],len:[22,24,40,42,52,48,44,54,54,56,46,86,130,68,50],turret:[0,0,1,1,1,1,1,0,0,0,1,1,1,0,0],img:[],
+const ART={dir:'assets/units/',keys:['infantry','at_infantry','recon','light_tank','heavy_tank','artillery','anti_air','attack_heli','fighter','bomber','patrol_boat','destroyer','battleship','submarine','transport_truck','transport_heli'],size:[43,48,61,76,92,84,80,84,83,91,48,90,136,71,54,72],len:[22,24,40,42,52,48,44,54,54,56,46,86,130,68,50,64],turret:[0,0,1,1,1,1,1,0,0,0,1,1,1,0,0,0],img:[],
  parts:{// 2026-12-04 りょうさん提供の全兵種シート（改訂版）から切り出し（512pxキャンバス、シート画素1:1）
   infantry:[{n:'body',main:1,paint:1,paintA:.7,lift:1,thick:1}],
   at_infantry:[{n:'body',main:1,paint:1,paintA:.7,lift:1,thick:1}],
@@ -1304,7 +1304,9 @@ const ART={dir:'assets/units/',keys:['infantry','at_infantry','recon','light_tan
   battleship:[{n:'hull',main:1,paint:1,paintA:.22,thick:4},{n:'mark',tint:1},{n:'turret',paint:1,paintA:.55,rot:'turret',ats:[[112,0],[-134,0]],muzzle:84,lift:4,thick:3},{n:'secondary',paint:1,paintA:.55,rot:'turret',ats:[[-66,-34],[-66,34],[64,-37],[64,37]],scale:.4,lift:3,thick:1},{n:'bridge',paint:1,paintA:.18,at:[10,0],scale:.4,lift:5,thick:3},{n:'mast',at:[-56,0],scale:.4,lift:7,thick:1},{n:'radar',rot:'spin',speed:1.4,at:[4,0],scale:.4,lift:8}],
   submarine:[{n:'hull',main:1,paint:1,paintA:.35,thick:1},{n:'mark',tint:1},{n:'periscope',rot:'turret',at:[23,0],scale:.5,lift:3}],
   // 輸送車は 2026-12-22 りょうさん提供の車体・タイヤ・記章。タイヤ1枚を3軸に使い、奥側にも少しのぞかせる。走ると溝が流れる
-  transport_truck:[{n:'wheel',rot:'scroll',ats:[[-145,-98],[-65,-98],[174,-74]],scale:.44,band:[12,148],pitch:20,lift:2,thick:1},{n:'hull',main:1,paint:1,paintA:.85,lift:2,thick:3},{n:'wheel',rot:'scroll',ats:[[-145,93],[-65,93],[174,93]],scale:.44,band:[12,148],pitch:20,lift:2,thick:1},{n:'mark',tint:1,at:[-104,-16],scale:.62,lift:2}]}};
+  transport_truck:[{n:'wheel',rot:'scroll',ats:[[-145,-98],[-65,-98],[174,-74]],scale:.44,band:[12,148],pitch:20,lift:2,thick:1},{n:'hull',main:1,paint:1,paintA:.85,lift:2,thick:3},{n:'wheel',rot:'scroll',ats:[[-145,93],[-65,93],[174,93]],scale:.44,band:[12,148],pitch:20,lift:2,thick:1},{n:'mark',tint:1,at:[-104,-16],scale:.62,lift:2}],
+  // 輸送ヘリは 2026-12-22 りょうさん提供の機体・メインローター・テールローター
+  transport_heli:[{n:'hull',main:1,paint:1,paintA:.85,thick:3},{n:'tail_rotor',rot:'spin',speed:45,at:[-209,4],scale:.42},{n:'rotor',rot:'spin',speed:26,at:[53,0],scale:.92}]}};
 // 読み込み後、表示解像度へ縮小した版を軍ごとに1回だけ作ってキャッシュ（op: null=縮小のみ / ['paint',軍,濃さ] / ['tint',軍] / ['shade']）
 function bake(im,q,op){const cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.width*q));cv.height=Math.max(1,Math.round(im.height*q));const x=cv.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,cv.width,cv.height);if(op){x.globalCompositeOperation=op[0]==='paint'?'color':'multiply';x.globalAlpha=op[0]==='paint'?(op[2]??1):1;x.fillStyle=op[0]==='paint'?tc(op[1]).paint:op[0]==='tint'?tc(op[1]).mark:'#3a3a30';x.fillRect(0,0,cv.width,cv.height);x.globalAlpha=1;x.globalCompositeOperation='destination-in';x.drawImage(im,0,0,cv.width,cv.height)}return cv}
 function painted(im,t,al=1){const cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;const x=cv.getContext('2d');x.drawImage(im,0,0);x.globalCompositeOperation='color';x.globalAlpha=al;x.fillStyle=tc(t).paint;x.fillRect(0,0,cv.width,cv.height);x.globalAlpha=1;x.globalCompositeOperation='destination-in';x.drawImage(im,0,0);return cv}

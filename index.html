@@ -112,7 +112,7 @@ body.tapMini #mini{right:calc(58px + env(safe-area-inset-right));width:min(56vw,
 @media (orientation:landscape) and (max-height:360px){#panel>.prodPanel{gap:3px;padding:6px}.prodPanel .padhint{display:none}}
 </style></head><body><canvas id="c"></canvas><div id="hud"><span id="stats"><span>資金 <b id="hudMoney"></b></span><span id="hudCount"></span><span id="hudTime"></span><span id="hudMode"></span></span><button onclick="switchMode()">指揮</button><button onclick="cycle()">切替</button><button onclick="production()">生産</button><button onclick="orders()">全体指示</button><button onclick="menu()">メニュー</button><button id="swapBtn" onclick="swapPanel()" style="display:none">交代</button><button id="loadBtn" class="cargoBtn" onclick="loadUse()" style="display:none">乗せる</button><button id="unloadBtn" class="cargoBtn" onclick="unloadUse()" style="display:none">降ろす</button><button id="skillBtn" onclick="A('skill')" style="display:none"><span id="skillTxt"></span></button></div><canvas id="mini"></canvas><div id="miniWrap"><button id="miniBtn" onclick="setMini(!miniOpen)" aria-label="ミニマップを開く" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="m"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></g><path class="x" d="M5 5l14 14M19 5L5 19"/></svg></button></div><div id="cmdbar"></div><div id="guide"></div><div id="touch"><div class="stick" id="left"><i></i></div><div class="stick" id="right"><i></i></div></div><div id="panel"></div><div id="sgFace" aria-hidden="true"></div><div id="sgBanner" role="status"></div><div id="toast"></div><div id="tut"></div><script>
 // バージョン：更新（プッシュ）のたびに VERSION と BUILD を上げ、CHANGELOG の見出しにも同じ番号を書く。画像URLにも付けてキャッシュを避ける
-const VERSION='0.62.1',BUILD='2026-12-23',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
+const VERSION='0.62.2',BUILD='2026-12-23',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
 'use strict';
 /* =====================================================================
    TACTICAL COMBAT v0.2  (単一ファイル構成)
@@ -343,6 +343,8 @@ function buildSea(){if(NAV.grid[2])return;const N=NAV_N,C=NAV.cols,gr=NAV.grid[2
 function seaNear(p){buildSea();const i=NAV.seaN[cellIdx(p.x,p.y)];return i>=0?cellPt(i):null}
 // 港の桟橋（艦船が出撃・修理・交代する海側の地点）
 function dockPt(b){if(b.dock)return b.dock;buildSea();let best=null,bd=1e9;NAV.grid[2].forEach((v,i)=>{if(!v)return;const p=cellPt(i),d=dist(p,b);if(d<bd){bd=d;best=p}});return b.dock=best||{x:b.x,y:b.y}}
+// 艦船に港そのもの（陸の上）を指定したときは、桟橋を行き先にする。R=港の中心からの距離
+const portAt=(p,R=60)=>bases.find(b=>b.type==='港'&&dist(b,p)<R),berth=(u,p)=>{const b=cls(u)===4&&portAt(p);return b?dockPt(b):p};
 const facPt=(b,u)=>cls(u)===4?dockPt(b):b,navL=u=>cls(u)===1?1:cls(u)===4?2:0;
 const cellIdx=(x,y)=>clamp(Math.floor(y/NAV.cs),0,NAV.rows-1)*NAV.cols+clamp(Math.floor(x/NAV.cs),0,NAV.cols-1),cellPt=i=>({x:(i%NAV.cols+.5)*NAV.cs,y:((i/NAV.cols|0)+.5)*NAV.cs});
 function nearestOpen(L,i){if(L===2)return NAV.seaN[i];const gr=NAV.grid[L],C=NAV.cols,cx=i%C,cy=i/C|0;for(let r=1;r<14;r++){let best=-1,bd=1e9;for(let y=cy-r;y<=cy+r;y++)for(let x=cx-r;x<=cx+r;x++){if(Math.max(Math.abs(x-cx),Math.abs(y-cy))!==r||x<0||y<0||x>=C||y>=NAV.rows)continue;const k=y*C+x;if(gr[k]>0){const d=(x-cx)**2+(y-cy)**2;if(d<bd){bd=d;best=k}}}if(best>=0)return best}return-1}
@@ -489,7 +491,7 @@ const pickRadius=()=>netRad||Math.max(35,(device==='touch'?26:14)/cam.z);
 function groupSlots(sel,p){const sp=Math.max(...sel.map(u=>u.r))*2+8,sorted=[...sel].sort((a,b)=>dist(a,p)-dist(b,p)),m=new Map();let ring=0,idx=0,inRing=1;for(const u of sorted){let x=p.x,y=p.y;if(ring>0){const a=idx/inRing*Math.PI*2+ring*.5;x+=Math.cos(a)*sp*ring;y+=Math.sin(a)*sp*ring}m.set(u,clampPt({x,y}));if(++idx>=inRing){ring++;idx=0;inRing=ring*6}}return m}
 function issue(k,p){return A('issue',k,p,getSel().map(u=>u.id),pickRadius())}
 function issueCore(k,p){const sel=getSel(),info=ORDER_BY[k];if(!sel.length){toast('ユニットを選択してください');return false}if(info.needs&&!p)return false;
- const rad=pickRadius(),foe=p?unitAt(p,u=>u.team!==0&&seen(u),rad):null,friend=p?unitAt(p,u=>u.team===0&&!sel.includes(u),rad):null,bid=p?baseAt(p,Math.max(50,rad)):-1,slots=p?groupSlots(sel,p):null;let ok=0;
+ const rad=pickRadius(),foe=p?unitAt(p,u=>u.team!==0&&seen(u),rad):null,friend=p?unitAt(p,u=>u.team===0&&!sel.includes(u),rad):null,bid=p?baseAt(p,Math.max(50,rad)):-1,slots=p?groupSlots(sel,p):null,port=bid>=0&&bases[bid].type==='港'?bases[bid]:null,ships=port?sel.filter(u=>cls(u)===4):[];if(ships.length)for(const[u,q]of groupSlots(ships,dockPt(port)))slots.set(u,q);let ok=0;
  for(const u of sel){let o=null;switch(k){
   case'move':o={k,...slots.get(u)};break;
   case'attack':o=foe&&canHit(u.i,foe.i)>0?{k,uid:foe.id}:{k,...(foe?{x:foe.x,y:foe.y}:slots.get(u))};break;
@@ -598,9 +600,9 @@ function runOrder(u,o){const t=T[u.i],R=(t[5]*sgMul(u.team,'range')),own=o===u.o
  case'move':tgtIn(R);if(!o.then&&landAt(u,o.x,o.y))return;holdAt(u,o.x,o.y,cls(u)===3?30:10);if(own&&o.then&&arrived(u,o)){u.order=o.then;u.thinkT=0}return;
  case'attack':{if(o.uid!=null){const e=unitMap.get(o.uid);if(!e||e.hp<=0){if(own)u.order={k:'free'};return}if(!canHit(u.i,e.i)){if(own)u.order={k:'attack',x:e.x,y:e.y};return}u.tgt=e.id;engagePos(u,e);return}
   const e=pickTarget(u,R+180);if(e){u.tgt=e.id;engagePos(u,e);return}u.tgt=null;holdAt(u,o.x,o.y,14);if(own&&arrived(u,o)){u.order=o.front?{k:'free'}:{k:'defend',x:o.x,y:o.y};u.thinkT=0}return}
- case'defend':{const C=o.bid!=null?bases[o.bid]:o,e=pickTarget(u,R+260,C,200+R);
+ case'defend':{const port=cls(u)===4&&(o.bid!=null?bases[o.bid].type==='港'&&bases[o.bid]:bases.find(b=>b.type==='港'&&dist(dockPt(b),o)<80)),C=port?dockPt(port):o.bid!=null?bases[o.bid]:o,e=pickTarget(u,R+260,C,200+R);
   if(e){u.tgt=e.id;let p=combatPos(u,e,C);const tol=p?.tol||10;if(p&&cls(u)!==3&&dist(p,C)>220){const a=Math.atan2(p.y-C.y,p.x-C.x);p={x:C.x+Math.cos(a)*220,y:C.y+Math.sin(a)*220}}if(p){p=clampPt(p);setDest(u,p.x,p.y,tol)}else if(cls(u)!==3)clearDest(u);return}
-  u.tgt=null;if(own&&cls(u)===3){const s=slot(u.id,spacing(u)*.6);if(landAt(u,C.x+s.x,C.y+s.y))return}const s=slot(u.id,spacing(u)*1.4),q=clampPt({x:C.x+s.x,y:C.y+s.y}),w=coverWait(u,q,90);holdAt(u,(w||q).x,(w||q).y,w?4:12);return}
+  u.tgt=null;if(own&&cls(u)===3){const s=slot(u.id,spacing(u)*.6);if(landAt(u,C.x+s.x,C.y+s.y))return}if(port&&u.reached&&!u.berthIn&&dist(u,C)>DOCK_R-10){u.berthIn=true;u.goalPt=null}/* 混んで桟橋の範囲の外で止まったら、桟橋の近くへ寄り直す */const s=slot(u.id,spacing(u)*(port?u.berthIn?.2:.6:1.4)),q=clampPt({x:C.x+s.x,y:C.y+s.y}),w=coverWait(u,q,90);holdAt(u,(w||q).x,(w||q).y,w?4:12);return}
  case'capture':{const b=bases[o.bid];if(!b){if(own)u.order={k:'free'};return}if(b.team===u.team){if(own){u.order={k:'defend',bid:o.bid};u.thinkT=0}else runOrder(u,{k:'defend',bid:o.bid});return}
   if(cls(u)===0){tgtIn(R);const s=slot(u.id,9);holdAt(u,b.x+s.x,b.y+s.y,6);return}runOrder(u,{k:'defend',bid:o.bid});return}
  case'follow':{const L=unitMap.get(o.uid);if(!L||L.hp<=0||L===u){if(own)u.order={k:'free'};return}if(u.i===9)u.tgt=pickTarget(u,900,L,R+160)?.id??null;else tgtIn(R+40);if(cls(u)===3){setDest(u,L.x,L.y,60);return}const s=slot(u.id,spacing(u)*1.5),p=clampPt({x:L.x+s.x,y:L.y+s.y});if(dist(u,p)>45)setDest(u,p.x,p.y,20);else clearDest(u);return}
@@ -713,7 +715,7 @@ function act(u,dt){const t=T[u.i],k=t[8],e=u.tgt!=null?unitMap.get(u.tgt):null;l
  if(k===3)planeFly(u,dt);else if(u.dest)navigate(u,dt);else if(firing&&u.i===4)u.hull+=clamp(angDiff(u.a,u.hull),-1.6*dt,1.6*dt)}// 重戦車は正面装甲を敵へ
 
 // ---------- 7 撤退・修理 ----------
-function repairFacilityFor(u){const ty=REPAIR_AT[cls(u)];if(u.repairBid!=null){const b=bases[u.repairBid];if(b&&b.team===u.team&&ty.includes(b.type))return u.repairBid}let best=-1,bd=1e9;bases.forEach((b,k)=>{if(b.team===u.team&&ty.includes(b.type)){const d=dist(u,b);if(d<bd){bd=d;best=k}}});u.repairBid=best>=0?best:null;return best}
+function repairFacilityFor(u){const ty=REPAIR_AT[cls(u)];if(u.repairBid!=null){const b=bases[u.repairBid];if(b&&b.team===u.team&&ty.includes(b.type))return u.repairBid}let best=-1,bd=1e9;bases.forEach((b,k)=>{if(b.team===u.team&&ty.includes(b.type)){const d=dist(u,facPt(b,u));if(d<bd){bd=d;best=k}}});u.repairBid=best>=0?best:null;return best}
 function checkRetreat(u){if(u.retreating||!u.retreatAt||u.order.k==='retreat'||elapsed<(u.retreatCd||0))return;if(u.hp>u.retreatAt*T[u.i][2]){u.suppressHp=null;return}if(u.suppressHp!=null&&u.hp>=u.suppressHp)return;u.repairBid=null;if(repairFacilityFor(u)<0){u.retreatCd=elapsed+5;return}u.retreating=true;u.savedOrder=u.order;clearDest(u)}
 function endRetreat(u,failed){u.retreating=false;u.order=u.savedOrder||{k:'free'};u.savedOrder=null;u.landed=false;clearDest(u);if(failed)u.retreatCd=elapsed+6}
 function repairTick(u,dt,team=u.team){if(camp&&!camp.m.repair)return;const t=T[u.i];if(u.hp<=0&&u.cool==null||u.hp>=t[2]||money[team]<=0)return;const h=Math.min(t[2]-u.hp,t[2]*cfg.repair/100*dt*sgMul(team,'rep'),money[team]*t[2]/(t[1]*.5));u.hp+=h;money[team]-=h/t[2]*t[1]*.5}
@@ -727,8 +729,8 @@ const sealer=(b,e)=>e.team!==b.team&&b.team>=0&&T[e.i][8]===0&&e.hp>0&&dist(e,b)
 function seaExit(b,i){const D=dockPt(b),r=unitR(i);if(!NAV.grid[2]||!(NAV.grid[2][cellIdx(D.x,D.y)]>0))return null;for(let ring=0;ring<8;ring++)for(let k=0;k<(ring?ring*6:1);k++){const a=k/(ring*6||1)*Math.PI*2+(b.x<W/2?0:Math.PI),p={x:D.x+Math.cos(a)*ring*50,y:D.y+Math.sin(a)*ring*50};if(p.x<40||p.y<40||p.x>W-40||p.y>H-40||!(NAV.grid[2][cellIdx(p.x,p.y)]>0))continue;if(units.some(v=>cls(v)===4&&dist(v,p)<v.r+r+8)||incoming.some(s=>shipI(s.i)&&dist(s,p)<unitR(s.i)+r+8))continue;return p}return null}
 function exitPoint(b,i,team){if(sealed(b))return null;if(shipI(i))return seaExit(b,i);const sgn=b.x<W/2?1:-1,r=unitR(i),air=airI(i);for(const[x,y]of[[55,0],[55,-42],[55,42],[0,55],[0,-55],[-55,0],[40,75],[40,-75]]){const p={x:b.x+x*sgn,y:b.y+y};if(p.x<20||p.y<20||p.x>W-20||p.y>H-20)continue;if(!air&&(terrain.some(o=>o.hp>0&&!o.forest&&dist(o,p)<o.r+r)||(terrainSpeed(T[i][8],p.x,p.y)===0)))continue;if(units.some(v=>layI(v.i)===layI(i)&&dist(v,p)<v.r+r+4))continue;if(incoming.some(s=>layI(s.i)===layI(i)&&dist(s,p)<unitR(s.i)+r+4))continue;return p}return null}
 function clearExit(b,team){for(const v of units)if(v.team===team&&!isAir(v)&&dist(v,facPt(b,v))<90&&!v.moving&&!isDirect(v))bump(v,b)}
-function applyAfter(u,b,bid){let o;switch(b.after){case'defend':o={k:'defend',bid};break;case'front':{const F=front[u.team];o=F?{k:'attack',x:F.x,y:F.y,front:1}:{k:'free'};break}case'rally':o=b.rally?{k:'move',x:b.rally.x,y:b.rally.y}:{k:'free'};break;case'follow':{const S=selOf(u.team);o=S&&S.team===u.team&&S.hp>0?{k:'follow',uid:S.id}:{k:'free'};break}default:o={k:'free'}}
- if(b.rally&&b.after!=='rally'&&b.after!=='follow')o={k:'move',x:b.rally.x,y:b.rally.y,then:o};u.order=o}
+function applyAfter(u,b,bid){const q=b.rally&&berth(u,b.rally),ra=q&&{x:q.x,y:q.y};let o;switch(b.after){case'defend':o={k:'defend',bid};break;case'front':{const F=front[u.team];o=F?{k:'attack',x:F.x,y:F.y,front:1}:{k:'free'};break}case'rally':o=b.rally?{k:'move',...ra}:{k:'free'};break;case'follow':{const S=selOf(u.team);o=S&&S.team===u.team&&S.hp>0?{k:'follow',uid:S.id}:{k:'free'};break}default:o={k:'free'}}
+ if(b.rally&&b.after!=='rally'&&b.after!=='follow')o={k:'move',...ra,then:o};u.order=o}
 // 倉庫のユニットを施設から出撃させる
 function deployEntry(team,k,quiet){const r=reserve[team][k];if(!r||r.cool>0)return'cool';if(deployedCount(team)>=capD(team))return'full';const ty=facType(r.i);let fb=-1,p=null;
  const facs=bases.map((b,j)=>[b,j]).filter(([b])=>b.team===team&&b.type===ty);if(!facs.length)return'nofac';const F=front[team];if(F)facs.sort((a,b)=>dist(a[0],F)-dist(b[0],F));for(const[b,j]of facs){p=exitPoint(b,r.i,team);if(p){fb=j;break}if(!sealed(b))clearExit(b,team)}if(!p)return'blocked';
@@ -919,7 +921,7 @@ function update(dt){elapsed+=dt;netRD=net.role==='host'?remoteDirect():null;for(
  if((frontTimer-=dt)<=0){frontTimer=1;if(NT>2&&elapsed>=rivalT){rivalT=elapsed+5;pickRivals()}for(const t of alive())computeFront(t)}if((visTimer-=dt)<=0){visTimer=.2;updateVis()}
  processPaths();for(const u of units)u.moving=false;
  for(let u of units){if(u.aboard)continue;let t=T[u.i];u.cd-=dt;u.odo=(u.odo||0)+Math.hypot(u.x-u.px,u.y-u.py);u.vx=(u.x-u.px)/dt;u.vy=(u.y-u.py)/dt;u.px=u.x;u.py=u.y;
-  let home=near(u,bases.filter(b=>b.team===u.team&&REPAIR_AT[t[8]].includes(b.type)));if(home&&dist(u,facPt(home,u))<(t[8]===4?DOCK_R:55))repairTick(u,dt);
+  const reach=t[8]===4?DOCK_R:55;if(bases.some(b=>b.team===u.team&&REPAIR_AT[t[8]].includes(b.type)&&dist(u,facPt(b,u))<reach))repairTick(u,dt);
   if(u===selected&&mode==='direct'){u.wasDirect=true;let dx=(keys.d?1:0)-(keys.a?1:0)+joy[0],dy=(keys.s?1:0)-(keys.w?1:0)+joy[1];directMove(u,dx,dy,dt);u.a=device==='pc'?Math.atan2(mouse.y-u.y,mouse.x-u.x):Math.atan2(aim[1],aim[0]);if(device==="touch"?touchFire:device==="pad"?fire:mouse.down)shoot(u,u.a,directAimPoint(u));continue}
   if(netRD&&netRD.has(u.id)){const I=netRD.get(u.id).in||{};u.wasDirect=true;let dx=clamp(+I.dx||0,-1.5,1.5),dy=clamp(+I.dy||0,-1.5,1.5);directMove(u,dx,dy,dt);if(Number.isFinite(I.a))u.a=I.a;if(I.f)shoot(u,u.a,I.pt&&Number.isFinite(I.pt.x)?clampPt(I.pt):null);continue}
   if(training&&u.team>0)continue;if((u.thinkT-=dt)<=0){u.thinkT=isCpuUnit(u)?diff().think:.25;think(u);if(u.aboard)continue}act(u,dt)}

@@ -108,7 +108,7 @@
 @media (orientation:landscape) and (max-height:360px){#panel>.prodPanel{gap:3px;padding:6px}.prodPanel .padhint{display:none}}
 </style></head><body><canvas id="c"></canvas><div id="hud"><span id="stats"><span>資金 <b id="hudMoney"></b></span><span id="hudCount"></span><span id="hudTime"></span><span id="hudMode"></span></span><button onclick="switchMode()">指揮</button><button onclick="cycle()">切替</button><button onclick="production()">生産</button><button onclick="orders()">全体指示</button><button onclick="menu()">メニュー</button><button id="swapBtn" onclick="swapPanel()" style="display:none">交代</button><button id="loadBtn" class="cargoBtn" onclick="loadUse()" style="display:none">乗せる</button><button id="unloadBtn" class="cargoBtn" onclick="unloadUse()" style="display:none">降ろす</button><button id="skillBtn" onclick="A('skill')" style="display:none"><span id="skillTxt"></span></button></div><canvas id="mini"></canvas><div id="cmdbar"></div><div id="guide"></div><div id="touch"><div class="stick" id="left"><i></i></div><div class="stick" id="right"><i></i></div></div><div id="panel"></div><div id="sgFace" aria-hidden="true"></div><div id="sgBanner" role="status"></div><div id="toast"></div><div id="tut"></div><script>
 // バージョン：更新（プッシュ）のたびに VERSION と BUILD を上げ、CHANGELOG の見出しにも同じ番号を書く。画像URLにも付けてキャッシュを避ける
-const VERSION='0.54.1',BUILD='2026-12-23',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
+const VERSION='0.55.0',BUILD='2026-12-23',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
 'use strict';
 /* =====================================================================
    TACTICAL COMBAT v0.2  (単一ファイル構成)
@@ -307,7 +307,7 @@ function terrainBroken(){terVer++;NAV.dirty=true;miniDirty=true;mapDirty=true}
 // ---------- 3 経路探索（A*・格子25px・地上2層＋海1層） ----------
 const NAV={cs:25,cols:Math.ceil(W/25),rows:Math.ceil(H/25),grid:[null,null,null],seaN:null,dirty:true};let NAV_N=NAV.cols*NAV.rows;
 let nG=new Float32Array(NAV_N),nCame=new Int32Array(NAV_N),nStamp=new Uint32Array(NAV_N),nClosed=new Uint32Array(NAV_N);const HK=[],HI=[],DX=[1,-1,0,0,1,1,-1,-1],DY=[0,0,1,-1,1,-1,1,-1];let nGen=0;
-function resetNav(){NAV.cols=Math.ceil(W/NAV.cs);NAV.rows=Math.ceil(H/NAV.cs);NAV_N=NAV.cols*NAV.rows;NAV.grid=[null,null,null];NAV.seaN=null;NAV.dirty=true;nG=new Float32Array(NAV_N);nCame=new Int32Array(NAV_N);nStamp=new Uint32Array(NAV_N);nClosed=new Uint32Array(NAV_N);nGen=0;HK.length=HI.length=pathQ.length=0}
+function resetNav(){NAV.cols=Math.ceil(W/NAV.cs);NAV.rows=Math.ceil(H/NAV.cs);NAV_N=NAV.cols*NAV.rows;NAV.grid=[null,null,null];NAV.cover=null;NAV.seaN=null;NAV.dirty=true;nG=new Float32Array(NAV_N);nCame=new Int32Array(NAV_N);nStamp=new Uint32Array(NAV_N);nClosed=new Uint32Array(NAV_N);nGen=0;HK.length=HI.length=pathQ.length=0}
 function buildNav(){NAV.dirty=false;for(let L=0;L<2;L++){const cl=L?15:8,gr=NAV.grid[L]||(NAV.grid[L]=new Float32Array(NAV_N));for(let r=0;r<NAV.rows;r++)for(let q=0;q<NAV.cols;q++){const x=(q+.5)*NAV.cs,y=(r+.5)*NAV.cs;let cost=0;if(x>=cl&&x<=W-cl&&y>=cl&&y<=H-cl){const s=terrainSpeed(L,x,y);if(s>0){cost=1/s;for(const o of terrain)if(o.hp>0&&!o.forest&&Math.abs(o.x-x)<o.r+cl&&Math.hypot(o.x-x,o.y-y)<o.r+cl){cost=0;break}}}gr[r*NAV.cols+q]=cost}}buildSea()}
 // 海の層：地形が壊れても変わらないので試合ごとに1回だけ作る。seaN=各マスから一番近い「艦船が入れるマス」
 function buildSea(){if(NAV.grid[2])return;const N=NAV_N,C=NAV.cols,gr=NAV.grid[2]=new Float32Array(N),sn=NAV.seaN=new Int32Array(N).fill(-1);if(!curMap().sea)return;const q=[];for(let i=0;i<N;i++){const p=cellPt(i);if(p.x>=40&&p.y>=40&&p.x<=W-40&&p.y<=H-40&&seaOk(p.x,p.y,45)){gr[i]=1;sn[i]=i;q.push(i)}}
@@ -506,8 +506,36 @@ function segClear(a,b){for(const o of terrain){if(o.hp<=0||o.forest)continue;con
 // 遮蔽物の脇（射線は通る位置）を探す：歩兵・対戦車歩兵用
 function coverPoint(u,e,R){let best=null,bs=1e9;for(const o of terrain){if(o.hp<=0||o.forest||Math.hypot(o.x-u.x,o.y-u.y)>170)continue;const base=Math.atan2(o.y-e.y,o.x-e.x),rr=o.r+u.r+4;for(const sg of[1,-1]){const a=base+sg*1.15,p={x:o.x+Math.cos(a)*rr,y:o.y+Math.sin(a)*rr},de=Math.hypot(p.x-e.x,p.y-e.y);if(de>R*.95||de<50||!segClear(p,e))continue;const s=Math.hypot(p.x-u.x,p.y-u.y);if(s<bs){bs=s;best=p}}}return best}
 function coverNear(u,x,y,F){let best=null,bd=200;for(const o of terrain){if(o.hp<=0||o.forest)continue;const d=Math.hypot(o.x-x,o.y-y);if(d<bd){bd=d;best=o}}return best?{x:best.x-F.dx*(best.r+u.r+4),y:best.y-F.dy*(best.r+u.r+4)}:null}
-// 交戦時の位置取り（null=その場で射撃）
-function combatPos(u,e){const R=(T[u.i][5]*sgMul(u.team,'range')),d=dist(u,e)||1,ax=(u.x-e.x)/d,ay=(u.y-e.y)/d,keep=f=>({x:e.x+ax*R*f,y:e.y+ay*R*f});
+// 守りの固い場所（v0.55.0）：25px格子ごとの被ダメージ倍率。到着のずれを見込み、周囲7pxも範囲内のマスだけを使う。地形の並びが変わらない限り作り直さない
+const COVER_REACH=400;// 寄り道してよい距離＝軽減率×これ（都市の歩兵240・森200・山160・車両と艦船120）
+function coverGrid(u){const c=cls(u);if(!NAV.cover||NAV.coverT!==terrain||NAV.coverB!==bases){NAV.cover={};NAV.coverT=terrain;NAV.coverB=bases}if(NAV.cover[c])return NAV.cover[c];
+ const G=NAV.cover[c]=new Float32Array(NAV_N).fill(1),q={i:u.i,x:0,y:0},at=(x,y)=>{q.x=x;q.y=y;return terrainDamageMultiplier(q)};
+ // 調べるのは拠点・森のまわりと山地（歩兵層の格子の値が2）だけ
+ const S=new Set(),box=(o,r)=>{for(let y=Math.max(0,o.y-r);y<=Math.min(H-1,o.y+r);y+=NAV.cs)for(let x=Math.max(0,o.x-r);x<=Math.min(W-1,o.x+r);x+=NAV.cs)S.add(cellIdx(x,y))};
+ for(const b of bases)box(c===4?dockPt(b):b,c===4?DOCK_R+25:75);if(c===0){for(const o of terrain)if(o.forest)box(o,o.r+25);const g=NAV.grid[0];for(let i=0;i<NAV_N;i++)if(g[i]===2)S.add(i)}
+ for(const i of S){const p=cellPt(i);let m=at(p.x,p.y);if(m<1)for(const[a,b]of[[7,0],[-7,0],[0,7],[0,-7]])m=Math.max(m,at(p.x+a,p.y+b));if(m<1&&c===1&&bases.some(b=>dist(b,p)<34))m=1;G[i]=m}return G}// 車両は拠点の真ん中を占領役の歩兵に空けておく
+// まっすぐ行くときの道のり（遅い地形は長く数える）。通れない所があれば Infinity
+function coverWalk(L,a,b){const gr=NAV.grid[L],d=Math.hypot(b.x-a.x,b.y-a.y),n=Math.max(1,Math.ceil(d/12));let s=0;for(let k=1;k<=n;k++){const v=gr[cellIdx(a.x+(b.x-a.x)*k/n,a.y+(b.y-a.y)*k/n)];if(!(v>0)){if(d*k/n>25)return Infinity;s+=d/n}else s+=v*d/n}return s}
+const coverTaken=(u,p)=>units.some(v=>v!==u&&v.hp>0&&layI(v.i)===layI(u.i)&&(dist(v,p)<v.r+u.r+4||v.team===u.team&&v.cov&&elapsed-v.covAt<1.2&&dist(v.cov,p)<v.r+u.r+4))
+ ||cls(u)===1&&bases.some(b=>b.team===u.team&&b.type==='工場'&&Math.hypot(b.x+(b.x<W/2?55:-55)-p.x,b.y-p.y)<u.r+22);// 自軍の工場の正面の出口はふさがない
+// c を中心に、ok を満たす一番良い守りの場所を探す。cost(p,m) が小さいほど良く、0以上は寄る価値なし
+function findCover(u,c,rad,cost,ok){const G=coverGrid(u),gr=NAV.grid[navL(u)],C=NAV.cols,n=Math.ceil(rad/NAV.cs),cx=Math.floor(c.x/NAV.cs),cy=Math.floor(c.y/NAV.cs);let best=null,bs=0;
+ for(let y=Math.max(0,cy-n);y<=Math.min(NAV.rows-1,cy+n);y++)for(let x=Math.max(0,cx-n);x<=Math.min(C-1,cx+n);x++){const i=y*C+x,m=G[i];if(m>=1||!(gr[i]>0))continue;const p=cellPt(i),s0=dist(u,p);if(cost(p,m,s0)>=bs||!ok(p))continue;const s=cost(p,m,coverWalk(navL(u),u,p));if(s<bs&&!coverTaken(u,p)){bs=s;best=p}}return best}
+const setCover=(u,p)=>{if(p&&u.cov!==p){u.goalPt=null;u.reached=false}u.cov=p;u.covAt=elapsed;return p&&{x:p.x,y:p.y,tol:4}};
+// 射程内の敵 e を撃てる守りの場所。C があればそこから220以内（防衛命令）
+function coverFire(u,e,R,C){if(cls(u)===2||cls(u)===3)return null;if(NAV.dirty)buildNav();
+ if(u.cov&&elapsed-u.covAt>1.2)u.cov=null;if(u.covBad>elapsed)return null;
+ if(u.cov&&u.reached&&terrainDamageMultiplier(u)>=1){u.cov=null;u.covBad=elapsed+4;return null}// 混雑などで入れなかった
+ const min=u.i===5?270:u.i===12?230:cls(u)===0?50:60,direct=!isArc(u.i)&&cls(u)<2,ok=(p,k=.92)=>{const d=dist(p,e);return d<=R*k&&d>=min&&(!C||dist(p,C)<=220)&&(!direct||segClear(p,e))};
+ if(u.cov&&ok(u.cov,.98)&&!units.some(v=>v!==u&&layI(v.i)===layI(u.i)&&dist(v,u.cov)<v.r+u.r-2))return setCover(u,u.cov);
+ const need=Math.max(0,dist(u,e)-R*.9);return setCover(u,findCover(u,u,COVER_REACH*.6+need,(p,m,s)=>s-need-(1-m)*COVER_REACH,ok))}
+// 敵を待つ間の守りの場所：予定の位置 p から rad 以内
+function coverWait(u,p,rad){if(cls(u)===2||cls(u)===3||u.covBad>elapsed)return null;if(NAV.dirty)buildNav();if(u.cov&&elapsed-u.covAt>1.2)u.cov=null;
+ if(u.cov&&u.reached&&terrainDamageMultiplier(u)>=1){u.cov=null;u.covBad=elapsed+4;return null}
+ if(u.cov&&dist(u.cov,p)<rad)return setCover(u,u.cov);
+ return setCover(u,findCover(u,p,rad,(q,m,s)=>s===Infinity&&dist(u,p)<300?1:dist(q,p)-rad-(1-m)*100,q=>dist(q,p)<rad))}
+// 交戦時の位置取り（null=その場で射撃）。守りの固い場所から撃てるならそこを優先する
+function combatPos(u,e,C){const R=(T[u.i][5]*sgMul(u.team,'range')),cv=coverFire(u,e,R,C);if(cv)return cv;const d=dist(u,e)||1,ax=(u.x-e.x)/d,ay=(u.y-e.y)/d,keep=f=>({x:e.x+ax*R*f,y:e.y+ay*R*f});
  switch(u.i){
   case 0:case 1:return coverPoint(u,e,R)||(d>R*.9?keep(.8):null);
   case 2:{const a=Math.atan2(ay,ax)+(u.id%2?.7:-.7);return{x:e.x+Math.cos(a)*R*.75,y:e.y+Math.sin(a)*R*.75}}
@@ -516,7 +544,7 @@ function combatPos(u,e){const R=(T[u.i][5]*sgMul(u.team,'range')),d=dist(u,e)||1
   case 7:{let p=d>R*.9?keep(.8):{x:u.x,y:u.y};const aa=units.find(v=>v.team!==u.team&&(v.i===6)&&visTo(u.team,v)&&dist(v,p)<320);if(aa){const l=dist(aa,p)||1;p={x:p.x+(p.x-aa.x)/l*(320-l),y:p.y+(p.y-aa.y)/l*(320-l)}}return p}
   case 8:case 9:return{x:e.x,y:e.y};
   default:return d>R*.9?keep(.8):null}}
-function engagePos(u,e){const p=combatPos(u,e);if(p){const q=clampPt(p);setDest(u,q.x,q.y,cls(u)===3?30:10)}else if(cls(u)!==3)clearDest(u)}
+function engagePos(u,e){const p=combatPos(u,e);if(p){const q=clampPt(p);setDest(u,q.x,q.y,p.tol||(cls(u)===3?30:10))}else if(cls(u)!==3)clearDest(u)}
 function computeFront(team){const mine=units.filter(u=>u.team===team&&cls(u)<2),foe=units.filter(u=>u.team!==team&&cls(u)<2).map(u=>visTo(team,u)?u:((m)=>m&&elapsed-m.at<MEMORY_T?m:null)(lastSeen[team]&&lastSeen[team].get(u.id))).filter(Boolean),hq=bases.find(b=>b.team===team&&b.type==='司令部')||{x:team?1620:180,y:550},eh=bases.find(b=>b.team>=0&&b.team!==team&&b.type==='司令部')||{x:team?180:1620,y:550},cen=a=>({x:a.reduce((s,u)=>s+u.x,0)/a.length,y:a.reduce((s,u)=>s+u.y,0)/a.length});
  const fo=foe.length?cen(foe):{x:eh.x,y:eh.y},own=mine.length?cen(mine):{x:hq.x,y:hq.y};let dx=fo.x-own.x,dy=fo.y-own.y,l=Math.hypot(dx,dy);if(l<1){dx=eh.x-hq.x;dy=eh.y-hq.y;l=Math.hypot(dx,dy)||1}
  const p=clampPt({x:(own.x+fo.x)/2,y:(own.y+fo.y)/2});front[team]={x:p.x,y:p.y,dx:dx/l,dy:dy/l,fx:fo.x,fy:fo.y}}
@@ -541,8 +569,8 @@ function runOrder(u,o){const t=T[u.i],R=(t[5]*sgMul(u.team,'range')),own=o===u.o
  case'attack':{if(o.uid!=null){const e=unitMap.get(o.uid);if(!e||e.hp<=0){if(own)u.order={k:'free'};return}if(!canHit(u.i,e.i)){if(own)u.order={k:'attack',x:e.x,y:e.y};return}u.tgt=e.id;engagePos(u,e);return}
   const e=pickTarget(u,R+180);if(e){u.tgt=e.id;engagePos(u,e);return}u.tgt=null;holdAt(u,o.x,o.y,14);if(own&&arrived(u,o)){u.order=o.front?{k:'free'}:{k:'defend',x:o.x,y:o.y};u.thinkT=0}return}
  case'defend':{const C=o.bid!=null?bases[o.bid]:o,e=pickTarget(u,R+260,C,200+R);
-  if(e){u.tgt=e.id;let p=combatPos(u,e);if(p&&cls(u)!==3&&dist(p,C)>220){const a=Math.atan2(p.y-C.y,p.x-C.x);p={x:C.x+Math.cos(a)*220,y:C.y+Math.sin(a)*220}}if(p){p=clampPt(p);setDest(u,p.x,p.y,10)}else if(cls(u)!==3)clearDest(u);return}
-  u.tgt=null;if(own&&cls(u)===3){const s=slot(u.id,spacing(u)*.6);if(landAt(u,C.x+s.x,C.y+s.y))return}const s=slot(u.id,spacing(u)*1.4),q=clampPt({x:C.x+s.x,y:C.y+s.y});holdAt(u,q.x,q.y,12);return}
+  if(e){u.tgt=e.id;let p=combatPos(u,e,C);const tol=p?.tol||10;if(p&&cls(u)!==3&&dist(p,C)>220){const a=Math.atan2(p.y-C.y,p.x-C.x);p={x:C.x+Math.cos(a)*220,y:C.y+Math.sin(a)*220}}if(p){p=clampPt(p);setDest(u,p.x,p.y,tol)}else if(cls(u)!==3)clearDest(u);return}
+  u.tgt=null;if(own&&cls(u)===3){const s=slot(u.id,spacing(u)*.6);if(landAt(u,C.x+s.x,C.y+s.y))return}const s=slot(u.id,spacing(u)*1.4),q=clampPt({x:C.x+s.x,y:C.y+s.y}),w=coverWait(u,q,90);holdAt(u,(w||q).x,(w||q).y,w?4:12);return}
  case'capture':{const b=bases[o.bid];if(!b){if(own)u.order={k:'free'};return}if(b.team===u.team){if(own){u.order={k:'defend',bid:o.bid};u.thinkT=0}else runOrder(u,{k:'defend',bid:o.bid});return}
   if(cls(u)===0){tgtIn(R);const s=slot(u.id,9);holdAt(u,b.x+s.x,b.y+s.y,6);return}runOrder(u,{k:'defend',bid:o.bid});return}
  case'follow':{const L=unitMap.get(o.uid);if(!L||L.hp<=0||L===u){if(own)u.order={k:'free'};return}if(u.i===9)u.tgt=pickTarget(u,900,L,R+160)?.id??null;else tgtIn(R+40);if(cls(u)===3){setDest(u,L.x,L.y,60);return}const s=slot(u.id,spacing(u)*1.5),p=clampPt({x:L.x+s.x,y:L.y+s.y});if(dist(u,p)>45)setDest(u,p.x,p.y,20);else clearDest(u);return}
@@ -632,19 +660,19 @@ function autoBehavior(u){const t=T[u.i],R=(t[5]*sgMul(u.team,'range')),F=front[u
  if(u.i===5){const v=nearestEnemy(u,e=>cls(e)<2||e.i===7,260);if(v){flee(v);return}}// 自走砲：接近を回避
  if(plan?.key==='guard'&&cpuHoldPlan(u,plan,F))return;
  const e=pickTarget(u,ENGAGE[u.i]);if(e){u.tgt=e.id;engagePos(u,e);return}u.tgt=null;if(cls(u)===4){shipBehavior(u,F);return}if(plan&&cpuAdvancePlan(u,plan,F))return;
- let p,tol=24;const sd=u.id%2?1:-1,px=-F.dy*sd,py=F.dx*sd,s=slot(u.id,spacing(u)*1.5);
+ let p,tol=24,wait=u.i===1||u.i===5;const sd=u.id%2?1:-1,px=-F.dy*sd,py=F.dx*sd,s=slot(u.id,spacing(u)*1.5);
  switch(u.i){
   case 0:{const b=assignCapture(u);if(b>=0){const B=bases[b],q=slot(u.id,9);p={x:B.x+q.x,y:B.y+q.y};tol=6}else p={x:F.x+s.x,y:F.y+s.y};break}
   case 1:p=coverNear(u,F.x-F.dx*40,F.y-F.dy*40,F)||{x:F.x-F.dx*40+s.x,y:F.y-F.dy*40+s.y};break;
   case 2:if(!u.scout||dist(u,u.scout)<60||elapsed>u.scoutT){u.scout={x:(u.team?100:W/2)+rand()*(W/2-100),y:80+rand()*(H-160)};u.scoutT=elapsed+15}p=u.scout;break;
   case 3:{const v=nearestFriend(u,f=>f.i===0&&f.hp>0&&f.capBid!=null,650);p=v?{x:v.x+F.dx*65+s.x*.5,y:v.y+F.dy*65+s.y*.5}:{x:F.fx-F.dx*150+px*200,y:F.fy-F.dy*150+py*200};break}
-  case 4:{const v=nearestFriend(u,f=>f.i===0&&f.hp>0&&f.capBid!=null,450);p=v?{x:v.x+F.dx*80+s.x*.5,y:v.y+F.dy*80+s.y*.5}:{x:F.x+s.x,y:F.y+s.y};break}
+  case 4:{const v=nearestFriend(u,f=>f.i===0&&f.hp>0&&f.capBid!=null,450);wait=!v;p=v?{x:v.x+F.dx*80+s.x*.5,y:v.y+F.dy*80+s.y*.5}:{x:F.x+s.x,y:F.y+s.y};break}
   case 5:p={x:F.x-F.dx*230+s.x,y:F.y-F.dy*230+s.y};break;
-  case 6:{const v=nearestFriend(u,f=>[3,4,5,1].includes(f.i),700);p=v?{x:v.x-F.dx*45+s.x*.5,y:v.y-F.dy*45+s.y*.5}:{x:F.x-F.dx*90+s.x,y:F.y-F.dy*90+s.y};break}
+  case 6:{const v=nearestFriend(u,f=>[3,4,5,1].includes(f.i),700);wait=!v;p=v?{x:v.x-F.dx*45+s.x*.5,y:v.y-F.dy*45+s.y*.5}:{x:F.x-F.dx*90+s.x,y:F.y-F.dy*90+s.y};break}
   case 7:p={x:F.x+F.dx*120+s.x,y:F.y+F.dy*120+s.y};break;
   case 8:p={x:F.x-F.dx*60,y:F.y-F.dy*60};tol=60;break;
   default:p=bestCluster(u.team)||{x:F.fx,y:F.fy}}
- p=clampPt(p);setDest(u,p.x,p.y,tol)}
+ p=clampPt(p);const w=wait&&coverWait(u,p,110);if(w){p=w;tol=w.tol}setDest(u,p.x,p.y,tol)}
 // 毎フレームの行動：射撃・移動・向き
 function act(u,dt){const t=T[u.i],k=t[8],e=u.tgt!=null?unitMap.get(u.tgt):null;let firing=false;if(u.i===9){bomberAct(u,e&&e.hp>0&&canHit(9,e.i)?e:null,dt);return}
  if(e&&e.hp>0&&canHit(u.i,e.i)>0){const d=dist(u,e),a=Math.atan2(e.y-u.y,e.x-u.x);
@@ -783,7 +811,7 @@ function start(tr,picks,foe,forces){if(camp&&!camp.launch)campRestore();if(rnd&&
  if(forces){SEATS=[0,0];money=[cfg.funds,cfg.funds];for(const f of forces){SEATS[f.team]++;money[f.team]=Math.max(0,money[f.team]-cost(f.picks))}}else{SEATS=[1,1];forces=[{team:0,picks},{team:1,picks:cpu}]}
  const nth=[0,0],spawnSlots=[[0,0],[0,0]];for(const f of forces){const j=nth[f.team]++;f.picks.forEach((i,k)=>{if(!unitOk(i))return;if(shipI(i)){const port=bases.find(b=>b.type==='港'&&b.team===f.team);buildSea();const q=port&&seaExit(port,i);if(!q){reserve[f.team].push(resEntry(i,T[i][2],0,null,null,f.pl));return}spawn(i,f.team,q.x,q.y).pl=f.pl;return}const air=airI(i),t=f.team,b=bases[t*3+(air?2:0)],multi=SEATS[t]>1,slot=spawnSlots[t][air?1:0]++,u=spawn(i,t,b.x+(t?-1:1)*(curMap().w?150+(slot%4)*45:air?150+j*45:150+(multi?(k%2)*28:0)),curMap().w?clamp(b.y-100+Math.floor(slot/4)*70,80,H-80):multi&&!air?250+j*170+k*40:(air?b.y:460)+k*48);u.pl=f.pl})}
  if(!MAPS[cfg.map])cfg.map='河川';terrain=genObstacles(cfg.map);if(curMap().tiles)tileSpawnFix();
- sgInit();NAV.dirty=true;miniDirty=true;mapDirty=true;selected=units.find(u=>u.team===0)||null;computeFront(0);computeFront(1);running=true;hide()}
+ sgInit();buildNav();for(const i of curMap().sea?[0,3,11]:[0,3])coverGrid({i});/* 守りの場所の表は開始時に作り、戦闘中に引っかからないようにする */miniDirty=true;mapDirty=true;selected=units.find(u=>u.team===0)||null;computeFront(0);computeFront(1);running=true;hide()}
 // ---------- 8b ショーグン（producer-wars の指揮官システムをリアルタイム用に移植） ----------
 // 試合前に軍ごとに1人選ぶ。常時効果＋作戦ゲージ（最大10。与ダメージ・被ダメージ・時間で溜まる）を消費して特殊作戦を発動。
 // atk=与ダメージ倍率 def=被ダメージ倍率 spd=移動速度 inc=拠点収入 cost=生産費用 rep=修理速度（boost*=特殊作戦中にさらに掛かる倍率）

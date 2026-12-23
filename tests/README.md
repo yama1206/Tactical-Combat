@@ -9,6 +9,7 @@ node tests/production.test.js   # 出口閉塞待機・集合地点→生産後�
 node tests/bomber.test.js       # 爆撃機：静止・移動する敵への投下数と与ダメージ、命令別、画面端、夜、重ね落とし防止、直接操作の照準（PC・スマホ縦横）
 node tests/parts.test.js        # パーツ画像の読み込み・自動着色・砲塔旋回・反動・履帯スクロール
 node tests/background.test.js   # 背景・拠点画像の読み込み、チーム色、画像なし時の従来描画
+node tests/cover-ai.test.js     # 自動の部隊が守りの固い場所（森・都市・拠点・港）から撃つ、命令別、2体の重なり、占領優先、射線、全マップの候補
 node tests/forest.test.js       # 森（通行可・減速）、森の中は近距離でのみ発見、発砲で露見、CPUにも霧
 node tests/seal.test.js         # 敵歩兵が工場・空港の上にいる間は生産・出撃・交代できない（封鎖）
 node tests/seal-win.test.js     # 戦場に部隊がいない側の生産拠点をすべて封鎖すると決着（倉庫・予告中・キャンペーン・通信・スマホ縦横の勝敗画面）

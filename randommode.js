@@ -72,8 +72,9 @@ function rndTry(R,sz,theme){const[cw,ch]=TILE_SIZES[sz],area=cw*ch/198,half=cw>>
 
 // ---------- 敵と戦場の抽選 ----------
 function rndForce(R,army,budget,max){const out=[0],L=RND_ARMY[army];let left=budget-T[0][1];for(let k=0;k<40&&out.length<max;k++){const i=k===0?L[0]:rndOf(R,L);if(T[i][1]>left||CARRY[i]&&out.includes(i))continue;out.push(i);left-=T[i][1]}return out}
+const rndThemes=(sz,prev)=>{const[cw,ch]=TILE_SIZES[sz],sea=cw>=24&&ch>=16;return Object.keys(RND_THEME).filter(k=>k!==prev&&(sea||k!=='coast'&&k!=='inland'))};
 // o={sz,diff,funds:敵の資金,cap:敵の出撃枠,prev:前の地形}
-function rndStage(o){const seed=rndSeed(),R=rndRng(seed),[cw,ch]=TILE_SIZES[o.sz],sea=cw>=24&&ch>=16,themes=Object.keys(RND_THEME).filter(k=>k!==o.prev&&(sea||k!=='coast'&&k!=='inland')),theme=rndOf(R,themes),def=rndMapDef(seed,o.sz,theme),port=def.b.some(b=>b[3]===4);
+function rndStage(o){const seed=rndSeed(),R=rndRng(seed),theme=rndOf(R,rndThemes(o.sz,o.prev)),def=rndMapDef(seed,o.sz,theme),port=def.b.some(b=>b[3]===4);
  const army=rndOf(R,Object.keys(RND_ARMY).filter(k=>k==='海上部隊'?port:k==='航空部隊'?o.funds>=16000:k==='機甲部隊'||k==='砲兵部隊'?o.funds>=9500:true));
  return{def,theme:port||!'coast inland'.includes(theme)?theme:'plain',diff:o.diff,fog:R()<.25,sg:rndOf(R,SHOGUN_IDS.filter(sgUnlocked)),army,force:rndForce(R,army,o.funds*.85,o.cap),funds:o.funds,cap:o.cap}}
 function rndSize(big){const k=Object.keys(TILE_SIZES);return k[Math.floor(Math.random()*(big?k.length:Math.min(2,k.length)))]}
@@ -87,37 +88,93 @@ function rndMul(t,k){if(rnd.kind!=='run'||!running)return 1;if(t===1){const x=Ma
 let rndOpt={sz:'',diff:'',sg:''};
 function rndRestore(){if(rnd){Object.assign(cfg,rnd.saved);rnd=null;mapDirty=miniDirty=true}}
 function rndEnter(o){rndRestore();rnd={...o,saved:Object.fromEntries(ROOM_KEYS.map(k=>[k,cfg[k]]))};rndApply()}
-function rndApply(){const s=rnd.st,M=mapRegister(RND_MAP,s.def);M.d=RND_THEME[s.theme].d;Object.assign(cfg,{map:RND_MAP,fog:s.fog,difficulty:s.diff,shogun:rnd.shogun,foeShogun:s.sg});if(rnd.kind==='run'){const p=k=>rnd.perks[k]||0;Object.assign(cfg,{funds:10000+3000*p('funds'),deploy:8+p('slot'),cap:20+2*p('slot'),income:1000,interval:60,repair:2})}mapDirty=miniDirty=true}
-const rndBest=()=>{try{return Math.max(0,Math.floor(+localStorage.tcRunBest)||0)}catch{return 0}};
-function rndStore(){const{kind,n,perks,shogun,picks,st,offer}=rnd;if(kind==='run')try{localStorage.tcRun=JSON.stringify({v:1,n,perks,shogun,picks,st,offer})}catch{}}
-function rndClear(){try{delete localStorage.tcRun}catch{}}
-// 保存データを検査して読み込む。壊れていれば null
-function rndLoad(){try{const o=JSON.parse(localStorage.tcRun||'null');if(!o||o.v!==1||!Number.isInteger(o.n)||o.n<1)return null;const s=o.st,def=mapNormalize(s.def),perks={};if(!def||mapCheck(def).err.length||!RND_THEME[s.theme]||!DIFF[s.diff]||!SHOGUN[s.sg]||!SHOGUN[o.shogun]||!RND_ARMY[s.army]||!Array.isArray(s.force)||!s.force.length||!s.force.every(i=>T[i])||![s.funds,s.cap].every(Number.isFinite))return null;for(const k in RND_PERKS){const v=Math.floor(+o.perks?.[k])||0;if(v>0)perks[k]=Math.min(v,RND_PERKS[k].max||RND_PERK_MAX)}
- const offer=Array.isArray(o.offer)?o.offer.filter(k=>Object.hasOwn(RND_PERKS,k)):[];return{kind:'run',n:o.n,perks,shogun:o.shogun,picks:Array.isArray(o.picks)?o.picks.filter(i=>T[i]):[],st:{...s,def,fog:!!s.fog},offer:offer.length?offer:null}}catch{return null}}
+function rndApply(){const s=rnd.st,M=mapRegister(RND_MAP,s.def);M.d=RND_THEME[s.theme].d;Object.assign(cfg,{map:RND_MAP,fog:s.fog,difficulty:s.diff,shogun:rnd.shogun,foeShogun:s.sg});if(rnd.kind==='run'){const p=k=>rnd.perks[k]||0;Object.assign(cfg,{funds:10000+3000*p('funds'),deploy:8+p('slot'),cap:20+2*p('slot'),income:1000,interval:60,repair:2})}rndScale();mapDirty=miniDirty=true}
+// 協力（部屋）の記録と途中経過は別の場所に置く。全国ランキングに送るのは、ひとり用の tcRunBest だけ
+const rndKey=(k,coop=rnd?.room)=>k+(coop?'Coop':''),rndBest=coop=>{try{return Math.max(0,Math.floor(+localStorage[rndKey('tcRunBest',!!coop)])||0)}catch{return 0}};
+function rndStore(){const{kind,n,perks,shogun,picks,st,offer}=rnd;if(kind==='run')try{localStorage[rndKey('tcRun')]=JSON.stringify({v:1,n,perks,shogun,picks,st,offer})}catch{}}
+function rndClear(){try{delete localStorage[rndKey('tcRun')]}catch{}}
+// 保存データ・ホストから届いた状態を検査して読み込む。壊れていれば null
+function rndLoad(coop){try{return rndRead(JSON.parse(localStorage[rndKey('tcRun',!!coop)]||'null'))}catch{return null}}
+function rndRead(o){try{if(!o||o.v!==1||!Number.isInteger(o.n)||o.n<1)return null;const s=o.st,def=mapNormalize(s.def),perks={};if(!def||mapCheck(def).err.length||!RND_THEME[s.theme]||!DIFF[s.diff]||!SHOGUN[s.sg]||!SHOGUN[o.shogun]||!RND_ARMY[s.army]||!Array.isArray(s.force)||!s.force.length||!s.force.every(i=>T[i])||![s.funds,s.cap].every(Number.isFinite))return null;for(const k in RND_PERKS){const v=Math.floor(+o.perks?.[k])||0;if(v>0)perks[k]=Math.min(v,RND_PERKS[k].max||RND_PERK_MAX)}
+ const offer=Array.isArray(o.offer)?o.offer.filter(k=>Object.hasOwn(RND_PERKS,k)):[];return{kind:o.kind==='once'?'once':'run',n:o.n,perks,shogun:o.shogun,picks:Array.isArray(o.picks)?o.picks.filter(i=>T[i]):[],st:{...s,def,fog:!!s.fog},offer:offer.length?offer:null}}catch{return null}}
 
 // ---------- 画面 ----------
 // ショーグンの顔・名前・効果。id が空ならランダム
 const rndSgInfo=(id,face)=>{const d=SHOGUN[id];return d?`${sgPortrait(id,face)}<span class="rndSgTxt"><b>${d.name}</b><small>常時：${d.passive}</small><small>特殊作戦「${d.skill}」：${d.sdesc}</small></span>`:`<span class="sgportrait rndSgAny">？</span><span class="rndSgTxt"><b>ランダム</b><small>始めるときに、使えるショーグンから1人決まります</small></span>`};
 function rndSgMenu(){const ids=SHOGUN_IDS.filter(sgUnlocked),lock=SHOGUN_IDS.length-ids.length;show(`<h2>ショーグンを選ぶ</h2><div class="rndSgList">${['',...ids].map(id=>`<button class="rndSg${rndOpt.sg===id?' on':''}" aria-pressed="${rndOpt.sg===id}" onclick="rndOpt.sg='${id}';rndMenu()">${rndSgInfo(id)}</button>`).join('')}</div>${lock?`<p><small>あと${lock}人は、キャンペーンを進めると選べるようになります。</small></p>`:''}<button onclick="rndMenu()">戻る</button>`)}
 function rndMenu(){if(running||net.role)return;rndRestore();if(!rndOpt.sg&&rndOpt.sg0===undefined){rndOpt.sg0=1;if(sgCanChoose('shogun',cfg.shogun,false))rndOpt.sg=cfg.shogun}const s=rndLoad(),best=rndBest(),sel=(k,n,a)=>`<label class="rndOpt">${n} <select onchange="rndOpt.${k}=this.value"><option value="">おまかせ</option>${a.map(([v,l])=>`<option value="${v}" ${rndOpt[k]===v?'selected':''}>${l}</option>`).join('')}</select></label>`;
- show(`<h2>ランダム戦場</h2><p>地形も敵も、挑むたびに変わります。</p><button class="rndSg" onclick="rndSgMenu()" aria-label="ショーグンを変更">${rndSgInfo(rndOpt.sg)}<i>変更</i></button><div class="rndModes"><section><h3>ランダム戦</h3><p>1戦ごとに遊び切り。気に入らなければ何度でも引き直せます。</p>${sel('sz','広さ',Object.entries(TILE_SIZES).map(([k,[w,h,n]])=>[k,`${n}（${w}×${h}）`]))}${sel('diff','敵の強さ',DIFF_KEYS.map(k=>[k,k]))}<button class="on" onclick="rndOnce()">戦場を決める</button></section><section><h3>連戦モード</h3><p>勝つたびに敵が強くなります。1勝ごとに部隊の強化を1つ選び、負けるまで何連勝できるかに挑みます。</p><p>最高記録 <b class="rndBest">${best}連勝</b></p>${s?`<button class="on" onclick="rndResume()">続きから（${s.n}戦目）</button><button onclick="rndRunAsk()">最初から</button>`:'<button class="on" onclick="rndRunNew()">連戦を始める</button>'}<button onclick="rankOpen()">全国ランキング</button></section></div><button onclick="menu()">戻る</button>`)}
-function rndOnce(){const k=v=>v&&TILE_SIZES[v]?v:rndSize(true),funds=Math.round(cfgFunds()*(.8+Math.random()*.6)/1000)*1000,prev=rnd?.st.theme,sg=rnd?.shogun||sgPick(rndOpt.sg);rndEnter({kind:'once',n:1,perks:{},shogun:sg,picks:rnd?.picks||[],st:rndStage({sz:k(rndOpt.sz),diff:rndOpt.diff||rndOf(Math.random,DIFF_KEYS),funds,cap:cfg.deploy,prev})});rndBrief()}
-const cfgFunds=()=>rnd?rnd.saved.funds:cfg.funds;
+ show(`<h2>ランダム戦場</h2><p>地形も敵も、挑むたびに変わります。</p><button class="rndSg" onclick="rndSgMenu()" aria-label="ショーグンを変更">${rndSgInfo(rndOpt.sg)}<i>変更</i></button><div class="rndModes"><section><h3>ランダム戦</h3><p>1戦ごとに遊び切り。気に入らなければ何度でも引き直せます。</p>${sel('sz','広さ',Object.entries(TILE_SIZES).map(([k,[w,h,n]])=>[k,`${n}（${w}×${h}）`]))}${sel('diff','敵の強さ',DIFF_KEYS.map(k=>[k,k]))}<button class="on" onclick="rndOnce()">戦場を決める</button></section><section><h3>連戦モード</h3><p>勝つたびに敵が強くなります。1勝ごとに部隊の強化を1つ選び、負けるまで何連勝できるかに挑みます。</p><p>最高記録 <b class="rndBest">${best}連勝</b></p>${s?`<button class="on" onclick="rndResume()">続きから（${s.n}戦目）</button><button onclick="rndRunAsk()">最初から</button>`:'<button class="on" onclick="rndRunNew()">連戦を始める</button>'}<button onclick="rankOpen()">全国ランキング</button></section>${rndTeamHTML()}</div><button onclick="menu()">戻る</button>`)}
+const rndOptSize=()=>TILE_SIZES[rndOpt.sz]?rndOpt.sz:rndSize(true);
+function rndOnceStage(){const base=rnd?rnd.saved:cfg;return rndStage({sz:rndOptSize(),diff:rndOpt.diff||rndOf(Math.random,DIFF_KEYS),funds:Math.round(base.funds*(.8+Math.random()*.6)/1000)*1000,cap:base.deploy,prev:rnd?.st.theme})}
+function rndOnce(){const st=rndOnceStage();rndEnter({kind:'once',n:1,perks:{},shogun:rnd?.shogun||sgPick(rndOpt.sg),picks:rnd?.picks||[],st});rndBrief()}
 function rndRunNew(){rndEnter({kind:'run',n:1,perks:{},shogun:sgPick(rndOpt.sg),picks:[],offer:null,st:rndRunStage(1)});rndStore();rndBrief()}
-function rndRunAsk(){show('<h2>最初から始めますか？</h2><p>途中の連戦は消えます。最高記録は残ります。</p><button onclick="rndRunNew()">最初から始める</button><button onclick="rndMenu()">キャンセル</button>')}
+function rndRunAsk(coop){show('<h2>最初から始めますか？</h2><p>途中の'+(coop?'協力の':'')+'連戦は消えます。最高記録は残ります。</p><button onclick="'+(coop?"rndCoop('run')":'rndRunNew()')+'">最初から始める</button><button onclick="rndMenu()">キャンセル</button>')}
 function rndResume(){const s=rndLoad();if(!s){rndMenu();return}rndEnter(s);if(s.offer)rndPickShow();else rndBrief()}
 const rndPerkList=()=>Object.entries(rnd.perks).map(([k,v])=>`<span class="rndTag" title="${RND_PERKS[k].d}">${RND_PERKS[k].n}${v>1?' ×'+v:''}</span>`).join('')||'<small>まだありません</small>';
-function rndBrief(){const s=rnd.st,run=rnd.kind==='run',f=SHOGUN[s.sg],[w,h,n]=TILE_SIZES[s.def.sz];
- show(`<h2>${run?`連戦モード　${rnd.n}戦目`:'ランダム戦'}</h2><div class="rndBrief"><img src="${mapThumb(RND_MAP)}" alt="今回の戦場の配置図"><div><h3>${escName(s.def.n)}</h3><p>${RND_THEME[s.theme].d}</p><p><small>広さ ${n}（${w}×${h}）・拠点${s.def.b.length}か所${s.fog?'・<b>夜モード</b>':''}<br>青：自軍　赤：敵軍　白：中立拠点</small></p></div></div><div class="rndSides"><div class="rndFoe rndOwn">${sgPortrait(rnd.shogun)}<div><small>自軍</small><b>${SHOGUN[rnd.shogun].name}</b><p><small>常時：${SHOGUN[rnd.shogun].passive}<br>特殊作戦「${SHOGUN[rnd.shogun].skill}」：${SHOGUN[rnd.shogun].sdesc}</small></p></div></div><div class="rndFoe">${sgPortrait(s.sg,'serious')}<div><small>敵軍</small><b>${f.name}</b><p>${s.army}・強さ <b>${s.diff}</b>・資金 ${s.funds.toLocaleString()}<br><small>${CPU_DOCTRINES[s.sg]?'作戦「'+CPU_DOCTRINES[s.sg].label+'」・':''}${f.passive}</small></p></div></div></div>${run?`<p>部隊の強化 ${rndPerkList()}</p>`:''}<p><button class="on" onclick="rndForm()">編成へ</button>${run?'':'<button onclick="rndOnce()">引き直す</button>'}<button onclick="rndMenu()">戻る</button></p>`)}
+// 戦場・両軍・強化の説明（ソロの確認画面と、協力の部屋のロビーで共通）
+function rndBriefHTML(){const s=rnd.st,run=rnd.kind==='run',f=SHOGUN[s.sg],[w,h,n]=TILE_SIZES[s.def.sz];
+ return`<div class="rndBrief"><img src="${mapThumb(cfg.map)}" alt="今回の戦場の配置図"><div><h3>${escName(s.def.n)}</h3><p>${RND_THEME[s.theme].d}</p><p><small>広さ ${n}（${w}×${h}）・拠点${s.def.b.length}か所${s.fog?'・<b>夜モード</b>':''}<br>青：自軍　赤：敵軍　白：中立拠点</small></p></div></div><div class="rndSides"><div class="rndFoe rndOwn">${sgPortrait(rnd.shogun)}<div><small>自軍</small><b>${SHOGUN[rnd.shogun].name}</b><p><small>常時：${SHOGUN[rnd.shogun].passive}<br>特殊作戦「${SHOGUN[rnd.shogun].skill}」：${SHOGUN[rnd.shogun].sdesc}</small></p></div></div><div class="rndFoe">${sgPortrait(s.sg,'serious')}<div><small>敵軍</small><b>${f.name}</b><p>${s.army}・強さ <b>${s.diff}</b>・資金 ${(s.funds+RND_JOIN.funds*(rnd.x||0)).toLocaleString()}<br><small>${CPU_DOCTRINES[s.sg]?'作戦「'+CPU_DOCTRINES[s.sg].label+'」・':''}${f.passive}</small></p></div></div></div>${run?`<p>部隊の強化 ${rndPerkList()}</p>`:''}`}
+function rndBrief(){const run=rnd.kind==='run';show(`<h2>${run?`連戦モード　${rnd.n}戦目`:'ランダム戦'}</h2>${rndBriefHTML()}<p><button class="on" onclick="rndForm()">編成へ</button>${run?'':'<button onclick="rndOnce()">引き直す</button>'}<button onclick="rndMenu()">戻る</button></p>`)}
 function rndForm(){formTraining=false;formPicks=(rnd.picks||[]).slice();renderFormation()}
 function rndStart(){rnd.picks=formPicks.slice();rndStore();const s=rnd.st;rnd.launch=true;try{start(false,rnd.picks,s.force)}finally{rnd.launch=false}money[1]=Math.max(0,s.funds-s.force.reduce((a,i)=>a+T[i][1],0));shog[0].g=Math.min(GAUGE_MAX,2*(rnd.perks.gauge||0));if(rnd.kind==='run')toast(`連戦 ${rnd.n}戦目`)}
 function rndOffer(){const a=Object.keys(RND_PERKS).filter(k=>(rnd.perks[k]||0)<(RND_PERKS[k].max||RND_PERK_MAX));for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,3)}
-function rndEnd(win,rows,report){running=false;rows=rows||statRows();lastResult={win,rows};let foot;
+function rndEnd(win,rows,report){if(net.role){rndNetEnd(win,rows,report);return}running=false;rows=rows||statRows();lastResult={win,rows};let foot;
  if(rnd.kind==='once')foot='<p><button class="on" onclick="rndOnce()">新しい戦場へ</button><button onclick="rndBrief()">同じ戦場でもう一度</button></p>';
  else{const wins=win?rnd.n:rnd.n-1,old=rndBest(),rec=wins>old;if(rec)try{localStorage.tcRunBest=String(wins);localStorage.tcRunBestSg=rnd.shogun}catch{}
   rankSync();
   if(win){rnd.offer=rndOffer();rndStore();foot=`<h2>${wins}連勝！${rec?'　最高記録を更新':''}</h2><button class="on" onclick="${rnd.offer.length?'rndPickShow()':'rndPick()'}">${rnd.offer.length?'部隊の強化を選ぶ':'次の戦場へ'}</button>${rankResult()}`}
   else{rndClear();foot=`<h2>連戦の記録 ${wins}連勝${rec?'　最高記録！':''}</h2><p><small>最高記録 ${Math.max(old,wins)}連勝</small></p><button class="on" onclick="rndRunNew()">もう一度挑戦</button>${rankResult()}`}}
  rankFrom=resultHTML(win,rows,report,foot);show(rankFrom)}
-function rndPickShow(){show(`<h2>部隊の強化</h2><p>${rnd.n}連勝中。次の戦いに向けて1つ選んでください。連戦が終わるまで続きます。</p><div class="rndPerks">${rnd.offer.map(k=>{const q=RND_PERKS[k],v=rnd.perks[k]||0;return`<button onclick="rndPick('${k}')"><i>${q.ic}</i><b>${q.n}</b><span>${q.d}</span><small>${v?`今 ${v}段階`:'新しい強化'}</small></button>`}).join('')}</div><p>今の強化 ${rndPerkList()}</p><button onclick="menu()">中断してタイトルへ</button><p><small>中断しても、タイトルの「ランダム戦・連戦モード」から続けられます。</small></p>`)}
-function rndPick(k){if(!rnd?.offer||k&&!rnd.offer.includes(k)||!k&&rnd.offer.length)return;if(k)rnd.perks[k]=(rnd.perks[k]||0)+1;rnd.offer=null;rnd.n++;rnd.st=rndRunStage(rnd.n,rnd.st.theme);rndApply();rndStore();rndBrief()}
+function rndPickShow(){const room=!!net.role,guest=net.role==='guest',by=k=>Object.entries(rnd.votes||{}).filter(([,v])=>v===k).map(([q])=>escName(seatName(+q))).join('・');
+ show(`<h2>部隊の強化</h2><p>${rnd.n}連勝中。${guest?'欲しい強化を押すと、みんなに伝わります。決めるのはホストです。':'次の戦いに向けて1つ選んでください。連戦が終わるまで続きます。'}</p>${room&&!guest?'<p><small>仲間が押した強化には、その人の名前が出ます。</small></p>':''}<div class="rndPerks">${rnd.offer.map(k=>{const q=RND_PERKS[k],v=rnd.perks[k]||0,w=by(k);return`<button class="${guest&&rnd.votes?.[net.seat]===k?'on':''}" onclick="${guest?'rndVote':'rndPick'}('${k}')"><i>${q.ic}</i><b>${q.n}</b><span>${q.d}</span><small>${v?`今 ${v}段階`:'新しい強化'}${w?`<br><b class="rndBest rndWish">希望：${w}</b>`:''}</small></button>`}).join('')}</div><p>今の強化 ${rndPerkList()}</p>${room?`<button onclick="netLeave()">部屋を出る</button>${guest?'':'<p><small>部屋を出ても、「ランダム戦・連戦モード」から部屋を作り直して続けられます。</small></p>'}`:'<button onclick="menu()">中断してタイトルへ</button><p><small>中断しても、タイトルの「ランダム戦・連戦モード」から続けられます。</small></p>'}`)}
+function rndPick(k){if(net.role==='guest'||!rnd?.offer||k&&!rnd.offer.includes(k)||!k&&rnd.offer.length)return;if(k)rnd.perks[k]=(rnd.perks[k]||0)+1;rnd.offer=null;rnd.n++;rnd.st=rndRunStage(rnd.n,rnd.st.theme);rnd.votes={};rndApply();rndStore();if(net.role)rndNetSync(true);else rndBrief()}
+
+// ---------- みんなで遊ぶ：協力（連戦・ランダム戦） ----------
+// ホストが部屋を作り、味方は最大4人・敵は1つのCPU軍。rnd.room=部屋で遊ぶ状態。参加者の rnd はホストの状態の写しで、表示と生産費の計算にだけ使う
+// 進み方：ロビー →（全員準備完了）→ 戦闘 → 勝敗 → offer（強化選び）→ 次のロビー。over=連戦が終わった・1戦が終わった
+const RND_JOIN={funds:3000,deploy:2,cap:4},RND_WAIT=['部隊の強化','ホストを待っています'];// 味方が1人増えるごとに、両軍の資金と出撃枠（自軍は保有上限も）へ足す
+let rndMine=null;// この端末で前に使った編成
+function rndTeamHTML(){const s=rndLoad(true),best=rndBest(true);return`<section class="rndTeam"><h3>みんなで遊ぶ（オンライン）</h3><p>協力は味方が最大4人で、敵はCPUです。1人増えるごとに、両軍の資金が3,000、出撃枠が2体ずつ増えます。対戦はチームに分かれて、ランダムな戦場で戦います。広さ・敵の強さ・ショーグンは、この画面で選んだものを使います。</p>${best?`<p>協力の最高記録 <b class="rndBest">${best}連勝</b></p>`:''}<div>${s?`<button class="on" onclick="rndCoopResume()">協力の連戦を続ける（${s.n}戦目）</button><button onclick="rndRunAsk(1)">協力の連戦を最初から</button>`:`<button class="on" onclick="rndCoop('run')">協力で連戦</button>`}<button onclick="rndCoop('once')">協力でランダム戦</button><button onclick="rndVsStart()">ランダム戦場で対戦</button><button onclick="onlineMenu()">部屋コードで参加</button></div></section>`}
+function rndCoop(kind){if(running||net.role)return;rndRestore();const st=kind==='run'?rndRunStage(1):rndOnceStage();rndEnter({kind,room:true,n:1,perks:{},shogun:sgPick(rndOpt.sg),picks:[],offer:null,votes:{},st});rndStore();rndMine=null;netHost()}
+function rndCoopResume(){if(running||net.role)return;const s=rndLoad(true);if(!s){rndMenu();return}rndEnter({...s,room:true,votes:{}});rndMine=null;netHost().then(()=>{if(rnd?.offer&&net.role==='host')rndNetGo()})}
+// 人数に合わせて自軍の資金・出撃枠・保有上限を決め直す（戦闘中は変えない）
+function rndScale(){if(!rnd?.room||running)return;const x=rnd.x=coopHumans()-1,p=k=>rnd.perks[k]||0,run=rnd.kind==='run',b=rnd.saved;Object.assign(cfg,{funds:(run?10000+3000*p('funds'):b.funds)+RND_JOIN.funds*x,deploy:(run?8+p('slot'):b.deploy)+RND_JOIN.deploy*x,cap:(run?20+2*p('slot'):b.cap)+RND_JOIN.cap*x})}
+const rndOut=()=>{const{kind,n,perks,shogun,st,offer,over,x,votes,wins}=rnd;return{v:1,kind,n,perks,shogun,st,offer,over:!!over,x,votes,wins}};
+const rndVotes=v=>Object.fromEntries(Object.entries(v&&typeof v==='object'?v:{}).filter(([q,k])=>/^[1-3]$/.test(q)&&Object.hasOwn(RND_PERKS,k)));
+// 参加者：ホストの状態を受け取る
+function rndNetRead(o){const s=o&&rndRead(o);if(!s)return;const num=(v,a)=>clamp(Math.floor(+v)||0,0,a);rnd={...s,room:true,over:!!o.over,x:num(o.x,3),wins:num(o.wins,9999),votes:rndVotes(o.votes),saved:net.backup}}
+// ホスト：人数・戦場・強化が変わったことを全員へ送り、開いている画面を更新する
+function rndNetSync(unready){if(net.role!=='host'||!rnd||running)return;if(unready)coopUnready();rndScale();net.all({t:'rnd',rnd:rndOut(),cfg:roomCfg()});lobbyBroadcast();if(rnd.offer||rnd.over){if(uiScreen===RND_WAIT[0]&&rnd.offer?.length)rndPickShow()}else rndNetGo()}
+// 部屋の今の段階に合う画面を開く
+function rndNetGo(){if(!rnd||!net.role||running)return;const host=net.role==='host';
+ if(rnd.offer){if(rnd.offer.length)rndPickShow();else rndPick();return}
+ if(rnd.over){if(host)rndNetAgain();else show(`<h2>${RND_WAIT[1]}</h2><p>${rnd.kind==='run'?`連戦の記録 <b class="rndBest">${rnd.wins}連勝</b>`:'1戦が終わりました。'}</p><p>ホストが次の戦いを始めると、編成の画面に変わります。</p><button onclick="netLeave()">部屋を出る</button>`);return}
+ formTraining=false;if(!lobbyUp())formPicks=(rndMine||[]).slice();renderFormation()}
+function rndLobbyHTML(){const run=rnd.kind==='run';return`<h2>${run?`協力の連戦　${rnd.n}戦目`:'協力のランダム戦'}</h2><p class="coopBanner">味方どうしで力を合わせて、CPUの軍と戦います。${run?'負けるまで何連勝できるかに挑みます。':''}${net.role==='host'?`<br>部屋コード <b class="rndBest">${net.code}</b>（参加する人に伝えてください）`:''}</p>${rndBriefHTML()}${run||net.role!=='host'?'':'<p><button onclick="rndNetAgain()">戦場を引き直す</button></p>'}`}
+// ホスト：新しい戦場（ランダム戦）／1戦目から（連戦）
+function rndNetAgain(){if(net.role!=='host'||!rnd||running)return;if(rnd.kind==='run'){if(!rnd.over)return;Object.assign(rnd,{n:1,perks:{},offer:null,st:rndRunStage(1,rnd.st.theme)})}else rnd.st=rndOnceStage();rnd.over=false;rnd.votes={};rndApply();rndStore();rndNetSync(true)}
+function rndNetSame(){if(net.role!=='host'||!rnd?.over||running||rnd.kind!=='once')return;rnd.over=false;rndNetSync(true)}
+function rndVote(k){if(net.role!=='guest'||!rnd?.offer?.includes(k))return;rnd.votes={...rnd.votes,[net.seat]:k};net.send({t:'vote',k});rndPickShow()}
+function rndVoteIn(seat,k){if(!rnd?.offer?.includes(k)||running)return;rnd.votes={...rnd.votes,[seat]:k};net.all({t:'votes',v:rnd.votes});if(uiScreen===RND_WAIT[0])rndPickShow()}
+function rndNetStart(){if(rnd.offer||rnd.over)return;const men=net.seats.map((s,k)=>({s,k})).filter(({s,k})=>k<4&&(s.kind==='host'||s.kind==='guest')),cost=a=>a.reduce((x,i)=>x+T[i][1],0),picks=men.flatMap(({s})=>s.picks||[]);
+ if(!picks.length||picks.length>cfg.deploy||cost(picks)>cfg.funds){coopUnready();notify(0,picks.length?'出撃枠と資金の中で編成し直してください':'だれか1人は部隊を編成してください');lobbyBroadcast();return}
+ const st=rnd.st,x=rnd.x||0,foe=[...st.force,...(x?rndForce(Math.random,st.army,RND_JOIN.funds*x,RND_JOIN.deploy*x):[])];net.seats[4].kind='cpu';
+ rnd.launch=true;try{start(false,picks,foe,[...men.map(({s,k})=>({team:0,pl:k,picks:s.picks||[]})),{team:1,pl:4,picks:foe}])}finally{rnd.launch=false}
+ money[1]=Math.max(0,st.funds+RND_JOIN.funds*x-cost(foe));shog[0].g=Math.min(GAUGE_MAX,2*(rnd.perks.gauge||0));coopUnready();side1={order:'自由行動',autoDeploy:true};PL=new Map();net.sentTv=[-1,-1];net.snapT=0;selected=units.find(u=>u.team===0&&u.pl===0)||selected;
+ for(const k of net.conns.keys()){PL.set(k,{team:0,sel:units.find(u=>u.team===0&&u.pl===k)?.id??null,mode:'command',in:{}});net.to(k,{t:'start',team:0,seat:k,seats:[1,1],ter:terrain.map(o=>({x:o.x,y:o.y,r:o.r,hp:o.hp,rock:!!o.rock,forest:!!o.forest,bld:!!o.bld})),cfg:roomCfg()})}
+ if(rnd.kind==='run')notify(0,`協力の連戦 ${rnd.n}戦目`)}
+function rndNetEnd(win,rows,report){running=false;const host=net.role==='host',run=rnd.kind==='run';rows=rows||statRows();lastResult={win,rows};
+ if(host){rnd.wins=run?win?rnd.n:rnd.n-1:0;rnd.votes={};if(run&&win){rnd.offer=rndOffer();rndStore()}else{rnd.over=true;if(run)rndClear()}
+  const br=brRows(0);for(const s of net.seats)if(s.kind==='cpu')s.kind='empty';rndScale();for(const k of net.conns.keys())net.to(k,{t:'end',seal:sealWin,win,e:elapsed,st:rows,br,rnd:rndOut()})}
+ const wins=rnd.wins||0,old=rndBest(true),rec=run&&wins>old;if(rec)try{localStorage.tcRunBestCoop=String(wins)}catch{}
+ const b=(t,f,on)=>`<button ${on?'class="on" ':''}onclick="${f}">${t}</button>`;
+ show(resultHTML(win,rows,report,!run?host?`<p>${b('新しい戦場へ','rndNetAgain()',1)}${b('同じ戦場でもう一度','rndNetSame()')}</p>`:b('ロビーへ','rndNetGo()',1):win?`<h2>協力で${wins}連勝！${rec?'　最高記録を更新':''}</h2>${b('部隊の強化へ','rndNetGo()',1)}`:`<h2>協力の記録 ${wins}連勝${rec?'　最高記録！':''}</h2><p><small>協力の最高記録 ${Math.max(old,wins)}連勝</small></p>${b(host?'もう一度挑戦':'ロビーへ',host?'rndNetAgain()':'rndNetGo()',1)}`,b('部屋を出る','netLeave()')))}
+
+// ---------- みんなで遊ぶ：対戦 ----------
+// 「試合の設定」のマップの1つとして選ぶ。左右対称の戦場なので両チームの条件は同じ。1試合ごとに新しい戦場へ変わる（rndVsNext）
+const rndVsUp=()=>setupKind==='host'||setupKind==='lobby';
+let rndVsTheme='';
+function rndVsStart(){if(running||net.role)return;rndRestore();matchSetup('host');rndVsRoll()}
+function rndVsRoll(){if(running||net.role==='guest'||rnd)return;const seed=rndSeed(),sz=rndOptSize();rndVsTheme=rndOf(rndRng(seed),rndThemes(sz,rndVsTheme));mapRegister(RND_VS,rndMapDef(seed,sz,rndVsTheme)).d=RND_THEME[rndVsTheme].d+'。1試合ごとに新しい戦場へ変わります';if(cfg.map!==RND_VS)rndVsPrev=cfg.map;if(net.role==='host')coopUnready();setOpt('map',RND_VS);if(net.role==='host')lobbyBroadcast()}
+const rndVsCard=()=>rndVsUp()?`<button class="mapCard rndVs${cfg.map===RND_VS?' on':''}" onclick="rndVsRoll()" aria-pressed="${cfg.map===RND_VS}">${cfg.map===RND_VS?`<img src="${mapThumb(RND_VS)}" alt="">`:'<b>？</b>'}<span>ランダム戦場</span></button>`:'';
+const rndVsBar=()=>rndVsUp()&&cfg.map===RND_VS?`<div class="rndVsBar"><label class="rndOpt">広さ <select onchange="rndOpt.sz=this.value;rndVsRoll()"><option value="">おまかせ</option>${Object.entries(TILE_SIZES).map(([k,[w,h,n]])=>`<option value="${k}" ${rndOpt.sz===k?'selected':''}>${n}（${w}×${h}）</option>`).join('')}</select></label><button onclick="rndVsRoll()">引き直す</button></div>`:'';

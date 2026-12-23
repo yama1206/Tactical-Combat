@@ -10,7 +10,7 @@ const r=await pg.evaluate(()=>{const o={};cfg.map='平原';cfg.fog=false;start(t
  let G=gh();o.ghost=G.length===1&&G[0].i===0&&Math.abs(G[0].k-.5)<.05&&dist(G[0],B)<120;o.notCounted=deployedCount(0)===d0&&mine()===n0;draw();
  const alphas=[],di=g.drawImage;g.drawImage=function(im,...a){if(im===ghostSprite(0,0,0))alphas.push(g.globalAlpha);return di.call(g,im,...a)};draw();delete g.drawImage;o.faint=alphas.length===1&&alphas[0]<.6;
  // 薄い絵が端で切れない（全兵種・左右）
- o.fits=T.every((_,i)=>[0,Math.PI].every(h=>{const cv=ghostSprite(i,0,h),n=cv.width,d=cv.getContext('2d').getImageData(0,0,n,n).data;let any=false;for(let k=0;k<n;k++){if(d[k*4+3]||d[((n-1)*n+k)*4+3]||d[k*n*4+3]||d[(k*n+n-1)*4+3])return false}for(let k=3;k<d.length&&!any;k+=4)any=d[k]>0;return any}));
+ o.fits=T.every((q,i)=>q.boss||[0,Math.PI].every(h=>{const cv=ghostSprite(i,0,h),n=cv.width,d=cv.getContext('2d').getImageData(0,0,n,n).data;let any=false;for(let k=0;k<n;k++){if(d[k*4+3]||d[((n-1)*n+k)*4+3]||d[k*n*4+3]||d[(k*n+n-1)*4+3])return false}for(let k=3;k<d.length&&!any;k+=4)any=d[k]>0;return any}));
  // 完成したら待たずに、薄いユニットの場所から出る
  const at={x:G[0].x,y:G[0].y};sim(T[0][7]/2-.1);o.notYet=mine()===n0;const ids=new Set(units.map(u=>u.id));let born=null;for(let k=0;k<20&&!born;k++){update(1/60);born=units.find(u=>u.team===0&&!ids.has(u.id))}
  o.instant=!!born&&born.i===0&&incoming.length===0;o.samePlace=!!born&&dist(born,at)<8;

@@ -70,7 +70,7 @@ const server=http.createServer((req,res)=>{
   const page=await open(mobile);
   for(const [width,height] of [[390,844],[844,390],[1200,750]]){
    await page.setViewportSize({width,height});
-   await page.evaluate(()=>{show(resultHTML(true,[],T.map((_,i)=>[i,12345,3,2])))});
+   await page.evaluate(()=>{show(resultHTML(true,[],T.map((_,i)=>[i,12345,3,2]).filter(([i])=>!T[i].boss)))});
    assert.equal(await page.locator('.brTypes li').count(),18);
    assert.ok(await page.evaluate(()=>{
     const report=document.querySelector('.battleReport'),pan=report.closest('#panel>div'),bounds=report.getBoundingClientRect();

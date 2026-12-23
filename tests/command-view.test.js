@@ -18,6 +18,9 @@ for(const [name,w,h,touch] of [['スマホ縦',390,844,true],['スマホ縦(375)
  assert.ok(s.l>=0&&s.r<=w&&s.b<=h,name+' はみ出しなし');if(touch){assert.equal(s.small,0,name+' 44px');assert.ok(s.h<=(h>w?112:62),name+' バーの高さ '+s.h)}
  assert.ok(low.mapB<=s.top+1,`${name} 地図の下端 ${low.mapB}<=${s.top}`);
  await p.evaluate(()=>{cmdView.y=-1e6});await p.waitForTimeout(150);s=await st();assert.ok(s.mapT>=s.hud,name+' 上端もHUDの外');
+ // 拡大中は四隅が見えている範囲の中央まで来る。全体表示では地図が画面に残る（v0.62.0）
+ for(const [cx,cy] of [[0,0],[1,0],[0,1],[1,1]]){const q=await p.evaluate(async([cx,cy])=>{cmdView={x:cx?1e6:-1e6,y:cy?1e6:-1e6,zoom:2};draw();const a=[innerWidth/2+(cx*W-cam.x)*cam.z,innerHeight/2+(cy*H-cam.y)*cam.z*tiltOf(),innerWidth/2,(cmdPad.t+innerHeight-cmdPad.b)/2];cmdView={x:cx?1e6:-1e6,y:H/2,zoom:1};draw();return[...a,innerWidth/2+(0-cam.x)*cam.z,innerWidth/2+(W-cam.x)*cam.z]},[cx,cy]);
+  assert.ok(Math.abs(q[0]-q[2])<1&&Math.abs(q[1]-q[3])<1,name+' 端が中央 '+q);assert.ok(Math.abs(q[4]+q[5]-w)<1,name+' 全体表示は中央のまま '+q)}
  // ズームボタン：選択ユニットが隠れない中央へ
  await p.evaluate(()=>{cmdView.zoom=1;cycleZoom()});await p.waitForTimeout(200);s=await st();assert.ok(s.uy>s.hud&&s.uy<s.top,name+' ズーム');
  // 解除で命令が消え、カメラは動かない

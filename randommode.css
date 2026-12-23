@@ -1,10 +1,16 @@
 /* ランダム戦・連戦モード（randommode.js） */
+.rankMe{margin:8px 0;padding:8px 12px;background:#141c22;border:1px solid #927b55}.rankMe p{margin:4px 0;overflow-wrap:anywhere}
+#panel .rankMe button,#panel #rankList button{min-height:44px}
+.rankRows{list-style:none;margin:10px 0;padding:0;display:grid;gap:4px;text-align:left}
+.rankRows li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:44px;padding:4px 12px 4px 4px;background:#141c22;border:1px solid #4a4536}
+.rankRows i{font:700 20px/1 Georgia,serif;text-align:center;color:#b9b09a}.rankRows span{display:grid;min-width:0}.rankRows b{overflow-wrap:anywhere}.rankRows small{font-size:12px;opacity:.8}.rankRows strong{white-space:nowrap;color:#ffdb93}
+.rankRows .top1 i{color:#ffd75e}.rankRows .top2 i{color:#dfe6ec}.rankRows .top3 i{color:#e0a070}.rankRows .top1{border-color:#d9ad6b}.rankRows .me{background:#152f45;border-color:#6fb0e6}
 #panel>.menuFront button[onclick="rndMenu()"]{grid-column:1/-1}
 .rndModes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:10px;margin:10px 0}
 .rndModes section{display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:#141c22;border:1px solid #927b55;text-align:left}
 .rndModes h3,.rndModes p{margin:0}.rndModes section>p:first-of-type{flex:1 0 auto;font-size:13px;line-height:1.5}
 #panel .rndModes button{margin:0;min-height:44px}
-.rndBest{color:#ffdb93}
+.rndBest{color:#ffdb93;white-space:nowrap}
 #panel .rndOpt{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0}
 #panel .rndOpt{white-space:nowrap}
 #panel .rndOpt select{flex:0 1 200px;min-width:0;min-height:44px;margin:0}

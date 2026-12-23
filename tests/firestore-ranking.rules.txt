@@ -1,0 +1,24 @@
+    // タクティカルコンバット：連戦ランキング
+    match /tcRanking/{id} {
+      function ok(d) {
+        return d.keys().hasOnly(['n', 'w', 's', 'v', 'c', 'k', 'h', 'at'])
+          && d.n is string && d.n.size() >= 1 && d.n.size() <= 12
+          && d.w is int && d.w >= 1 && d.w <= 300
+          && d.s is string && d.s.size() <= 20
+          && d.v is string && d.v.size() <= 12
+          && d.c is int
+          && d.k is string && d.k.size() <= 64
+          && d.h is string && d.h.matches('^[0-9a-f]{64}$')
+          && d.at is timestamp;
+      }
+      allow get: if true;
+      allow list: if request.query.limit <= 50;
+      allow create: if id.matches('^[0-9a-f]{32}$')
+        && ok(request.resource.data)
+        && request.resource.data.at == request.time;
+      allow update: if ok(request.resource.data)
+        && hashing.sha256(request.resource.data.k).toHexString().lower() == resource.data.h
+        && request.resource.data.h != resource.data.h
+        && ((request.resource.data.w > resource.data.w && request.resource.data.at == request.time)
+          || (request.resource.data.w == resource.data.w && request.resource.data.at == resource.data.at));
+    }

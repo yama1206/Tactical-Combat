@@ -108,7 +108,7 @@
 @media (orientation:landscape) and (max-height:360px){#panel>.prodPanel{gap:3px;padding:6px}.prodPanel .padhint{display:none}}
 </style></head><body><canvas id="c"></canvas><div id="hud"><span id="stats"><span>資金 <b id="hudMoney"></b></span><span id="hudCount"></span><span id="hudTime"></span><span id="hudMode"></span></span><button onclick="switchMode()">指揮</button><button onclick="cycle()">切替</button><button onclick="production()">生産</button><button onclick="orders()">全体指示</button><button onclick="menu()">メニュー</button><button id="swapBtn" onclick="swapPanel()" style="display:none">交代</button><button id="loadBtn" class="cargoBtn" onclick="loadUse()" style="display:none">乗せる</button><button id="unloadBtn" class="cargoBtn" onclick="unloadUse()" style="display:none">降ろす</button><button id="skillBtn" onclick="A('skill')" style="display:none"><span id="skillTxt"></span></button></div><canvas id="mini"></canvas><div id="cmdbar"></div><div id="guide"></div><div id="touch"><div class="stick" id="left"><i></i></div><div class="stick" id="right"><i></i></div></div><div id="panel"></div><div id="sgFace" aria-hidden="true"></div><div id="sgBanner" role="status"></div><div id="toast"></div><div id="tut"></div><script>
 // バージョン：更新（プッシュ）のたびに VERSION と BUILD を上げ、CHANGELOG の見出しにも同じ番号を書く。画像URLにも付けてキャッシュを避ける
-const VERSION='0.54.0',BUILD='2026-12-23',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
+const VERSION='0.54.1',BUILD='2026-12-23',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
 'use strict';
 /* =====================================================================
    TACTICAL COMBAT v0.2  (単一ファイル構成)
@@ -482,8 +482,8 @@ function commandTap(p,right,shift){
  if(pendingCmd){const k=pendingCmd;if(issue(k,ORDER_BY[k].needs?p:null)&&!shift)pendingCmd=null;refreshCmdbar();return}
  const rad=pickRadius(),f=unitAt(p,u=>u.team===0,rad);
  if(!right&&f){if(shift||multiSelect){const k=chosen.indexOf(f);if(k>=0)chosen.splice(k,1);else chosen.push(f)}else chosen=[f];selected=f;refreshCmdbar();return}
- if(!right&&!shift&&!multiSelect){const k=prodHit(p);if(k>=0){production(k);return}}
- if(!getSel().length)return;
+ // 自軍ユニットを選んでいる間は、工場・空港・港を押しても生産を開かず、そこへの移動命令にする
+ if(!getSel().length){if(!right&&!shift&&!multiSelect){const k=prodHit(p);if(k>=0)production(k)}return}
  if(unitAt(p,u=>u.team!==0&&seen(u),rad)){issue('attack',p);return}
  if(right){if(f){issue(getSel().some(u=>canCarry(f,u))?'board':'follow',p);return}const bid=baseAt(p,Math.max(50,rad));if(bid>=0){issue(bases[bid].team===0?'defend':'capture',p);return}}
  issue('move',p)}

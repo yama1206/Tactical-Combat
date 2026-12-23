@@ -78,6 +78,34 @@ const server=http.createServer((req,res)=>{
   const where=await solo.evaluate(()=>{const b=bases.find(b=>isProdBase(b));return {x:innerWidth/2+(b.x-cam.x)*cam.z,y:innerHeight/2+(b.y-cam.y)*cam.z*tiltOf()}});
   await solo.mouse.click(where.x,where.y);await fit(solo,'desktop');assert.ok(await solo.evaluate(()=>prodOpen));
   await solo.keyboard.press('Escape');assert.ok(await solo.evaluate(()=>!prodOpen));await solo.keyboard.press('b');assert.ok(await solo.evaluate(()=>prodOpen));
+  // 指揮モード：ユニット選択中は拠点を押しても生産を開かず移動命令、解除後は開く（スマホ縦横・PC・パッド）
+  const setup=p=>p.evaluate(()=>{
+   hide();cfg.cap=30;start(true,[0]);const f=bases.findIndex(b=>b.team===0&&b.type==='工場'),B=bases[f];
+   const ids=[f,...['空港','港'].map((type,n)=>bases.push({...B,x:B.x+150*(n+1),type})-1)];
+   const u=units.find(u=>u.team===0);u.x=u.px=B.x+75;u.y=u.py=B.y+250;const e=units.find(e=>e.team===1);units=[u,e];e.x=e.px=W-60;e.y=e.py=60;e.order={k:'hold',x:e.x,y:e.y};
+   window.tu=u;mode='command';cmdView={x:B.x+150,y:B.y,zoom:3};paused=false;return ids});
+  const reset=(p,sel)=>p.evaluate(sel=>{hide();tu.order={k:'free'};chosen=sel?[tu]:[];selected=tu;pendingCmd=null;multiSelect=false;refreshCmdbar();draw()},sel);
+  const spot=(p,id)=>p.evaluate(id=>{const b=bases[id];cmdView={x:b.x,y:b.y,zoom:3};draw();const x=innerWidth/2+(b.x-cam.x)*cam.z,y=innerHeight/2+(b.y-cam.y)*cam.z*tiltOf();return {x,y,hit:document.elementFromPoint(x,y)===c,el:document.elementFromPoint(x,y)?.outerHTML.slice(0,80)}},id);
+  const state=(p,id)=>p.evaluate(id=>({open:prodOpen,k:tu.order.k,near:dist(tu.order,bases[id])<60,sel:getSel().length}),id);
+  const check=async (p,label,press)=>{for(const id of await setup(p)){
+   await reset(p,true);let s=await spot(p,id);assert.ok(s.hit,label+' base is on the battlefield '+JSON.stringify(s));await press(s,id);
+   assert.deepEqual(await state(p,id),{open:false,k:'move',near:true,sel:1},label+' selected');
+   await reset(p,false);s=await spot(p,id);await press(s,id);
+   assert.equal(await p.evaluate(()=>prodOpen&&prodBid),id,label+' unselected');
+  }};
+  for(const [width,height] of [[390,844],[844,390]]){await mobile.setViewportSize({width,height});await check(mobile,'touch '+width,s=>mobile.touchscreen.tap(s.x,s.y))}
+  await check(solo,'pc',s=>solo.mouse.click(s.x,s.y));
+  await check(solo,'pad',(s,id)=>solo.evaluate(id=>{const real=getPad;device='pad';const b=bases[id];cursor={x:b.x,y:b.y};
+   const buttons=Array.from({length:17},()=>({pressed:false,value:0}));getPad=()=>({index:0,axes:[0,0,0,0],buttons});pad(.016);
+   buttons[0]={pressed:true,value:1};pad(.016);getPad=real;device='pc';prev=[]},id));
+  // 実際に工場まで移動でき、解除ボタンのあとはタップで生産が開く。生産ボタンは選択中でも開ける
+  await mobile.setViewportSize({width:390,height:844});const [fac]=await setup(mobile);await reset(mobile,true);
+  let s=await spot(mobile,fac);await mobile.touchscreen.tap(s.x,s.y);
+  assert.ok(await mobile.evaluate(f=>{paused=true;for(let n=0;n<1500&&dist(tu,bases[f])>=60;n++)update(1/30);paused=false;return dist(tu,bases[f])<60},fac),'the unit reaches the factory');
+  await reset(mobile,true);await mobile.evaluate(()=>production());assert.ok(await mobile.evaluate(()=>prodOpen));await reset(mobile,true);
+  await mobile.evaluate(()=>{tu.x=tu.px=tu.x+75;tu.y=tu.py=tu.y+250});
+  await mobile.locator('#cmdbar').getByRole('button',{name:'解除',exact:true}).tap();s=await spot(mobile,fac);await mobile.touchscreen.tap(s.x,s.y);
+  assert.ok(await mobile.evaluate(()=>prodOpen),'deselect then tap opens production');
   const ctx=await browser.newContext(),host=await open(ctx),guest=await open(ctx);
   await host.evaluate(()=>netHost());const code=await host.evaluate(()=>net.code);await guest.evaluate(code=>{netJoin(code)},code);
   await guest.waitForFunction(()=>net.state==='lobby');

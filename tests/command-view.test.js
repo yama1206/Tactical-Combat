@@ -6,7 +6,7 @@ for(const [name,w,h,touch] of [['スマホ縦',390,844,true],['スマホ縦(375)
  await p.goto('file://'+path.resolve(__dirname,'../index.html'));await p.waitForTimeout(300);
  await p.evaluate(t=>{device=t?'touch':'pc';cfg.fog=false;cfg.map='平原';cpuBuy=()=>{};start(true,[3,0],[0]);for(const u of units){u.order={k:'hold',x:u.x,y:u.y}}window.U=units.find(u=>u.team===0&&u.i===3);paused=false},touch);await p.waitForTimeout(700);
  const st=()=>p.evaluate(()=>{const r=cmdbar.getBoundingClientRect(),vis=e=>!!e.offsetParent,k=cam.z*tiltOf(),tab=document.getElementById('cmdSel');return{orders:[...cmdbar.querySelectorAll('[data-k]')].filter(vis).length,tools:[...cmdbar.querySelectorAll('button:not([data-k])')].filter(vis).length,top:tab.offsetParent?tab.getBoundingClientRect().top:r.top,h:r.height,l:r.left,r:r.right,b:r.bottom,ux:innerWidth/2+(U.x-cam.x)*cam.z,uy:innerHeight/2+(U.y-cam.y)*k,mapB:innerHeight/2+(H-cam.y)*k,mapT:innerHeight/2-cam.y*k,hud:hudEl.getBoundingClientRect().bottom,n:getSel().length,small:[...cmdbar.querySelectorAll('button,select')].filter(e=>vis(e)&&e.getBoundingClientRect().height<43.5).length}});
- let s=await st();assert.equal(s.orders,0,name+' 未選択では命令なし');assert.equal(s.tools,3);
+ let s=await st();assert.equal(s.orders,0,name+' 未選択では命令なし');assert.equal(s.tools,touch?0:3,name+' 未選択のバー（スマホは出さない）');
  const tap=(x,y)=>touch?p.touchscreen.tap(x,y):p.mouse.click(x,y);
  // 地図の下端へ寄せる：未選択でも、選択後のバーに隠れない位置まで動く
  await p.evaluate(()=>{U.x=U.px=W*.4;U.y=U.py=H-40;U.order={k:'hold',x:U.x,y:U.y};cmdView={x:U.x,y:1e6,zoom:3}});await p.waitForTimeout(200);

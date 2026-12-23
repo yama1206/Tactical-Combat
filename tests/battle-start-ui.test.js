@@ -8,7 +8,7 @@ const path=require('node:path');
   await page.goto('file://'+path.resolve(__dirname,'../index.html'));
   const result=await page.evaluate(()=>{
    cfg.map='平原';cfg.shogun='nekketsu';cfg.foeShogun='nekketsu';start(true,[0]);paused=true;
-   const commandStart=mode==='command';draw();refreshCmdbar();layoutUI();
+   const commandStart=mode==='command';chosen=[units.find(u=>u.team===0)];draw();refreshCmdbar();layoutUI();
    const commandVisible=getComputedStyle(cmdbar).display!=='none';
    const baseSpeed=[45,40,120,90,40,45,80,130,220,160],baseInterval=[.4,2,.3,1.5,3,4,.3,1.5,1,5];
    const close=(a,b)=>Math.abs(a-b)<1e-8;terrain=[];units=[];unitMap.clear();

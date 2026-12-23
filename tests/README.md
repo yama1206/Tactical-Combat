@@ -13,6 +13,7 @@ node tests/background.test.js   # 背景・拠点画像の読み込み、チー�
 node tests/cover-ai.test.js     # 自動の部隊が守りの固い場所（森・都市・拠点・港）から撃つ、命令別、2体の重なり、占領優先、射線、全マップの候補
 node tests/command-view.test.js # 指揮画面：選択中だけ命令ボタン・地図の下端がバーに隠れない・選択時の自動スクロール・目印（スマホ縦横・PC・パッド）
 node tests/repair-mark.test.js  # 修理中の目印：輪と札・資金不足・修理完了・選択中の割合・引いた画面のアイコン（スマホ縦横・PC）
+node tests/clean-hud.test.js # 上のバーに指揮・生産なし・命令バーの「直接操作」・スマホで未選択ならバーなし・指揮へ
 node tests/panel-overlap.test.js # 生産画面・メニューにショーグンの顔とお知らせが重ならない
 node tests/minimap-toggle.test.js # スマホのミニマップ：ふだんはアイコンだけ・タップで開閉・場所を選ぶと閉じる・PCは常に表示
 node tests/forest.test.js       # 森（通行可・減速）、森の中は近距離でのみ発見、発砲で露見、CPUにも霧

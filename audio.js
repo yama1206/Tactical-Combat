@@ -4,7 +4,7 @@
    - Web Audio API ですべて合成（音声ファイル不要・著作権のある曲は使わない。BGMはこのゲーム用のオリジナル）
    - 効果音は起動後に1回だけ波形を計算して AudioBuffer にキャッシュ（再生時の負荷は小さい）
    - ゲーム本体には手を入れず、毎フレーム SND.frame(dt) で状態を見て鳴らす：
-       射撃 = ユニットの攻撃待ち時間 cd が増えた瞬間 / 爆発 = effects に新しい爆発 / 占領 = 拠点の持ち主の変化 / 収入 = 収入間隔の区切り
+       射撃 = ユニットの攻撃待ち時間 cd が増えた瞬間 / 爆発 = effects に新しい爆発 / 占領 = 拠点の持ち主の変化 / 警報 = 自軍拠点が占領されそうな間（capAlarms） / 収入 = 収入間隔の区切り
      オンラインのゲスト側でもスナップショットから同じ判定で鳴る（霧で見えない敵の音は鳴らない）
    - 同時発音数の上限・同種の連打まとめ・画面外の減衰で、スマホでも重くならないようにしている
    - 音量：cfg.volume（全体）/ cfg.bgm / cfg.sfx / cfg.mute（設定画面）
@@ -63,11 +63,12 @@ const SND=(()=>{
   move:()=>tone(.04,[[0,880,.04]],'sin',90),
   capture:()=>tone(.9,[[0,1046.5],[.09,1318.5],[.18,1568],[.3,2093]],'bell',5),
   lost:()=>tone(.9,[[0,392,.42],[.45,311,.45]],'sq',2.5),
+  alarm:()=>tone(.72,[[0,932,.17],[.18,698,.17],[.36,932,.17],[.54,698,.17]],'sq',3), // 拠点が占領されそう（高低2音のサイレン）
   income:()=>tone(.4,[[0,987.8,.12],[.08,1318.5]],'bell',9),
   ready:()=>tone(.3,[[0,784,.1],[.1,1175]],'bell',12)
  };
- const VOL={rifle:.32,mg:.3,aa:.36,rocket:.5,heli:.42,missile:.45,cannon:.72,heavy:.9,artillery:.9,bomb:.35,exS:.45,exM:.75,exL:.95,click:.22,move:.12,capture:.5,lost:.45,income:.32,ready:.35};
- const PRIO={cannon:2,heavy:2,artillery:2,exM:2,exL:3,exS:1,capture:3,lost:3,income:3,click:3,move:3,ready:3,bomb:1};
+ const VOL={rifle:.32,mg:.3,aa:.36,rocket:.5,heli:.42,missile:.45,cannon:.72,heavy:.9,artillery:.9,bomb:.35,exS:.45,exM:.75,exL:.95,click:.22,move:.12,capture:.5,lost:.45,alarm:.55,income:.32,ready:.35};
+ const PRIO={cannon:2,heavy:2,artillery:2,exM:2,exL:3,exS:1,capture:3,lost:3,alarm:3,income:3,click:3,move:3,ready:3,bomb:1};
  const GAP={rifle:.035,mg:.035,aa:.04,move:.02};
  // 兵種ごとの発射音（T の並び：歩兵,対戦車歩兵,偵察車,軽戦車,重戦車,自走砲,対空車両,戦闘ヘリ,戦闘機,爆撃機）
  const WEAPON=['rifle','rocket','mg','cannon','heavy','artillery','aa','heli','missile','bomb','mg','cannon','heavy','missile','rifle','rifle','rifle','aa'];
@@ -122,7 +123,7 @@ const SND=(()=>{
  const clamp01=v=>Math.max(-1,Math.min(1,v));
 
  // ---------- ゲーム状態の監視（毎フレーム） ----------
- const fxSeen=new Map();let baseT=null,incomeN=-1,wasRunning=false,padTry=0,focusEl=null,fxClock=0;
+ const fxSeen=new Map();let baseT=null,alarmT=0,alarmOn=new Set(),incomeN=-1,wasRunning=false,padTry=0,focusEl=null,fxClock=0;
  function watch(dt){
   if(!running){wasRunning=false;baseT=null;return}
   const fresh=!wasRunning;wasRunning=true;fxClock+=dt;
@@ -137,6 +138,8 @@ const SND=(()=>{
   // 占領：拠点の持ち主の変化
   if(!baseT||fresh||baseT.length!==bases.length)baseT=bases.map(b=>b.team);
   else bases.forEach((b,k)=>{if(b.team!==baseT[k]){if(b.team===0)play('capture');else if(baseT[k]===0)play('lost');baseT[k]=b.team}});
+  // 警報：占領され始めたら鳴らし、続いている間は3.5秒ごと（司令部・残りわずかは2秒ごと）。司令部は少し高い音
+  if(typeof capAlarms==='function'&&!(paused&&!net.role)){const L=capAlarms();alarmT-=dt;const add=L.some(b=>!alarmOn.has(b));if(L.length&&(alarmT<=0||add&&alarmT<2.8)){const hq=L[0].type==='司令部';play('alarm',{rate:hq?1.2:1});alarmT=hq||L.some(b=>b.p>=14)?2:3.5}alarmOn=new Set(L);if(!L.length)alarmT=Math.min(alarmT,1)}
   // 収入：収入間隔の区切り
   const n=Math.floor(elapsed/Math.max(1,cfg.interval||60));if(fresh||incomeN<0||n<incomeN)incomeN=n;else if(n>incomeN){incomeN=n;play('income')}}
  // パッドでのフォーカス移動音

@@ -1,0 +1,26 @@
+    "tcDaily": {
+      "$day": {
+        "list": {
+          ".read": "query.orderByChild == 't' && query.limitToFirst >= 1 && query.limitToFirst <= 50",
+          ".indexOn": "t",
+          "$id": {
+            ".read": true,
+            ".write": "newData.exists() && newData.parent().parent().child('key').child($id).isString() && (!data.exists() || (newData.child('k').val() === root.child('tcDaily').child($day).child('key').child($id).val() && newData.parent().parent().child('key').child($id).val() !== newData.child('k').val()))",
+            ".validate": "$id.matches(/^[0-9a-f]{32}$/) && $day.matches(/^[0-9]{5}-[0-9a-f]{8}$/) && ($day.beginsWith('' + (now + 32400000 - (now + 32400000) % 86400000) / 86400000) || $day.beginsWith('' + (now + 21600000 - (now + 21600000) % 86400000) / 86400000)) && newData.hasChildren(['n', 't', 'c', 'at']) && ((newData.child('t').val() === data.child('t').val() && newData.child('at').val() === data.child('at').val()) || ((!data.exists() || newData.child('t').val() < data.child('t').val()) && newData.child('at').val() === now))",
+            "n": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 12" },
+            "t": { ".validate": "newData.isNumber() && newData.val() >= 100 && newData.val() <= 99999 && newData.val() % 1 === 0" },
+            "v": { ".validate": "newData.isString() && newData.val().length <= 12" },
+            "c": { ".validate": "newData.isNumber()" },
+            "k": { ".validate": "newData.isString() && newData.val().length <= 64" },
+            "at": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
+        },
+        "key": {
+          "$id": {
+            ".write": "newData.isString() && newData.parent().parent().child('list').child($id).exists() && (!data.exists() || (newData.val() !== data.val() && newData.parent().parent().child('list').child($id).child('k').val() === data.val()))",
+            ".validate": "newData.val().matches(/^[0-9a-f]{64}$/)"
+          }
+        }
+      }
+    },

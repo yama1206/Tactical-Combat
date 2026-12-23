@@ -90,10 +90,10 @@ function rndTry(R,sz,theme){const[cw,ch]=TILE_SIZES[sz],area=cw*ch/198,half=cw>>
 // ---------- 敵と戦場の抽選 ----------
 function rndForce(R,army,budget,max){const out=[0],L=RND_ARMY[army];let left=budget-T[0][1];for(let k=0;k<40&&out.length<max;k++){const i=k===0?L[0]:rndOf(R,L);if(T[i][1]>left||CARRY[i]&&out.includes(i))continue;out.push(i);left-=T[i][1]}return out}
 const rndThemes=(sz,prev)=>{const[cw,ch]=TILE_SIZES[sz],sea=cw>=24&&ch>=16;return Object.keys(RND_THEME).filter(k=>k!==prev&&(sea||k!=='coast'&&k!=='inland'))};
-// o={sz,diff,funds:敵の資金,cap:敵の出撃枠,prev:前の地形}
-function rndStage(o){const seed=rndSeed(),R=rndRng(seed),theme=rndOf(R,rndThemes(o.sz,o.prev)),def=rndMapDef(seed,o.sz,theme),port=def.b.some(b=>b[3]===4);
+// o={seed:省略時はランダム,all:未解放のショーグンも出す,sz,diff,funds:敵の資金,cap:敵の出撃枠,prev:前の地形}
+function rndStage(o){const seed=o.seed??rndSeed(),R=rndRng(seed),theme=rndOf(R,rndThemes(o.sz,o.prev)),def=rndMapDef(seed,o.sz,theme),port=def.b.some(b=>b[3]===4);
  const army=rndOf(R,Object.keys(RND_ARMY).filter(k=>k==='海上部隊'?port:k==='航空部隊'?o.funds>=16000:k==='機甲部隊'||k==='砲兵部隊'?o.funds>=9500:true));
- return{def,theme:port||!'coast inland'.includes(theme)?theme:'plain',diff:o.diff,fog:R()<.25,sg:rndOf(R,SHOGUN_IDS.filter(sgUnlocked)),army,force:rndForce(R,army,o.funds*.85,o.cap),funds:o.funds,cap:o.cap}}
+ return{def,theme:port||!'coast inland'.includes(theme)?theme:'plain',diff:o.diff,fog:R()<.25,sg:rndOf(R,o.all?SHOGUN_IDS:SHOGUN_IDS.filter(sgUnlocked)),army,force:rndForce(R,army,o.funds*.85,o.cap),funds:o.funds,cap:o.cap}}
 function rndSize(big){const k=Object.keys(TILE_SIZES);return k[Math.floor(Math.random()*(big?k.length:Math.min(2,k.length)))]}
 // 連戦 n 戦目の敵：資金・出撃枠・CPUの強さが上がり、8戦目からは攻撃と守りも少しずつ伸びる
 const rndLevel=n=>({diff:DIFF_KEYS[n<2?0:n<4?1:n<7?2:3],funds:Math.min(50000,7000+2500*(n-1)),cap:Math.min(12,3+n)});
@@ -114,7 +114,7 @@ function rndOwn(){const p=k=>rnd.perks[k]||0,add=f=>rndCards().reduce((s,k)=>s+(
 let rndOpt={sz:'',diff:'',sg:''};
 function rndRestore(){if(rnd){Object.assign(cfg,rnd.saved);rnd=null;mapDirty=miniDirty=true}}
 function rndEnter(o){rndRestore();rnd={...o,saved:Object.fromEntries(ROOM_KEYS.map(k=>[k,cfg[k]]))};rndApply()}
-function rndApply(){const s=rnd.st,M=mapRegister(RND_MAP,s.def);M.d=RND_THEME[s.theme].d;Object.assign(cfg,{map:RND_MAP,fog:s.fog,difficulty:s.diff,shogun:rnd.shogun,foeShogun:s.sg});if(rnd.kind==='run'){Object.assign(cfg,{...rndOwn(),income:1000,interval:60,repair:2})}rndScale();mapDirty=miniDirty=true}
+function rndApply(){const s=rnd.st,M=mapRegister(RND_MAP,s.def);M.d=RND_THEME[s.theme].d;Object.assign(cfg,{map:RND_MAP,fog:s.fog,difficulty:s.diff,shogun:rnd.shogun,foeShogun:s.sg});if(rnd.kind!=='once'){Object.assign(cfg,{...rndOwn(),income:1000,interval:60,repair:2})}rndScale();mapDirty=miniDirty=true}
 // 協力（部屋）の記録と途中経過は別の場所に置く。全国ランキングに送るのは、ひとり用の tcRunBest だけ
 const rndKey=(k,coop=rnd?.room)=>k+(coop?'Coop':''),rndBest=coop=>{try{return Math.max(0,Math.floor(+localStorage[rndKey('tcRunBest',!!coop)])||0)}catch{return 0}};
 function rndStore(){const{kind,n,perks,shogun,picks,st,offer}=rnd;if(kind==='run')try{localStorage[rndKey('tcRun')]=JSON.stringify({v:1,n,perks,shogun,picks,st,offer})}catch{}}
@@ -141,12 +141,12 @@ const rndPerkList=()=>Object.entries(rnd.perks).map(([k,v])=>RND_PERKS[k].card?`
 // 戦場・両軍・強化の説明（ソロの確認画面と、協力の部屋のロビーで共通）
 function rndBriefHTML(){const s=rnd.st,run=rnd.kind==='run',f=SHOGUN[s.sg],[w,h,n]=TILE_SIZES[s.def.sz];
  return`<div class="rndBrief"><img src="${mapThumb(cfg.map)}" alt="今回の戦場の配置図"><div><h3>${escName(s.def.n)}</h3><p>${RND_THEME[s.theme].d}</p><p><small>広さ ${n}（${w}×${h}）・拠点${s.def.b.length}か所${s.fog?'・<b>夜モード</b>':''}<br>青：自軍　赤：敵軍　白：中立拠点</small></p></div></div><div class="rndSides"><div class="rndFoe rndOwn">${sgPortrait(rnd.shogun)}<div><small>自軍</small><b>${SHOGUN[rnd.shogun].name}</b><p><small>常時：${SHOGUN[rnd.shogun].passive}<br>特殊作戦「${SHOGUN[rnd.shogun].skill}」：${SHOGUN[rnd.shogun].sdesc}</small></p></div></div><div class="rndFoe">${sgPortrait(s.sg,'serious')}<div><small>敵軍</small><b>${f.name}</b><p>${s.army}・強さ <b>${s.diff}</b>・資金 ${(s.funds+RND_JOIN.funds*(rnd.x||0)).toLocaleString()}<br><small>${CPU_DOCTRINES[s.sg]?'作戦「'+CPU_DOCTRINES[s.sg].label+'」・':''}${f.passive}</small></p></div></div></div>${run?`<p>部隊の強化 ${rndPerkList()}</p>`:''}`}
-function rndBrief(){const run=rnd.kind==='run';show(`<h2>${run?`連戦モード　${rnd.n}戦目`:'ランダム戦'}</h2>${rndBriefHTML()}<p><button class="on" onclick="rndForm()">編成へ</button>${run?'':'<button onclick="rndOnce()">引き直す</button>'}<button onclick="rndMenu()">戻る</button></p>`)}
+function rndBrief(){if(rnd.kind==='daily'){dailyOpen();return}const run=rnd.kind==='run';show(`<h2>${run?`連戦モード　${rnd.n}戦目`:'ランダム戦'}</h2>${rndBriefHTML()}<p><button class="on" onclick="rndForm()">編成へ</button>${run?'':'<button onclick="rndOnce()">引き直す</button>'}<button onclick="rndMenu()">戻る</button></p>`)}
 function rndForm(){formTraining=false;formPicks=(rnd.picks||[]).slice(0,cfg.deploy);renderFormation()}
-function rndStart(){rnd.picks=formPicks.slice();rndStore();const s=rnd.st;rnd.launch=true;try{start(false,rnd.picks,s.force)}finally{rnd.launch=false}money[1]=Math.max(0,s.funds-s.force.reduce((a,i)=>a+T[i][1],0));shog[0].g=Math.min(GAUGE_MAX,2*(rnd.perks.gauge||0));if(rnd.kind==='run')toast(`連戦 ${rnd.n}戦目`)}
+function rndStart(){rnd.picks=formPicks.slice();rndStore();const s=rnd.st;rnd.launch=true;try{start(false,rnd.picks,s.force)}finally{rnd.launch=false}money[1]=Math.max(0,s.funds-s.force.reduce((a,i)=>a+T[i][1],0));shog[0].g=Math.min(GAUGE_MAX,2*(rnd.perks.gauge||0));if(rnd.kind==='daily')seed=rnd.day.no;if(rnd.kind==='run')toast(`連戦 ${rnd.n}戦目`)}
 // 3択：秘策を1つ（3勝ごとは2つ）混ぜ、残りは普通の強化。秘策を上限まで持ったら普通の強化だけ
 function rndOffer(){const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a},own=rndCards(),a=mix(Object.keys(RND_PERKS).filter(k=>(rnd.perks[k]||0)<(RND_PERKS[k].max||RND_PERK_MAX))),base=a.filter(k=>!RND_PERKS[k].card),card=own.length<RND_CARD_MAX?a.filter(k=>RND_PERKS[k].card&&!own.includes(RND_PERKS[k].no)):[],n=Math.min(card.length,rnd.n%3?1:2);return[...base.slice(0,3-n),...card.slice(0,n)]}
-function rndEnd(win,rows,report){if(net.role){rndNetEnd(win,rows,report);return}running=false;rows=rows||statRows();lastResult={win,rows};let foot;
+function rndEnd(win,rows,report){if(net.role){rndNetEnd(win,rows,report);return}running=false;rows=rows||statRows();lastResult={win,rows};if(rnd.kind==='daily'){dayEnd(win,rows,report);return}let foot;
  if(rnd.kind==='once')foot='<p><button class="on" onclick="rndOnce()">新しい戦場へ</button><button onclick="rndBrief()">同じ戦場でもう一度</button></p>';
  else{const wins=win?rnd.n:rnd.n-1,old=rndBest(),rec=wins>old;if(rec)try{localStorage.tcRunBest=String(wins);localStorage.tcRunBestSg=rnd.shogun}catch{}
   rankSync();

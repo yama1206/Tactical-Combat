@@ -15,8 +15,8 @@ const rankSg=()=>{try{return Object.hasOwn(SHOGUN,localStorage.tcRunBestSg)?loca
 const rankPending=me=>rankWins()>(me.w||0)||playerName()!==me.n;
 
 // ---------- 通信 ----------
-async function rankApi(path,query='',patch){const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);
- try{const r=await fetch(`${RANK.url}/${RANK.col}${path?'/'+path:''}.json${query}`,{signal:c.signal,cache:'no-store',...(patch?{method:'PATCH',body:JSON.stringify(patch)}:{})});if(!r.ok){const e=new Error('rank '+r.status);e.status=patch?0:r.status;throw e}return await r.json()}finally{clearTimeout(t)}}
+async function rankApi(path,query='',patch,col=RANK.col){const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);
+ try{const r=await fetch(`${RANK.url}/${col}${path?'/'+path:''}.json${query}`,{signal:c.signal,cache:'no-store',...(patch?{method:'PATCH',body:JSON.stringify(patch)}:{})});if(!r.ok){const e=new Error('rank '+r.status);e.status=patch?0:r.status;throw e}return await r.json()}finally{clearTimeout(t)}}
 const rankWhy=e=>e?.status===401||e?.status===403?'ランキングは準備中です。':e?.status===429?'今日の利用上限に達しました。時間をおいてお試しください。':'通信できませんでした。電波のよいところでお試しください。';
 function rankRow(id,d){const w=Math.floor(+d?.w)||0;return{id,n:cleanName(d?.n)||'プレイヤー',w:Math.max(0,Math.min(RANK.max,w)),s:Object.hasOwn(SHOGUN,d?.s)?d.s:'',at:+d?.at||0,c:Math.floor(+d?.c)||0}}
 async function rankLoad(force){if(rankLoading||!force&&rankList&&Date.now()-rankAt<RANK.keep)return;rankLoading=true;rankErr='';rankPaint();

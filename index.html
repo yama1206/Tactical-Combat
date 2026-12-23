@@ -116,7 +116,7 @@ body.tapMini #mini{right:calc(58px + env(safe-area-inset-right));width:min(56vw,
 body.stopped::after{content:'';position:fixed;inset:0;border:3px solid #ffdf70cc;pointer-events:none;z-index:2}.spdRow{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;margin:8px 0;grid-column:1/-1}#panel .spdRow button{margin:0;min-width:48px;min-height:44px}.spdRow span{flex-basis:100%;text-align:center}
 </style></head><body><canvas id="c"></canvas><div id="hud"><span id="stats"><span>資金 <b id="hudMoney"></b></span><span id="hudCount"></span><span id="hudTime"></span><span id="hudMode"></span></span><button id="modeBtn" onclick="switchMode()" style="display:none">指揮へ</button><button id="cycleBtn" onclick="cycle()" style="display:none">切替</button><button class="stopBtn" onclick="toggleStop()" style="display:none">停止</button><button id="spdBtn" onclick="cycleSpeed()" style="display:none" aria-label="ゲームスピード">1倍</button><button onclick="orders()">全体指示</button><button onclick="menu()">メニュー</button><button id="swapBtn" onclick="swapPanel()" style="display:none">交代</button><button id="loadBtn" class="cargoBtn" onclick="loadUse()" style="display:none">乗せる</button><button id="unloadBtn" class="cargoBtn" onclick="unloadUse()" style="display:none">降ろす</button><button id="skillBtn" onclick="A('skill')" style="display:none"><span id="skillTxt"></span></button></div><canvas id="mini"></canvas><div id="miniWrap"><button id="miniBtn" onclick="setMini(!miniOpen)" aria-label="ミニマップを開く" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="m"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></g><path class="x" d="M5 5l14 14M19 5L5 19"/></svg></button></div><div id="capWrap"><button id="capBtn" onclick="capGo()"><i>!</i><span><b id="capName"></b><small id="capPct"></small></span></button></div><div id="cmdbar"></div><div id="guide"></div><div id="touch"><div class="stick" id="left"><i></i></div><div class="stick" id="right"><i></i></div></div><div id="panel"></div><div id="sgFace" aria-hidden="true"></div><div id="sgBanner" role="status"></div><div id="toast"></div><div id="tut"></div><script>
 // バージョン：更新（プッシュ）のたびに VERSION と BUILD を上げ、CHANGELOG の見出しにも同じ番号を書く。画像URLにも付けてキャッシュを避ける
-const VERSION='0.68.0',BUILD='2026-12-23',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
+const VERSION='0.69.0',BUILD='2026-12-23',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
 'use strict';
 /* =====================================================================
    TACTICAL COMBAT v0.2  (単一ファイル構成)
@@ -859,7 +859,7 @@ function orders(){show('<h2>全体指示</h2><p><small>個別命令を持たな�
 
 // ---------- 9 開始・更新 ----------
 function start(tr,picks,foe,forces){if(camp&&!camp.launch)campRestore();if(rnd&&!rnd.launch)rndRestore();if(tut)tutEnd();training=tr;resetTeams(teamsN());sealWin=false;ST={};BR=noTeams();units=[];incoming=[];shots=[];effects=[];queue=[];terrain=[];reserve=noTeams();unitMap=new Map();for(const m of lastSeen)m.clear();frozen=false;speed=net.role?1:cfg.speed||1;nextId=1;seed=(Date.now()>>>0)||1;
- const fund=tr?999999:cfg.funds,cpus=TMS().slice(1).map(t=>t===1&&foe&&foe.length?foe.slice(0,cfg.deploy):cpuFormation(cfg.funds)),cost=a=>a.reduce((s,i)=>s+T[i][1],0);picks=(picks||[]).filter(unitOk);picks=(picks.length?picks:[0]).slice(0,cfg.deploy);money=[tr?999999:Math.max(0,fund-cost(picks)),...cpus.map(a=>Math.max(0,cfg.funds-cost(a)))];
+ const fund=tr?999999:cfg.funds,cpus=TMS().slice(1).map(t=>t===1&&foe&&foe.length?foe.slice(0,rnd?rnd.st.cap:cfg.deploy):cpuFormation(cfg.funds)),cost=a=>a.reduce((s,i)=>s+T[i][1],0);picks=(picks||[]).filter(unitOk);picks=(picks.length?picks:[0]).slice(0,cfg.deploy);money=[tr?999999:Math.max(0,fund-cost(picks)),...cpus.map(a=>Math.max(0,cfg.funds-cost(a)))];
  configureBattleMap();elapsed=income=enemyTimer=0;order='自由行動';mode='command';pendingCmd=null;rallyPick=-1;chosen=[];cmdView={x:W/2,y:H/2,zoom:1};
  bases=makeBases(cfg.map);
  if(forces){SEATS=TMS().map(()=>0);money=TMS().map(()=>cfg.funds);for(const f of forces){SEATS[f.team]++;money[f.team]=Math.max(0,money[f.team]-cost(f.picks))}}else{SEATS=TMS().map(()=>1);forces=[{team:0,picks},...cpus.map((a,k)=>({team:k+1,picks:a}))]}
@@ -908,12 +908,12 @@ function sgFaceTick(){const el=document.getElementById('sgFace');if(!el)return;{
  for(const t of TMS()){const q=sgOf(t);if(!q)continue;
   const box=el.querySelector(`[data-t="${t}"]`);if(!box)continue;box.classList.toggle('out',OUT[t]);const f=OUT[t]?'defeat':sgFaceOf(t);if(f!==sgFx.face[t]){const im=box.querySelector('img');im.hidden=false;box.querySelector('span').style.display='none';im.src=sgImg(q.id,f);if(sgFx.face[t]){box.classList.remove('pop');void box.offsetWidth;box.classList.add('pop')}sgFx.face[t]=f}
   box.classList.toggle('act',sgActive(t))}}
-function sgMul(t,k){const d=sgDef(t);if(!d.name)return 1;let m=d[k]??1;if(sgActive(t))m=d['boost'+k[0].toUpperCase()+k.slice(1)]??m;return rnd?m*rndMul(t,k):m}
-function sgUnit(t,k,i){const id=sgOf(t)?.id,a=sgActive(t),air=!!T[i]&&airI(i),tank=i===3||i===4,q=rnd?rndMul(t,k):1;if(id==='alicia'&&T[i]?.[8]===0&&(k==='spd'||k==='atk'))return q*(a?1.4:1.2);if(id==='veronica'&&air&&k==='atk')return q*(a?1.6:1.25);if(id==='vargas'&&tank&&k==='atk')return q*(a?1.6:1.25);return sgMul(t,k)}
+function sgMul(t,k,i){const d=sgDef(t);if(!d.name)return 1;let m=d[k]??1;if(sgActive(t))m=d['boost'+k[0].toUpperCase()+k.slice(1)]??m;return rnd?m*rndMul(t,k,i):m}
+function sgUnit(t,k,i){const id=sgOf(t)?.id,a=sgActive(t),air=!!T[i]&&airI(i),tank=i===3||i===4,q=rnd?rndMul(t,k,i):1;if(id==='alicia'&&T[i]?.[8]===0&&(k==='spd'||k==='atk'))return q*(a?1.4:1.2);if(id==='veronica'&&air&&k==='atk')return q*(a?1.6:1.25);if(id==='vargas'&&tank&&k==='atk')return q*(a?1.6:1.25);return sgMul(t,k,i)}
 const price=(i,t)=>t==null||training&&t===0?T[i][1]:Math.round(T[i][1]*sgUnit(t,'cost',i)/100+1e-9)*100;
 function sgPick(v,allowLocked=false){const ids=allowLocked?SHOGUN_IDS:SHOGUN_IDS.filter(sgUnlocked);return ids.includes(v)?v:ids[Math.floor(Math.random()*ids.length)]}
 function sgInit(){shog=[{id:camp?(campWon(camp.i)?sgPick(cfg.shogun):(camp.m.hero||['victor','nekketsu','nekketsu','victor'][camp.i])):sgPick(cfg.shogun),g:0,t:0,n:0},{id:camp?(camp.m.foe||'klaus'):sgPick(cfg.foeShogun,!!net.role||training),g:0,t:0,n:0},...TMS().slice(2).map(t=>({id:sgPick(cfg[SG_KEYS[t]],!!net.role),g:0,t:0,n:0}))]}
-function sgCharge(t,v){const s=sgOf(t);if(s&&v>0)s.g=Math.min(GAUGE_MAX,s.g+v)}
+function sgCharge(t,v){const s=sgOf(t);if(s&&v>0)s.g=Math.min(GAUGE_MAX,s.g+v*(rnd?rndMul(t,'gauge'):1))}
 function sgTick(dt){for(const t of alive()){const s=sgOf(t);if(!s)continue;sgCharge(t,dt/GAUGE_TIME);if(s.t>0&&(s.t-=dt)<=0){s.t=0;notify(t,'特殊作戦「'+SHOGUN[s.id].skill+'」の効果が切れました')}
   if(cpuTeam(t)&&!training&&s.g>=SHOGUN[s.id].need&&!s.t&&sgCpuWants(t))sgUse(t)}}
 // CPU：効果が活きる場面で使う（戦闘中・味方が傷ついている・お金が貯まっている）
@@ -951,7 +951,7 @@ function update(dt){elapsed+=dt;netRD=net.role==='host'?remoteDirect():null;for(
  for(let p of shots){if(p.kind){p.t+=dt;if(p.kind==='shell'){const k=Math.min(1,p.t/p.dur);p.x=p.sx+(p.tx-p.sx)*k;p.y=p.sy+(p.ty-p.sy)*k;if(k>=1){splash(p.tx,p.ty,arcR(p.i),p.team,p.i,p.pl,p.elite);p.life=0}}else if(p.t>=p.dur){splash(p.x,p.y,BOMB.r,p.team,p.i,p.pl,p.elite);p.life=0}continue}
   p.life-=dt;p.x+=Math.cos(p.a)*p.speed*dt;p.y+=Math.sin(p.a)*p.speed*dt;if(p.i===SUB&&groundAt(p.x,p.y)!==6){p.life=0;effects.push({x:p.x,y:p.y,r:12,t:0,dur:.3,hit:1});continue}let v=units.find(u=>u.team!==p.team&&shotHits(p.i,p.team,u)>0&&bodyDist(u,p.x,p.y)<u.r+5);if(v){let angle=Math.abs(Math.atan2(Math.sin(p.a+Math.PI-v.hull),Math.cos(p.a+Math.PI-v.hull)));hurt(v,(p.elite||1)*T[p.i][3]*canHit(p.i,v.i)*(T[v.i][8]===1&&p.i!==5?(angle>2.35?1.5*sgMul(p.team,'flank'):angle>.78?1.25*sgMul(p.team,'flank'):1):1),p.team,p.pl,p.i);p.life=0}else if(p.i!==5&&T[p.i][8]<2){let o=terrain.find(o=>o.hp>0&&!o.forest&&dist(o,p)<o.r);if(o){if(!o.rock){o.hp-=T[p.i][3];if(o.hp<=0)terrainBroken()}p.life=0}}}
  shots=shots.filter(p=>p.life>0);for(const e of effects)e.t+=dt;effects=effects.filter(e=>e.t<e.dur);
- for(const u of units)if(u.hp<=0){unitMap.delete(u.id);stOf(stKey(u.team,u.pl)).loss++;brAdd(u.team,u.i,'loss');if(u.lastBy!=null)stOf(u.lastBy).kills++;effects.push({x:u.x,y:u.y,h:ALT[u.i]*(u.landed?0:1),r:u.r*2.2,t:0,dur:.9,blast:1,vt:vtOf(u)});if(!OUT[u.team])notify(u.team,T[u.i][0]+'が撃破されました'+(cargoN(u)?`（載せていた${u.cargo.map(v=>T[v.i][0]).join('・')}も失いました）`:''));for(const v of u.cargo||[]){v.hp=0;stOf(stKey(v.team,v.pl)).loss++;brAdd(v.team,v.i,'loss');if(u.lastBy!=null)stOf(u.lastBy).kills++}}
+ if(rnd)rndTick(dt);for(const u of units)if(u.hp<=0){unitMap.delete(u.id);stOf(stKey(u.team,u.pl)).loss++;brAdd(u.team,u.i,'loss');if(u.lastBy!=null)stOf(u.lastBy).kills++;effects.push({x:u.x,y:u.y,h:ALT[u.i]*(u.landed?0:1),r:u.r*2.2,t:0,dur:.9,blast:1,vt:vtOf(u)});if(!OUT[u.team])notify(u.team,T[u.i][0]+'が撃破されました'+(cargoN(u)?`（載せていた${u.cargo.map(v=>T[v.i][0]).join('・')}も失いました）`:''));for(const v of u.cargo||[]){v.hp=0;stOf(stKey(v.team,v.pl)).loss++;brAdd(v.team,v.i,'loss');if(u.lastBy!=null)stOf(u.lastBy).kills++}}
  units=units.filter(u=>u.hp>0);chosen=chosen.filter(u=>u.hp>0);if(!units.includes(selected)){selected=null;if(mode!=='command'){mode='command';cmdView={x:W/2,y:H/2,zoom:1};pendingCmd=null}}
  if(NT>2){multiTick();return}
  const so=[sealedOut(0),sealedOut(1)];if(so[0]||so[1]){sealWin=true;end(!so[0]);return}
@@ -1006,7 +1006,7 @@ function terrainDamageMultiplier(v){
  return inForestPt(v.x,v.y)?.5:1;
 }
 function hurt(v,d,team,pl,i){
- if(d>0)d*=terrainDamageMultiplier(v);
+ if(d>0)d*=terrainDamageMultiplier(v)*(rnd?rndGuard(v):1);
  if(d>0&&team>=0&&team<NT)d*=sgUnit(team,'atk',i)*sgUnit(v.team,'def',v.i);if(v.hp>0&&d>0){const k=stKey(team,pl),r=Math.min(v.hp,d);stOf(k).dmg+=r;v.lastBy=k;if(effects.length<96)effects.push({x:v.x,y:v.y,h:ALT[v.i]*(v.landed?0:1),r:Math.min(16,v.r*.65),t:0,dur:.23,hit:1,vt:vtOf(v)});if(team!==v.team){brAdd(team,i,'dmg',r);sgCharge(team,r/GAUGE_DEAL);sgCharge(v.team,r/GAUGE_TAKE)}}v.hp-=d}
 const stScore=r=>Math.round(r.dmg+r.kills*100+r.cap*150);
 function statRows(){const ks=new Set(Object.keys(ST).map(Number));if(net.role)net.seats.forEach((s,k)=>{if(s&&s.kind!=='empty')ks.add(k)});else for(const t of TMS())ks.add(seatBase(t));

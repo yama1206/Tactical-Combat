@@ -1,0 +1,25 @@
+    "tcRanking": {
+      "list": {
+        ".read": "query.orderByChild == 'w' && query.limitToLast >= 1 && query.limitToLast <= 50",
+        ".indexOn": "w",
+        "$id": {
+          ".read": true,
+          ".write": "newData.exists() && newData.parent().parent().child('key').child($id).isString() && (!data.exists() || (newData.child('k').val() === root.child('tcRanking/key').child($id).val() && newData.parent().parent().child('key').child($id).val() !== newData.child('k').val()))",
+          ".validate": "$id.matches(/^[0-9a-f]{32}$/) && newData.hasChildren(['n', 'w', 'c', 'at']) && ((newData.child('w').val() === data.child('w').val() && newData.child('at').val() === data.child('at').val()) || ((!data.exists() || newData.child('w').val() > data.child('w').val()) && newData.child('at').val() === now))",
+          "n": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 12" },
+          "w": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 300 && newData.val() % 1 === 0" },
+          "s": { ".validate": "newData.isString() && newData.val().length <= 20" },
+          "v": { ".validate": "newData.isString() && newData.val().length <= 12" },
+          "c": { ".validate": "newData.isNumber()" },
+          "k": { ".validate": "newData.isString() && newData.val().length <= 64" },
+          "at": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        }
+      },
+      "key": {
+        "$id": {
+          ".write": "newData.isString() && (!data.exists() || (newData.val() !== data.val() && newData.parent().parent().child('list').child($id).child('k').val() === data.val()))",
+          ".validate": "newData.val().matches(/^[0-9a-f]{64}$/)"
+        }
+      }
+    },

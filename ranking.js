@@ -1,8 +1,8 @@
-// 連戦モードの全国ランキング。保存先は Firestore の tcRanking コレクション（同じプロジェクトの saves は別のゲームのデータなので触らない）。
+// 連戦モードの全国ランキング。保存先は Realtime Database の tcRanking（同じ場所の worlds は別のゲーム「イセログ」のデータなので触らない）。
 // 参加を選んだ人だけ、名前・最高連勝・ショーグンを送る。ログインの代わりに使い捨ての鍵で本人の記録だけ更新できるようにする：
-// 記録には「次の鍵のハッシュ h」を載せ、更新のときにその鍵 k を見せる（検査は Firestore のルール側）。鍵の元 key はこの端末だけに保存する。
+// 次の鍵は読み取り禁止の key/ に置き、更新のときに今の鍵を見せて、同時に次の鍵へ替える（検査は tests/ranking.rules.txt のルール側）。鍵の元 key はこの端末だけに保存する。
 'use strict';
-const RANK={project:'mondan-5e231',api:'AIzaSyAsbA5pIwu1r9YXMJZRkNZPWRlkGiv7oE8',col:'tcRanking',top:50,max:300,keep:60000};
+const RANK={url:'https://iserog-5ec23-default-rtdb.firebaseio.com',col:'tcRanking',top:50,max:300,keep:60000};
 const RANK_TITLE='全国ランキング';
 let rankList=null,rankAt=0,rankErr='',rankLoading=false,rankSending=null,rankSendErr='',rankBack=null;
 const rankHex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -15,22 +15,18 @@ const rankSg=()=>{try{return Object.hasOwn(SHOGUN,localStorage.tcRunBestSg)?loca
 const rankPending=me=>rankWins()>(me.w||0)||playerName()!==me.n;
 
 // ---------- 通信 ----------
-async function rankApi(path,body){const root=`projects/${RANK.project}/databases/(default)/documents`,c=new AbortController(),t=setTimeout(()=>c.abort(),12000);
- try{const r=await fetch(`https://firestore.googleapis.com/v1/${root}${path}?key=${RANK.api}`,{signal:c.signal,cache:'no-store',...(body?{method:'POST',body:JSON.stringify(body(root))}:{})});
-  if(r.status===404&&!body)return null;if(!r.ok){const e=new Error('rank '+r.status);e.status=r.status;throw e}return await r.json()}finally{clearTimeout(t)}}
-const rankWhy=e=>e?.status===403?'ランキングは準備中です。':e?.status===429?'今日の利用上限に達しました。時間をおいてお試しください。':'通信できませんでした。電波のよいところでお試しください。';
-function rankRow(d){const f=d?.fields||{},w=Math.floor(+f.w?.integerValue)||0;return{id:String(d?.name||'').split('/').pop(),n:cleanName(f.n?.stringValue)||'プレイヤー',w:Math.max(0,Math.min(RANK.max,w)),s:Object.hasOwn(SHOGUN,f.s?.stringValue)?f.s.stringValue:'',at:String(f.at?.timestampValue||''),c:Math.floor(+f.c?.integerValue)||0,raw:f}}
+async function rankApi(path,query='',patch){const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);
+ try{const r=await fetch(`${RANK.url}/${RANK.col}${path?'/'+path:''}.json${query}`,{signal:c.signal,cache:'no-store',...(patch?{method:'PATCH',body:JSON.stringify(patch)}:{})});if(!r.ok){const e=new Error('rank '+r.status);e.status=patch?0:r.status;throw e}return await r.json()}finally{clearTimeout(t)}}
+const rankWhy=e=>e?.status===401||e?.status===403?'ランキングは準備中です。':e?.status===429?'今日の利用上限に達しました。時間をおいてお試しください。':'通信できませんでした。電波のよいところでお試しください。';
+function rankRow(id,d){const w=Math.floor(+d?.w)||0;return{id,n:cleanName(d?.n)||'プレイヤー',w:Math.max(0,Math.min(RANK.max,w)),s:Object.hasOwn(SHOGUN,d?.s)?d.s:'',at:+d?.at||0,c:Math.floor(+d?.c)||0}}
 async function rankLoad(force){if(rankLoading||!force&&rankList&&Date.now()-rankAt<RANK.keep)return;rankLoading=true;rankErr='';rankPaint();
- try{const j=await rankApi(':runQuery',()=>({structuredQuery:{from:[{collectionId:RANK.col}],orderBy:[{field:{fieldPath:'w'},direction:'DESCENDING'}],limit:RANK.top}}));
-  rankList=j.filter(x=>x.document).map(x=>rankRow(x.document)).filter(r=>r.w>0).sort((a,b)=>b.w-a.w||(a.at<b.at?-1:a.at>b.at?1:0));rankAt=Date.now()}
+ try{const j=await rankApi('list',`?orderBy="w"&limitToLast=${RANK.top}`);rankList=Object.entries(j||{}).map(([id,d])=>rankRow(id,d)).filter(r=>r.w>0).sort((a,b)=>b.w-a.w||a.at-b.at);rankAt=Date.now()}
  catch(e){rankErr=rankWhy(e)}rankLoading=false;rankPaint()}
 // 端末の最高記録と名前を送る。送信中に記録が伸びたら、終わってからもう一度送る。失敗しても次に開いたとき・次の試合後に送り直す
 function rankSync(){if(rankSending)return rankSending;const me=rankMe();if(!me||!rankWins()||!rankPending(me))return Promise.resolve(true);rankSendErr='';
  rankSending=(async()=>{for(let k=0;k<4&&rankPending(me);k++)await rankPut(me);return true})().catch(e=>{rankSendErr=rankWhy(e);return false}).then(ok=>{rankSending=null;rankPaint();return ok});rankPaint();return rankSending}
-async function rankPut(me){const best=rankWins(),name=playerName(),sg=rankSg(),doc=await rankApi('/'+RANK.col+'/'+me.id),old=doc&&rankRow(doc),up=!old||best>old.w,w=up?best:old.w,
-  c=(old?.c||0)+1,key=n=>rankSha(me.key+':'+n);
- if(!old||up||old.n!==name){const k=old?await key(old.c):'',h=await rankSha(await key(c)),str=v=>({stringValue:v});
-  await rankApi(':commit',root=>({writes:[{update:{name:`${root}/${RANK.col}/${me.id}`,fields:{n:str(name),w:{integerValue:String(w)},s:up?str(sg):old.raw.s,v:str(VERSION),c:{integerValue:String(c)},k:str(k),h:str(h),...(up?{}:{at:old.raw.at})}},...(up?{updateTransforms:[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}]}:{}),currentDocument:old?{updateTime:doc.updateTime}:{exists:false}}]}));rankAt=0}
+async function rankPut(me){const best=rankWins(),name=playerName(),d=await rankApi('list/'+me.id),old=d&&rankRow(me.id,d),up=!old||best>old.w,w=up?best:old.w,c=(old?.c||0)+1,key=n=>rankSha(me.key+':'+n);
+ if(up||old.n!==name){await rankApi('','',{['list/'+me.id]:{n:name,w,s:up?rankSg():old.s,v:VERSION,c,k:old?await key(old.c):'',at:up?{'.sv':'timestamp'}:old.at},['key/'+me.id]:await key(c)});rankAt=0}
  me.w=w;me.n=name;rankStore(me)}
 function rankJoin(){if(!rankWins()||rankMe())return;if(!cleanName(cfg.name)){nameEditor(rankShow);return}if(!rankStore({id:rankHex(16),key:rankHex(32),w:0,n:''})||!rankMe()){toast('この端末に保存できないため、登録できません');return}rankSync().then(ok=>{if(ok&&uiScreen===RANK_TITLE)rankLoad(true)});rankPaint()}
 

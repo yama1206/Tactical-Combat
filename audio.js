@@ -139,7 +139,7 @@ const SND=(()=>{
   if(!baseT||fresh||baseT.length!==bases.length)baseT=bases.map(b=>b.team);
   else bases.forEach((b,k)=>{if(b.team!==baseT[k]){if(b.team===0)play('capture');else if(baseT[k]===0)play('lost');baseT[k]=b.team}});
   // 警報：占領され始めたら鳴らし、続いている間は3.5秒ごと（司令部・残りわずかは2秒ごと）。司令部は少し高い音
-  if(typeof capAlarms==='function'&&!(paused&&!net.role)){const L=capAlarms();alarmT-=dt;const add=L.some(b=>!alarmOn.has(b));if(L.length&&(alarmT<=0||add&&alarmT<2.8)){const hq=L[0].type==='司令部';play('alarm',{rate:hq?1.2:1});alarmT=hq||L.some(b=>b.p>=14)?2:3.5}alarmOn=new Set(L);if(!L.length)alarmT=Math.min(alarmT,1)}
+  if(typeof capAlarms==='function'&&!(paused&&!net.role)&&!(typeof stopped==='function'&&stopped())){const L=capAlarms();alarmT-=dt;const add=L.some(b=>!alarmOn.has(b));if(L.length&&(alarmT<=0||add&&alarmT<2.8)){const hq=L[0].type==='司令部';play('alarm',{rate:hq?1.2:1});alarmT=hq||L.some(b=>b.p>=14)?2:3.5}alarmOn=new Set(L);if(!L.length)alarmT=Math.min(alarmT,1)}
   // 収入：収入間隔の区切り
   const n=Math.floor(elapsed/Math.max(1,cfg.interval||60));if(fresh||incomeN<0||n<incomeN)incomeN=n;else if(n>incomeN){incomeN=n;play('income')}}
  // パッドでのフォーカス移動音

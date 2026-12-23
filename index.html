@@ -108,7 +108,7 @@
 @media (orientation:landscape) and (max-height:360px){#panel>.prodPanel{gap:3px;padding:6px}.prodPanel .padhint{display:none}}
 </style></head><body><canvas id="c"></canvas><div id="hud"><span id="stats"><span>資金 <b id="hudMoney"></b></span><span id="hudCount"></span><span id="hudTime"></span><span id="hudMode"></span></span><button onclick="switchMode()">指揮</button><button onclick="cycle()">切替</button><button onclick="production()">生産</button><button onclick="orders()">全体指示</button><button onclick="menu()">メニュー</button><button id="swapBtn" onclick="swapPanel()" style="display:none">交代</button><button id="loadBtn" class="cargoBtn" onclick="loadUse()" style="display:none">乗せる</button><button id="unloadBtn" class="cargoBtn" onclick="unloadUse()" style="display:none">降ろす</button><button id="skillBtn" onclick="A('skill')" style="display:none"><span id="skillTxt"></span></button></div><canvas id="mini"></canvas><div id="cmdbar"></div><div id="guide"></div><div id="touch"><div class="stick" id="left"><i></i></div><div class="stick" id="right"><i></i></div></div><div id="panel"></div><div id="sgFace" aria-hidden="true"></div><div id="sgBanner" role="status"></div><div id="toast"></div><div id="tut"></div><script>
 // バージョン：更新（プッシュ）のたびに VERSION と BUILD を上げ、CHANGELOG の見出しにも同じ番号を書く。画像URLにも付けてキャッシュを避ける
-const VERSION='0.52.0',BUILD='2026-12-23',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
+const VERSION='0.53.0',BUILD='2026-12-23',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
 'use strict';
 /* =====================================================================
    TACTICAL COMBAT v0.2  (単一ファイル構成)
@@ -898,8 +898,13 @@ function brHTML(report){
 function stKey(team,pl){if(pl!=null)return pl;if(!net.role)return team?4:0;const S=net.seats||[];let k=S.findIndex(s=>s&&s.team===team&&s.kind==='cpu');if(k<0)k=S.findIndex(s=>s&&s.team===team&&s.kind!=='empty');return k>=0?k:team*4}
 const stOf=k=>ST[k]||(ST[k]={kills:0,loss:0,prod:0,dmg:0,cap:0});
 // 被弾：実際に減ったHPだけを与ダメージに数え、最後に当てた人を撃破者にする
+// 拠点の防御：車両は都市・工場・司令部、艦船は港の桟橋の近く（どちらも修理できる距離と同じ）。所有者は問わない。航空機は対象外
+const COVER_AT=['都市','工場','司令部'],BASE_COVER=.7;
 function terrainDamageMultiplier(v){
- if(cls(v)!==0)return 1;
+ const c=cls(v);
+ if(c===1)return bases.some(b=>COVER_AT.includes(b.type)&&dist(v,b)<55)?BASE_COVER:1;
+ if(c===4)return bases.some(b=>b.type==='港'&&dist(v,dockPt(b))<DOCK_R)?BASE_COVER:1;
+ if(c!==0)return 1;
  if(bases.some(b=>b.type==='都市'&&dist(v,b)<42))return .4;
  if(groundAt(v.x,v.y)===5)return .6;
  return inForestPt(v.x,v.y)?.5:1;
@@ -1788,4 +1793,4 @@ function stickSettings(){show('<h2>タッチ操作の調整</h2><p><small>戦闘
 window.addEventListener('resize',stickApply);
 
 stickApply();buildCmdbar();loadArt();loadBgArt();menu();requestAnimationFrame(frame);
-</script><link rel="stylesheet" href="campaign.css?v=0.52.0"></body></html>
+</script><link rel="stylesheet" href="campaign.css?v=0.53.0"></body></html>

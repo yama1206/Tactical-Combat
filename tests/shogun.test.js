@@ -13,12 +13,12 @@ const r=await pg.evaluate(()=>{const o={},near=(a,b)=>Math.abs(a-b)<1e-6;cfg.fog
  // ランダムは5人のどれか
  start(false,[0]);o.randomOk=SHOGUN_IDS.includes(shog[1].id)&&shog[0].id==='binwan';
  // 攻撃・防御の倍率
- cfg.shogun='nekketsu';cfg.foeShogun='gouka';start(false,[0]);money=[1e6,1e6];const v=spawn(4,1,900,500),hp0=v.hp;hurt(v,100,0);o.atk=hp0-v.hp;// 100*1.15*0.8=92
+ cfg.shogun='nekketsu';cfg.foeShogun='gouka';start(false,[0]);money=[1e6,1e6];const v=spawn(4,1,900,400),hp0=v.hp;hurt(v,100,0);o.atk=hp0-v.hp;// 100*1.15*0.8=92
  shog[0].g=10;o.useOk=A('skill');o.active=shog[0].t===20&&shog[0].g===5;v.hp=hp0;hurt(v,100,0);o.atkBoost=hp0-v.hp;// 100*1.15*1.4*0.8
  for(let i=0;i<60*21;i++)update(1/60);o.expired=shog[0].t===0;
  o.useFail=(shog[0].g=1,A('skill'))===false;
  // ゲージは与ダメ・被ダメで溜まる
- shog[0].g=0;shog[1].g=0;const v2=spawn(4,1,900,600);hurt(v2,150/1.15/0.8,0);o.gDeal=Math.round(shog[0].g*100)/100;o.gTake=Math.round(shog[1].g*100)/100;
+ shog[0].g=0;shog[1].g=0;const v2=spawn(4,1,900,700);hurt(v2,150/1.15/0.8,0);o.gDeal=Math.round(shog[0].g*100)/100;o.gTake=Math.round(shog[1].g*100)/100;
  // 生産費用（豪華+15%/やりくり-15%）と返金
  cfg.shogun='gouka';cfg.foeShogun='yarikuri';start(false,[0]);o.priceG=price(3,0);o.priceY=price(3,1);money[0]=20000;buy(3,0);const q=queue.find(q=>q.team===0);o.paid=20000-money[0];cancelQ(q.id);o.refund=money[0];
  // やりくり：資金1.2倍（最大+5000）

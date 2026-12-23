@@ -6,7 +6,8 @@ const server=http.createServer((q,r)=>fs.readFile(path.join(root,decodeURICompon
 const url=`http://127.0.0.1:${server.address().port}/index.html?net=local`,errors=[];
 const page=await browser.newPage({viewport:{width:1280,height:800}});page.on('pageerror',e=>errors.push(e.message));await page.goto(url);await page.waitForTimeout(800);
 const R=await page.evaluate(()=>{const out={};
- const setup=(...L)=>{cfg.map='平原';cfg.difficulty='中級';start(true,[0]);training=false;terrain=[];NAV.dirty=true;shog.forEach(s=>s.id='binwan');units=[];unitMap=new Map();incoming=[];reserve=[[],[]];money=[0,0];mode='command';selected=null;return L.map(([i,t,x,y])=>{const u=spawn(i,t,x,y);u.retreatAt=0;u.order={k:'hold',x,y};return u})};
+ const setup=(...L)=>{cfg.map='平原';cfg.difficulty='中級';start(true,[0]);training=false;bases.forEach(b=>{if(b.type==='都市')b.x=b.y=-999}); // 的の車両に都市の防御（30%減）が掛からないようにする
+ terrain=[];NAV.dirty=true;shog.forEach(s=>s.id='binwan');units=[];unitMap=new Map();incoming=[];reserve=[[],[]];money=[0,0];mode='command';selected=null;return L.map(([i,t,x,y])=>{const u=spawn(i,t,x,y);u.retreatAt=0;u.order={k:'hold',x,y};return u})};
  // 30秒を12方向から：平均の投下数と与ダメージ（敵は撃たず、倒れない）。period=往復の秒数（0=静止）
  const run=(team,i,period,order,fog=false,x=900)=>{cfg.fog=fog;let drops=0,dmg=0;for(let k=0;k<12;k++){const an=k*Math.PI/6,[B,v]=setup([9,team,900+Math.cos(an)*380,550+Math.sin(an)*380],[i,1-team,x,550]);seed=k*7919+3;B.hull=an*3;B.order=order?order(v):{k:'free'};const seenB=new Set();
   for(let q=0;q<900;q++){enemyTimer=1e9;v.cd=9;v.hp=1e5;v.tgt=null;if(period)v.order={k:'move',x:v.x+(Math.floor((q+period*15)/(period*30))%2?-300:300),y:v.y};update(1/30);dmg+=1e5-v.hp;for(const s of shots)if(s.kind==='bomb'&&!seenB.has(s)){seenB.add(s);drops++}}}running=false;return{drops:+(drops/12).toFixed(1),dmg:Math.round(dmg/12)}};

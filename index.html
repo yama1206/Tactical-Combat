@@ -111,7 +111,7 @@
 @media (orientation:landscape) and (max-height:360px){#panel>.prodPanel{gap:3px;padding:6px}.prodPanel .padhint{display:none}}
 </style></head><body><canvas id="c"></canvas><div id="hud"><span id="stats"><span>資金 <b id="hudMoney"></b></span><span id="hudCount"></span><span id="hudTime"></span><span id="hudMode"></span></span><button onclick="switchMode()">指揮</button><button onclick="cycle()">切替</button><button onclick="production()">生産</button><button onclick="orders()">全体指示</button><button onclick="menu()">メニュー</button><button id="swapBtn" onclick="swapPanel()" style="display:none">交代</button><button id="loadBtn" class="cargoBtn" onclick="loadUse()" style="display:none">乗せる</button><button id="unloadBtn" class="cargoBtn" onclick="unloadUse()" style="display:none">降ろす</button><button id="skillBtn" onclick="A('skill')" style="display:none"><span id="skillTxt"></span></button></div><canvas id="mini"></canvas><div id="cmdbar"></div><div id="guide"></div><div id="touch"><div class="stick" id="left"><i></i></div><div class="stick" id="right"><i></i></div></div><div id="panel"></div><div id="sgFace" aria-hidden="true"></div><div id="sgBanner" role="status"></div><div id="toast"></div><div id="tut"></div><script>
 // バージョン：更新（プッシュ）のたびに VERSION と BUILD を上げ、CHANGELOG の見出しにも同じ番号を書く。画像URLにも付けてキャッシュを避ける
-const VERSION='0.60.0',BUILD='2026-12-23',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
+const VERSION='0.60.1',BUILD='2026-12-23',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
 'use strict';
 /* =====================================================================
    TACTICAL COMBAT v0.2  (単一ファイル構成)
@@ -502,13 +502,13 @@ function issueCore(k,p){const sel=getSel(),info=ORDER_BY[k];if(!sel.length){toas
  if(!ok)toast(k==='board'?'空きのある輸送ユニット・空母を指定してください':k==='follow'?'追従する味方を指定してください':k==='capture'?'占領できる拠点がありません':'命令できません');else miniTimer=0;return ok>0}
 // 個別命令は自動撤退より優先。HPが撤退条件以下のときに命令した場合は、さらに最大HPの10%被弾するまで自動撤退を保留
 function setOrder(u,o){if(u.retreating){u.retreating=false;u.savedOrder=null}u.suppressHp=u.hp<=u.retreatAt*T[u.i][2]&&o.k!=='retreat'?u.hp-T[u.i][2]*.1:null;u.order=o;u.landed=false;clearDest(u);u.thinkT=0}
-function cmdButton(k){if(!getSel().length){toast('ユニットを選択してください');return}rallyPick=-1;if(!ORDER_BY[k].needs){issue(k,null);pendingCmd=null}else pendingCmd=pendingCmd===k?null:k;refreshCmdbar()}
+function cmdButton(k){if(!getSel().length){toast('ユニットを選択してください');return}rallyPick=-1;if(!ORDER_BY[k].needs)issueAt(k,null);else pendingCmd=pendingCmd===k?null:k;refreshCmdbar()}
 function cyclePending(dir){if(!getSel().length){toast('ユニットを選択してください');return}const L=ORDERS.filter(o=>orderOk(o.k)),n=L.length;let k=pendingCmd?L.findIndex(o=>o.k===pendingCmd):(dir>0?-1:0);k=(k+dir+n)%n;pendingCmd=L[k].k;refreshCmdbar()}
-// 行き先・相手を指定する命令を出したら選択を外す（Shift を押しながらなら選んだまま続けて命令できる）
+// 命令を出したら、種類によらず選択を外す（Shift を押しながらなら選んだまま続けて命令できる）
 function issueAt(k,p,shift){if(!issue(k,p))return false;if(!shift){chosen=[];pendingCmd=null;refreshCmdbar()}return true}
 function commandTap(p,right,shift){
  if(rallyPick>=0){const b=bases[rallyPick];if(b&&b.team===0){A('rally',rallyPick,p);toast(b.type+'の集合地点を設定しました')}rallyPick=-1;refreshCmdbar();return}
- if(pendingCmd){const k=pendingCmd;if(ORDER_BY[k].needs)issueAt(k,p,shift);else if(issue(k,null)&&!shift)pendingCmd=null;refreshCmdbar();return}
+ if(pendingCmd){const k=pendingCmd;issueAt(k,ORDER_BY[k].needs?p:null,shift);refreshCmdbar();return}
  const rad=pickRadius(),f=unitAt(p,u=>u.team===0,rad);
  if(!right&&f){if(shift||multiSelect){const k=chosen.indexOf(f);if(k>=0)chosen.splice(k,1);else chosen.push(f)}else chosen=[f];selected=f;refreshCmdbar();return}
  // 自軍ユニットを選んでいる間は、工場・空港・港を押しても生産を開かず、そこへの移動命令にする

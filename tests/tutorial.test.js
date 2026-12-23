@@ -40,7 +40,7 @@ await press('L2');r.s8=await waitStep(8);
 // 8 生産：□ → 歩兵を× → ○ で閉じる → 完成まで早送り
 await press('sq');await pg.evaluate(()=>padFocus(panel.querySelector('.prodUnits button[data-unit="0"]')));await press('x');r.queued=await pg.evaluate(()=>queue.length);await press('o');await sim(9);r.s9=await waitStep(9);
 // 9 撃破と保有枠：撃破されたユニットは復活せず保有枠が空く → 生産画面を開いて確認
-r.noRespawn=await pg.evaluate(()=>reserve[0].length===0&&rosterCount(0)===2);await press('sq');r.s10=await waitStep(10);await press('o');
+await sim(.1);r.noRespawn=await pg.evaluate(()=>reserve[0].length===0&&rosterCount(0)===2);await press('sq');r.s10=await waitStep(10);await press('o');
 // 10 封鎖：工場が封鎖 → 敵歩兵を倒す
 r.sealed=await pg.evaluate(()=>sealed(bases.find(b=>b.type==='工場'&&b.team===0)));await pg.evaluate(()=>{units.find(u=>u.id===tut.foe).hp=0});await sim(.1);r.s11=await waitStep(11);
 // 11 森へ（霧オン）

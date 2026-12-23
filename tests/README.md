@@ -19,7 +19,7 @@ node tests/minimap-toggle.test.js # スマホのミニマップ：ふだんは�
 node tests/forest.test.js       # 森（通行可・減速）、森の中は近距離でのみ発見、発砲で露見、CPUにも霧
 node tests/seal.test.js         # 敵歩兵が工場・空港の上にいる間は生産・出撃・交代できない（封鎖）
 node tests/seal-win.test.js     # 戦場に部隊がいない側の生産拠点をすべて封鎖すると決着（倉庫・予告中・キャンペーン・通信・スマホ縦横の勝敗画面）
-node tests/sortie.test.js       # 出撃は出口に薄いユニットを5秒見せてから（封鎖で停止・夜モードの視界・通信）
+node tests/sortie.test.js       # 生産中は出口に薄いユニット、完成・倉庫からは待たずに出撃（封鎖・取消・占領・夜モードの視界・通信）
 node tests/stats.test.js        # 戦績：与ダメージ・撃破・損失・生産・占領の集計、範囲攻撃の持ち主、MVP、戦績画面
 node tests/gamepad.test.js      # 仮想パッドで タイトル→編成→出撃→生産→指揮モードのボタン操作→全体指示→メニュー
 node tests/mobile-pad.test.js   # スマホ＋コントローラー：パッド切替でフリック非表示・移動/照準/射撃・タッチ復帰・カメラ倍率・消灯防止・キー重複無視・戻る対策（縦横）

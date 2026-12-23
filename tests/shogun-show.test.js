@@ -34,10 +34,10 @@ const o=await pg.evaluate(async()=>{const o={},sim=s=>{for(let k=0;k<s*60;k++)up
 await pg.waitForTimeout(1200);if(name==='スマホ横')await pg.screenshot({path:'/tmp/tc-cutin-'+w+'x'+h+'.png'});
 await pg.waitForTimeout(1500);o.cutHidden=await pg.evaluate(()=>document.getElementById('sgBanner').style.display==='none');
 const o2=await pg.evaluate(async()=>{const o={},src=sel=>(document.querySelector(sel)?.getAttribute('src')||'');
- end(true);sgFaceTick();o.winBig=src('#panel .sgWin img').includes('klaus/victory.png')&&panel.textContent.includes('当然の結果だ')&&panel.textContent.startsWith('VICTORY');o.faceHidden=getComputedStyle(document.getElementById('sgFace')).display==='none';
+ end(true);sgFaceTick();o.winBig=src('#panel .sgWin img').includes('klaus/victory.png')&&SG_WIN.klaus.some(x=>panel.textContent.includes(x))&&panel.textContent.startsWith('VICTORY');o.faceHidden=getComputedStyle(document.getElementById('sgFace')).display==='none';
  const im=document.querySelector('#panel .sgWin img');await im.decode().catch(()=>{});o.winLoaded=im.naturalWidth===512;
  const r=document.querySelector('#panel .sgWin').getBoundingClientRect();o.winFits=r.left>=0&&r.right<=innerWidth;
- show(resultHTML(false,statRows()));o.loseBig=src('#panel .sgWin img').includes('veronica/victory.png')&&panel.textContent.includes('空も勝利も')&&src('#panel .sgdialog img').includes('klaus/defeat.png')&&panel.textContent.includes('この屈辱');
+ show(resultHTML(false,statRows()));o.loseBig=src('#panel .sgWin img').includes('veronica/victory.png')&&SG_WIN.veronica.some(x=>panel.textContent.includes(x))&&src('#panel .sgdialog img').includes('klaus/defeat.png')&&SG_LOSE.klaus.some(x=>panel.textContent.includes(x));
  o.btnVisible=(()=>{const bt=[...panel.querySelectorAll('button')].find(e=>e.textContent.includes('タイトル'));return !!bt})();return o});
 Object.assign(o,o2);if(name==='PC'){await pg.evaluate(()=>show(resultHTML(true,statRows())));await pg.waitForTimeout(700);await pg.screenshot({path:'/tmp/tc-result-'+w+'x'+h+'.png'})}
 const bad=Object.entries(o).filter(([k,v])=>v!==true).map(([k])=>k);if(errs.length)bad.push('errors:'+errs.join('|'));

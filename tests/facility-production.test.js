@@ -89,7 +89,7 @@ const server=http.createServer((req,res)=>{
   const state=(p,id)=>p.evaluate(id=>({open:prodOpen,k:tu.order.k,near:dist(tu.order,bases[id])<60,sel:getSel().length}),id);
   const check=async (p,label,press)=>{for(const id of await setup(p)){
    await reset(p,true);let s=await spot(p,id);assert.ok(s.hit,label+' base is on the battlefield '+JSON.stringify(s));await press(s,id);
-   assert.deepEqual(await state(p,id),{open:false,k:'move',near:true,sel:1},label+' selected');
+   assert.deepEqual(await state(p,id),{open:false,k:'move',near:true,sel:0},label+' selected');
    await reset(p,false);s=await spot(p,id);await press(s,id);
    assert.equal(await p.evaluate(()=>prodOpen&&prodBid),id,label+' unselected');
   }};

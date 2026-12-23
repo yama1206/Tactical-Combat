@@ -22,6 +22,16 @@ for(const [name,w,h,touch] of [['スマホ縦',390,844,true],['スマホ縦(375)
  await p.evaluate(()=>{cmdView.zoom=1;cycleZoom()});await p.waitForTimeout(200);s=await st();assert.ok(s.uy>s.hud&&s.uy<s.top,name+' ズーム');
  // 解除で命令が消え、カメラは動かない
  const y0=await p.evaluate(()=>cam.y);await p.locator('#cmdbar').getByRole('button',{name:'解除',exact:true}).click();await p.waitForTimeout(200);s=await st();assert.equal(s.orders,0);assert.ok(Math.abs(await p.evaluate(()=>cam.y)-y0)<1,name+' 解除でカメラが動かない');
+ // 移動先・攻撃相手を指定したら選択が外れる。待機と失敗では残る（v0.60.0）
+ const at=q=>p.evaluate(q=>{const k=cam.z*tiltOf();return[innerWidth/2+(q[0]-cam.x)*cam.z,innerHeight/2+(q[1]-cam.y)*k]},q);
+ const sel=()=>p.evaluate(()=>{hide();U.x=U.px=700;U.y=U.py=500;U.order={k:'hold',x:700,y:500};window.E=units.find(u=>u.team===1);E.x=E.px=780;E.y=E.py=500;E.hp=1e4;E.order={k:'hold',x:780,y:500};cmdView={x:700,y:500,zoom:3};multiSelect=false;chosen=[U];pendingCmd=null;refreshCmdbar()}).then(()=>p.waitForTimeout(150));
+ const got=()=>p.evaluate(()=>[U.order.k,getSel().length,pendingCmd,U.order.uid===E.id]);
+ await sel();await tap(...await at([700,560]));await p.waitForTimeout(100);assert.deepEqual(await got(),['move',0,null,false],name+' 移動で解除');
+ await sel();await tap(...await at(await p.evaluate(()=>[E.x,E.y])));await p.waitForTimeout(100);assert.deepEqual(await got(),['attack',0,null,true],name+' 攻撃で解除');
+ await sel();await p.locator('#cmdbar [data-k=defend]').click();await tap(...await at([700,560]));await p.waitForTimeout(100);assert.deepEqual(await got(),['defend',0,null,false],name+' 防衛ボタンで解除');
+ await sel();await p.evaluate(()=>{U.order={k:'free'}});await p.locator('#cmdbar [data-k=hold]').click();assert.deepEqual((await got()).slice(0,2),['hold',1],name+' 待機では残る');
+ await sel();await p.evaluate(()=>{cmdButton('follow');selected=U;commandTap({x:700,y:560},false,false)});assert.deepEqual((await got()).slice(0,3),['hold',1,'follow'],name+' 失敗では残る');
+ if(!touch){await sel();await p.keyboard.down('Shift');await tap(...await at([700,560]));await p.keyboard.up('Shift');await p.waitForTimeout(100);assert.deepEqual((await got()).slice(0,2),['move',1],'Shift では残る')}
  // 命令の指定待ちのまま選択ユニットが失われたら取り消す
  await p.evaluate(()=>{chosen=[U];refreshCmdbar();cmdButton('move');U.hp=0});await p.waitForTimeout(250);assert.deepEqual(await p.evaluate(()=>[pendingCmd,cmdbar.classList.contains('idle')]),[null,true]);
  // パッドのカーソルは下端まで行ってもバーに隠れない

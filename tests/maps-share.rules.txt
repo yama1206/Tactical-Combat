@@ -1,0 +1,31 @@
+    "tcMaps": {
+      "list": {
+        ".read": "(query.orderByChild == 'at' || query.orderByChild == 'p') && query.startAt == 0 && query.limitToLast >= 1 && query.limitToLast <= 90",
+        ".indexOn": ["at", "p"],
+        "$id": {
+          ".read": true,
+          ".write": "newData.parent().parent().child('key').child($id).isString() && newData.parent().parent().child('key').child($id).val() !== root.child('tcMaps/key').child($id).val()",
+          ".validate": "$id.matches(/^[0-9]{8}$/) && newData.hasChildren(['n', 'by', 'sz', 'g', 't', 'gd', 'b', 'v']) && newData.child('at').exists() === newData.child('p').exists() && (!data.exists() || newData.child('at').exists() === data.child('at').exists())",
+          "n": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16" },
+          "by": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 12" },
+          "sz": { ".validate": "newData.isString() && newData.val().matches(/^(s|m|l|xl)$/)" },
+          "g": { ".validate": "newData.isString() && newData.val().matches(/^(grass|rough|pavement)$/)" },
+          "t": { ".validate": "newData.isString() && newData.val().length <= 1200 && newData.val().matches(/^[.rwbfmsxtkh]+$/)" },
+          "gd": { ".validate": "newData.isString() && newData.val().length <= 1200 && newData.val().matches(/^[gop]+$/)" },
+          "b": { ".validate": "newData.isString() && newData.val().length <= 400 && newData.val().matches(/^[-0-9,;]+$/)" },
+          "v": { ".validate": "newData.isString() && newData.val().length <= 12" },
+          "at": { ".validate": "newData.isNumber() && (data.exists() ? newData.val() === data.val() : newData.val() === now)" },
+          "p": {
+            ".write": "data.exists() && newData.val() === data.val() + 1",
+            ".validate": "newData.isNumber() && (data.exists() ? (newData.val() === data.val() || newData.val() === data.val() + 1) : newData.val() === 0)"
+          },
+          "$other": { ".validate": false }
+        }
+      },
+      "key": {
+        "$id": {
+          ".write": "newData.isString() && (!data.exists() || newData.val() === data.val() + 'x' || newData.val() + 'x' === data.val())",
+          ".validate": "$id.matches(/^[0-9]{8}$/) && newData.val().matches(/^[0-9a-f]{32}x?$/)"
+        }
+      }
+    },

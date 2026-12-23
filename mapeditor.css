@@ -43,3 +43,13 @@
 }
 /* 縦に短いスマホ：盤面に重なるので拡大ボタンは出さない（2本指で移動・拡大できる） */
 @media(orientation:portrait) and (max-width:760px) and (max-height:720px){.edZoom{display:none}}
+
+/* 自作マップの公開（mapshare.js） */
+#panel :is(.shHead,.shPick,.shFind,.shTabs,#shList)~p button,#panel :is(.shPick,.shFind,.shTabs,#shList) button{min-height:44px}
+.shHead{display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;align-items:center;margin:8px 0;padding:6px;background:#141c22;border:1px solid #927b55;text-align:left}
+.shHead img{width:120px;height:78px;object-fit:cover}.shHead b,.shHead small{display:block;overflow-wrap:anywhere}
+.shCode{margin:8px auto;padding:8px 12px;max-width:340px;background:#141c22;border:1px solid #d9ad6b}.shCode small{display:block}.shCode b{font-size:30px;letter-spacing:.08em;color:#ffdb93;font-variant-numeric:tabular-nums;user-select:text;-webkit-user-select:text}
+.shPick{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:8px;margin:10px 0}
+#panel .shPick button{display:grid;gap:3px;margin:0;padding:10px 12px;min-height:64px;text-align:left;white-space:normal}
+.shFind{display:flex;gap:8px;align-items:center;justify-content:center;margin:8px 0}.shFind label{white-space:nowrap}.shFind input{flex:0 1 11em;min-width:0;min-height:44px;box-sizing:border-box;font-size:18px;letter-spacing:.08em}
+.shTabs{display:flex;gap:6px;justify-content:center}#panel .shTabs button,#panel .shFind button{margin:0}

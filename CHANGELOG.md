@@ -1,5 +1,11 @@
 # 更新履歴
 
+## v0.62.1 2026-12-23 生産画面の資金が隠れるのを修正
+- 修正：生産画面やメニューの上に両軍のショーグンの顔が重なり、資金などが読めなかった。画面を開いている間は顔を隠し、閉じると戻る。
+- 修正：お知らせ（「空港の封鎖が解けました」など）が資金・保有数・タブに重なっていた。画面を開いている間は枠の外のすき間に出す。
+- 検証：新規 panel-overlap（390×844・375×667・844×390・667×375・PC）合格。shogun-show・shogun-theme・facility-production・command-view・minimap-toggle・behavior・battle-report・campaign-bgm も合格。
+- 残課題：実機（iPhone）は未確認。
+
 ## v0.62.0 2026-12-23 マップの端も画面の中央で見られるように
 - 変更：指揮モードで拡大しているとき、地図の上下左右の端や角が画面の中央に来るところまでカメラを動かせる。ミニマップで端を選んだときや、端のユニットを選んでズームしたときも中央に映る。地図全体を表示しているときは従来どおり動かない。
 - 検証：command-view に四隅が中央に来ること・全体表示が動かないことを追加（スマホ縦横・PC）し合格。関連する既存テスト12本（minimap-toggle・facility-production・behavior・wide-maps・huge-maps・mobile-pad・battle-start-ui・night・factions・touch-flick・wide-online・tutorial）も合格。

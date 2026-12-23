@@ -1,0 +1,14 @@
+/* 実績と称号（achievements.js） */
+.achHead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:8px 12px;background:#141c22;border:1px solid #927b55}.achHead b{color:#ffdb93}#achNow{overflow-wrap:anywhere}
+.achTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}
+#panel .achTabs button{margin:0;padding:4px 2px;min-height:48px;white-space:nowrap}.achTabs button small{display:block;font-size:12px}#panel .achTabs button.on{outline:2px solid #ffdf70;outline-offset:-2px}.achTabs b,.achNew{color:#ffdf70}
+.achList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:7px;margin:8px 0}
+.achCard,#panel button.achCard{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:64px;margin:0;padding:6px 10px;text-align:left;white-space:normal;box-sizing:border-box;border:1px solid #4a4536;background:#141c22}
+#panel button.achCard{border-color:#b08d52;background:#24303a}#panel button.achCard.on{outline:2px solid #ffdf70;outline-offset:-2px;background:#4a3d1f}
+.achTxt{display:grid;gap:2px;min-width:0}.achTxt b{font-size:16px}.achTxt small{font-size:12px;line-height:1.35;overflow-wrap:anywhere}.achTxt .achDate{opacity:.75}
+.achCard.lock .achTxt b{color:#b9b5a8}.achUse,.achNum{font-size:12px;white-space:nowrap;color:#ffdb93}.achNum{color:#b9b5a8;font-variant-numeric:tabular-nums}
+.achBar{height:5px;background:#000a;overflow:hidden}.achBar i{display:block;height:100%;background:#d9ad6b}
+.achMedal{width:36px;height:36px;color:#4d5358}.achMedal svg{display:block;fill:currentColor}.achMedal .s{fill:#0005}.achMedal.g1{color:#c98a5a}.achMedal.g2{color:#cfd8df}.achMedal.g3{color:#ffd24a}
+.achTag{display:inline-block;font-style:normal;font-weight:700;font-size:11px;line-height:1.5;padding:0 6px;border:1px solid;border-radius:3px;background:#0007;white-space:nowrap}.achTag.g1{color:#e5ad82}.achTag.g2{color:#dbe4eb}.achTag.g3{color:#ffd75e}
+.res th .achTag{margin-left:4px}
+.achGet{margin:10px 0;padding:8px 10px;border:1px solid #d9ad6b;background:#2b2413}.achGet h2{margin:0;color:#ffdb93;font-size:19px}

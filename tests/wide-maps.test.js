@@ -3,7 +3,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
 const url='file://'+path.resolve(__dirname,'../index.html');
 for(const viewport of [{width:1280,height:800},{width:390,height:844},{width:844,height:390}]){
  const page=await browser.newPage({viewport,hasTouch:viewport.width!==1280}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(url);await page.waitForTimeout(150);
- const names=await page.evaluate(()=>MAP_NAMES.filter(n=>MAPS[n].w));assert.equal(names.length,11);
+ const names=await page.evaluate(()=>MAP_NAMES.filter(n=>MAPS[n].w));assert.equal(names.length,14);
  for(const name of names){
   await page.evaluate(n=>{running=false;matchSetup('free');pickMap(n)},name);
   await page.locator('.mapCard.on').scrollIntoViewIfNeeded();

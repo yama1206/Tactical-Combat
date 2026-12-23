@@ -160,7 +160,7 @@ function rndNetStart(){if(rnd.offer||rnd.over)return;const men=net.seats.map((s,
  if(!picks.length||picks.length>cfg.deploy||cost(picks)>cfg.funds){coopUnready();notify(0,picks.length?'出撃枠と資金の中で編成し直してください':'だれか1人は部隊を編成してください');lobbyBroadcast();return}
  const st=rnd.st,x=rnd.x||0,foe=[...st.force,...(x?rndForce(Math.random,st.army,RND_JOIN.funds*x,RND_JOIN.deploy*x):[])];net.seats[4].kind='cpu';
  rnd.launch=true;try{start(false,picks,foe,[...men.map(({s,k})=>({team:0,pl:k,picks:s.picks||[]})),{team:1,pl:4,picks:foe}])}finally{rnd.launch=false}
- money[1]=Math.max(0,st.funds+RND_JOIN.funds*x-cost(foe));shog[0].g=Math.min(GAUGE_MAX,2*(rnd.perks.gauge||0));coopUnready();side1={order:'自由行動',autoDeploy:true};PL=new Map();net.sentTv=[-1,-1];net.snapT=0;selected=units.find(u=>u.team===0&&u.pl===0)||selected;
+ money[1]=Math.max(0,st.funds+RND_JOIN.funds*x-cost(foe));shog[0].g=Math.min(GAUGE_MAX,2*(rnd.perks.gauge||0));coopUnready();side=newSides();PL=new Map();net.sentTv=[-1,-1,-1,-1];net.snapT=0;selected=units.find(u=>u.team===0&&u.pl===0)||selected;
  for(const k of net.conns.keys()){PL.set(k,{team:0,sel:units.find(u=>u.team===0&&u.pl===k)?.id??null,mode:'command',in:{}});net.to(k,{t:'start',team:0,seat:k,seats:[1,1],ter:terrain.map(o=>({x:o.x,y:o.y,r:o.r,hp:o.hp,rock:!!o.rock,forest:!!o.forest,bld:!!o.bld})),cfg:roomCfg()})}
  if(rnd.kind==='run')notify(0,`協力の連戦 ${rnd.n}戦目`)}
 function rndNetEnd(win,rows,report){running=false;const host=net.role==='host',run=rnd.kind==='run';rows=rows||statRows();lastResult={win,rows};

@@ -24,6 +24,7 @@ node tests/difficulty.test.js   # CPUの強さ：編成画面のボタン・パ�
 node tests/friends.test.js      # フレンド：3タブを ?net=local で接続し、申請・承認・状態・部屋への参加・招待・他人の招待の無視・削除
 node tests/online.test.js       # オンライン対戦：2タブを ?net=local で接続し、入室・開始・同期・ゲスト操作（直接/命令/生産/交代）・霧・勝敗・退出
 node tests/online.test.js       # オンライン対戦：4タブを ?net=local で接続し、ロビー（席・CPU・準備）・開始・出撃枠・直接操作（A/B）・同時操作禁止・味方への命令・生産の所有者・霧・切断でCPU化・勝敗・再戦・ホスト退出
+node tests/factions.test.js     # 最大4陣営：設定画面・4陣営用マップ・脱落と順位・CPU戦・4タブのオンライン・観戦・席の組み直し（SHOT=出力先 で画像保存）
 node tests/maps.test.js         # マップと地形：全マップの地形判定・車両経路・CPU同士の戦闘で水や山に入らない・編成画面の選択・オンラインのマップ同期
 node tests/mapeditor.test.js    # 自作マップ：配置（マウス・タッチ・仮想パッド）・保存・検査・対戦・オンライン同期・はみ出し（SHOT=出力先 で画像保存）
 node tests/randommode.test.js   # ランダム戦・連戦モード：地形の公平さと通行・自動戦闘・強化・保存と再開・設定の復元・スマホ縦横・パッド（SHOT=出力先 で画像保存）

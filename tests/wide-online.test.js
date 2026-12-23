@@ -3,7 +3,7 @@ const root=path.resolve(__dirname,'..');
 const server=http.createServer((q,r)=>fs.readFile(path.join(root,decodeURIComponent(q.url.split('?')[0])),(e,b)=>{r.writeHead(e?404:200,{'Content-Type':q.url.includes('.html')?'text/html; charset=utf-8':'application/octet-stream'});r.end(e?'':b)}));
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch();try{
 const url=`http://127.0.0.1:${server.address().port}/index.html?net=local`;
-for(const name of ['三叉の大平原','双河の大橋','環状都市','山峡の三関門','大森林の補給線','国境大戦線']){
+for(const name of ['三叉の大平原','双河の大橋','環状都市','山峡の三関門','大森林の補給線','国境大戦線','果てなき大草原','大河と天嶮','二つの大海']){
  console.log('checking',name);const context=await browser.newContext(),h=await context.newPage(),g=await context.newPage(),errors=[];
  for(const p of[h,g]){p.setDefaultTimeout(10000);p.on('pageerror',e=>errors.push(e.message));await p.goto(url,{waitUntil:'domcontentloaded'})}
  console.log('loaded');await h.evaluate(n=>{cfg.map=n;cfg.fog=false;cfg.funds=50000;netHost()},name);await h.waitForFunction(()=>net.state==='open');console.log('host open');

@@ -3,7 +3,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
 const url='file://'+path.resolve(__dirname,'../index.html');
 for(const viewport of [{width:1280,height:800},{width:390,height:844},{width:844,height:390}]){
  const page=await browser.newPage({viewport,hasTouch:viewport.width!==1280}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(url);await page.waitForTimeout(150);
- const names=await page.evaluate(()=>MAP_NAMES.filter(n=>MAPS[n].w));assert.equal(names.length,8);
+ const names=await page.evaluate(()=>MAP_NAMES.filter(n=>MAPS[n].w));assert.equal(names.length,11);
  for(const name of names){
   await page.evaluate(n=>{running=false;matchSetup('free');pickMap(n)},name);
   await page.locator('.mapCard.on').scrollIntoViewIfNeeded();
@@ -16,7 +16,7 @@ for(const viewport of [{width:1280,height:800},{width:390,height:844},{width:844
    const inBounds=units.every(u=>u.x>0&&u.x<W&&u.y>0&&u.y<H&&terrainSpeed(cls(u),u.x,u.y)>0);
    const paths=bases.every(b=>findPath(1,bases[1].x,bases[1].y,b.x,b.y)?.length);
    const all=mapThumb('平原');const stable=W===dims[0]&&H===dims[1];
-   const ready=mode==='command'&&actual.length===baseLayout(cfg.map).length;
+   const ready=mode==="command"&&actual.length===baseLayout(cfg.map).length;
    const layer=Math.max(mapLayer.width,mapLayer.height)<=2048;
    const neutral=bases.findIndex(b=>b.team<0&&b.type==='工場');let production=false;
    if(neutral>=0){bases[neutral].team=0;cfg.cap=36;production=buy(0,0,neutral)==='ok'}

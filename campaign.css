@@ -13,7 +13,7 @@ input:not([type=range]):not([type=checkbox]):not([type=radio]){background:#11181
 #panel>div:not(:has(.campaignScreen))>h1,#panel>div:not(:has(.campaignScreen))>h2{font-family:"Yu Mincho","Hiragino Mincho ProN",Georgia,serif;color:#fff0d0;text-shadow:0 2px 4px #000;font-weight:700;border-bottom:1px solid #ad905a88;padding-bottom:10px;margin-top:3px}
 #panel h3{color:#e7c78d;margin-top:14px;padding-bottom:4px;border-bottom:1px solid #9d895745}
 small{color:var(--ui-muted)}
-#panel>div:not(:has(.campaignScreen)) button.on,#cmdbar .on,#swapBtn,#tut button{color:#fff4d5;border-color:#f4d18b;background:linear-gradient(135deg,#815c27,#38281a 65%,#9b6c31);box-shadow:inset 0 0 0 1px #503b20,inset 0 0 0 2px #d5b274,0 2px 8px #0009}
+#panel>div:not(:has(.campaignScreen)) button.on,#cmdbar .on,#swapBtn,#miniBtn.on,#tut button{color:#fff4d5;border-color:#f4d18b;background:linear-gradient(135deg,#815c27,#38281a 65%,#9b6c31);box-shadow:inset 0 0 0 1px #503b20,inset 0 0 0 2px #d5b274,0 2px 8px #0009}
 #panel button[onclick="campMenu()"],#panel button[onclick="formation(false)"],#panel button[onclick^="camp?campStart()"]{border-color:#e0bd76;background:linear-gradient(135deg,#735020,#3a2919 60%,#a97b39)}
 #panel:has(>.menuFront){background:linear-gradient(100deg,#071016dc,#11191eb8 50%,#050a0de8),url("assets/campaign-map.webp") center/cover}
 #panel>div.menuFront{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;width:min(660px,94vw);padding:clamp(15px,4vw,32px);text-align:center}

@@ -4,7 +4,7 @@
    - Web Audio API ですべて合成（音声ファイル不要・著作権のある曲は使わない。BGMはこのゲーム用のオリジナル）
    - 効果音は起動後に1回だけ波形を計算して AudioBuffer にキャッシュ（再生時の負荷は小さい）
    - ゲーム本体には手を入れず、毎フレーム SND.frame(dt) で状態を見て鳴らす：
-       射撃 = ユニットの攻撃待ち時間 cd が増えた瞬間 / 爆発 = effects に新しい爆発 / 占領 = 拠点の持ち主の変化 / 警報 = 自軍拠点が占領されそうな間（capAlarms） / 収入 = 収入間隔の区切り
+       射撃 = ユニットの攻撃待ち時間 cd が増えた瞬間 / 爆発 = effects に新しい爆発（自軍が大物を倒したら exXL） / 占領 = 拠点の持ち主の変化 / 警報 = 自軍拠点が占領されそうな間（capAlarms） / 収入 = 収入間隔の区切り
      オンラインのゲスト側でもスナップショットから同じ判定で鳴る（霧で見えない敵の音は鳴らない）
    - 同時発音数の上限・同種の連打まとめ・画面外の減衰で、スマホでも重くならないようにしている
    - 音量：cfg.volume（全体）/ cfg.bgm / cfg.sfx / cfg.mute（設定画面）
@@ -59,6 +59,8 @@ const SND=(()=>{
   exS:()=>blast(.6,1600,7,.6,0),                    // 歩兵の撃破
   exM:()=>blast(1.1,2200,4.5,.9,.5),                // 曲射・範囲の着弾
   exL:()=>blast(1.8,2600,3,1.2,1),                  // 車両・航空機の撃破、爆撃
+  // 大物を倒した音：重い衝撃＋長く響く爆風＋金属がきしむ余韻
+  exXL:()=>{const a=cannon(2.8,105,24,5,1.9,1,.8,2.2),z=blast(2.8,3000,2,1.5,1.4);return make(2.8,(d,n)=>{for(let k=0;k<n;k++){const t=k/sr;d[k]=Math.tanh(1.3*(a[k]+z[k]*.8+(Math.sin(2*Math.PI*187*t)+.6*Math.sin(2*Math.PI*293*t))*.12*Math.exp(-t*3)*(1-Math.exp(-t*60))))}})},
   click:()=>tone(.07,[[0,1250,.07]],'sin',60),
   move:()=>tone(.04,[[0,880,.04]],'sin',90),
   capture:()=>tone(.9,[[0,1046.5],[.09,1318.5],[.18,1568],[.3,2093]],'bell',5),
@@ -68,8 +70,8 @@ const SND=(()=>{
   income:()=>tone(.4,[[0,987.8,.12],[.08,1318.5]],'bell',9),
   ready:()=>tone(.3,[[0,784,.1],[.1,1175]],'bell',12)
  };
- const VOL={rifle:.32,mg:.3,aa:.36,rocket:.5,heli:.42,missile:.45,cannon:.72,heavy:.9,artillery:.9,bomb:.35,exS:.45,exM:.75,exL:.95,click:.22,move:.12,capture:.5,lost:.45,alarm:.55,event:.4,income:.32,ready:.35};
- const PRIO={cannon:2,heavy:2,artillery:2,exM:2,exL:3,exS:1,capture:3,lost:3,alarm:3,event:3,income:3,click:3,move:3,ready:3,bomb:1};
+ const VOL={rifle:.32,mg:.3,aa:.36,rocket:.5,heli:.42,missile:.45,cannon:.72,heavy:.9,artillery:.9,bomb:.35,exS:.45,exM:.75,exL:.95,exXL:1.15,click:.22,move:.12,capture:.5,lost:.45,alarm:.55,event:.4,income:.32,ready:.35};
+ const PRIO={cannon:2,heavy:2,artillery:2,exM:2,exL:3,exXL:4,exS:1,capture:3,lost:3,alarm:3,event:3,income:3,click:3,move:3,ready:3,bomb:1};
  const GAP={rifle:.035,mg:.035,aa:.04,move:.02};
  // 兵種ごとの発射音（T の並び：歩兵,対戦車歩兵,偵察車,軽戦車,重戦車,自走砲,対空車両,戦闘ヘリ,戦闘機,爆撃機）
  const WEAPON=['rifle','rocket','mg','cannon','heavy','artillery','aa','heli','missile','bomb','mg','cannon','heavy','missile','rifle','rifle','rifle','aa'];
@@ -133,8 +135,8 @@ const SND=(()=>{
    if(u.team!==0&&typeof seen==='function'&&!seen(u))continue;const me=u===selected&&mode==='direct';
    play(WEAPON[u.i]||'rifle',me?{vol:1.05}:{x:u.x,y:u.y,vol:u.team===0?.9:.8})}
   // 爆発：effects に新しく現れた爆発（発射炎は除く）。ゲストは毎回作り直されるので位置と長さで重複を判定
-  for(const e of effects){if(e.flash||e.t>.25)continue;const key=Math.round(e.x)+','+Math.round(e.y)+','+e.dur;if(fxSeen.has(key))continue;fxSeen.set(key,fxClock);if(fresh)continue;
-   const name=e.dur>=.55?(e.r>25?'exL':'exS'):(e.r>45?'exL':'exM');play(name,{x:e.x,y:e.y})}
+  for(const e of effects){if(e.flash||e.t>.25)continue;const key=Math.round(e.x)+','+Math.round(e.y)+','+e.dur;const old=fxClock-(fxSeen.get(key)??-1e9)<1.5;fxSeen.set(key,fxClock);if(old)continue;if(fresh)continue;
+   const name=typeof myBig==='function'&&myBig(e)?'exXL':e.dur>=.55?(e.r>25?'exL':'exS'):(e.r>45?'exL':'exM');play(name,{x:e.x,y:e.y})}
   if(fxSeen.size>40)for(const[k,t]of fxSeen)if(fxClock-t>1.5)fxSeen.delete(k);
   // 占領：拠点の持ち主の変化
   if(!baseT||fresh||baseT.length!==bases.length)baseT=bases.map(b=>b.team);

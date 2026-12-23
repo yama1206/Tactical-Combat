@@ -9,7 +9,7 @@ vm.runInContext(`
  let units=[],terrain=[],shots=[],effects=[],nextId=1,unitMap=new Map(),camp=null,rnd=null,boss=null,tut=null;
  const cfg={funds:10000,deploy:8,retreat:25,map:'平原'},net={role:null};
  const terrainSpeed=()=>1,sgUnit=()=>1,sgMul=()=>1,sgOf=()=>null,rand=()=>0,diff=()=>({retreat:.25}),seen=()=>true,visTo=()=>true,muzzle=u=>({...u,h:0});
- const isDirect=()=>false,bump=()=>{},buildNav=()=>{},coverGrid=()=>{},cpuFormation=()=>[0],resetNav=()=>{},genObstacles=()=>[],sgInit=()=>{},computeFront=()=>{},hide=()=>{},campRestore=()=>{},tutEnd=()=>{};
+ const isDirect=()=>false,bump=()=>{},buildNav=()=>{},coverGrid=()=>{},cpuFormation=()=>[0],resetNav=()=>{},genObstacles=()=>[],sgInit=()=>{},computeFront=()=>{},hide=()=>{},campRestore=()=>{},tutEnd=()=>{},hitReset=()=>{};
  let ev=null;const evStorm=()=>false;const lastSeen=[new Map(),new Map()],NAV={},CAMP=[];
  ${section('const T=','const ORDERS=')}
  ${section('const airI=','const cls=')}

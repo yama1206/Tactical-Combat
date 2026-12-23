@@ -1,0 +1,31 @@
+// 指揮画面の見やすさ（v0.59.0）: node tests/command-view.test.js
+const {chromium}=require('playwright');const path=require('path');const assert=require('node:assert/strict');
+(async()=>{const b=await chromium.launch();try{
+for(const [name,w,h,touch] of [['スマホ縦',390,844,true],['スマホ縦(375)',375,667,true],['スマホ横',844,390,true],['PC',1280,720,false]]){
+ const ctx=await b.newContext({viewport:{width:w,height:h},hasTouch:touch,isMobile:touch}),p=await ctx.newPage(),errs=[];p.on('pageerror',e=>errs.push(e.message));
+ await p.goto('file://'+path.resolve(__dirname,'../index.html'));await p.waitForTimeout(300);
+ await p.evaluate(t=>{device=t?'touch':'pc';cfg.fog=false;cfg.map='平原';cpuBuy=()=>{};start(true,[3,0],[0]);for(const u of units){u.order={k:'hold',x:u.x,y:u.y}}window.U=units.find(u=>u.team===0&&u.i===3);paused=false},touch);await p.waitForTimeout(700);
+ const st=()=>p.evaluate(()=>{const r=cmdbar.getBoundingClientRect(),vis=e=>!!e.offsetParent,k=cam.z*tiltOf(),tab=document.getElementById('cmdSel');return{orders:[...cmdbar.querySelectorAll('[data-k]')].filter(vis).length,tools:[...cmdbar.querySelectorAll('button:not([data-k])')].filter(vis).length,top:tab.offsetParent?tab.getBoundingClientRect().top:r.top,h:r.height,l:r.left,r:r.right,b:r.bottom,ux:innerWidth/2+(U.x-cam.x)*cam.z,uy:innerHeight/2+(U.y-cam.y)*k,mapB:innerHeight/2+(H-cam.y)*k,mapT:innerHeight/2-cam.y*k,hud:hudEl.getBoundingClientRect().bottom,n:getSel().length,small:[...cmdbar.querySelectorAll('button,select')].filter(e=>vis(e)&&e.getBoundingClientRect().height<43.5).length}});
+ let s=await st();assert.equal(s.orders,0,name+' 未選択では命令なし');assert.equal(s.tools,3);
+ const tap=(x,y)=>touch?p.touchscreen.tap(x,y):p.mouse.click(x,y);
+ // 地図の下端へ寄せる：未選択でも、選択後のバーに隠れない位置まで動く
+ await p.evaluate(()=>{U.x=U.px=W*.4;U.y=U.py=H-40;U.order={k:'hold',x:U.x,y:U.y};cmdView={x:U.x,y:1e6,zoom:3}});await p.waitForTimeout(200);
+ const low=await st();
+ // 見える範囲ぎりぎりの下にユニットを置いてタップ → 命令が出て、カメラがずれてバーの上に見える
+ await p.evaluate(()=>{const k=cam.z*tiltOf();cmdView.y=U.y-(cmdbar.getBoundingClientRect().top-25-innerHeight/2)/k});await p.waitForTimeout(150);
+ s=await st();await tap(s.ux,s.uy);await p.waitForTimeout(900);s=await st();
+ assert.equal(s.n,1,name+' 選択');assert.ok(s.orders>=8,name+' 命令が出る');assert.ok(s.uy<s.top,`${name} 選んだユニットがバーの上 ${s.uy}<${s.top}`);
+ assert.ok(s.l>=0&&s.r<=w&&s.b<=h,name+' はみ出しなし');if(touch){assert.equal(s.small,0,name+' 44px');assert.ok(s.h<=(h>w?112:62),name+' バーの高さ '+s.h)}
+ assert.ok(low.mapB<=s.top+1,`${name} 地図の下端 ${low.mapB}<=${s.top}`);
+ await p.evaluate(()=>{cmdView.y=-1e6});await p.waitForTimeout(150);s=await st();assert.ok(s.mapT>=s.hud,name+' 上端もHUDの外');
+ // ズームボタン：選択ユニットが隠れない中央へ
+ await p.evaluate(()=>{cmdView.zoom=1;cycleZoom()});await p.waitForTimeout(200);s=await st();assert.ok(s.uy>s.hud&&s.uy<s.top,name+' ズーム');
+ // 解除で命令が消え、カメラは動かない
+ const y0=await p.evaluate(()=>cam.y);await p.locator('#cmdbar').getByRole('button',{name:'解除',exact:true}).click();await p.waitForTimeout(200);s=await st();assert.equal(s.orders,0);assert.ok(Math.abs(await p.evaluate(()=>cam.y)-y0)<1,name+' 解除でカメラが動かない');
+ // 命令の指定待ちのまま選択ユニットが失われたら取り消す
+ await p.evaluate(()=>{chosen=[U];refreshCmdbar();cmdButton('move');U.hp=0});await p.waitForTimeout(250);assert.deepEqual(await p.evaluate(()=>[pendingCmd,cmdbar.classList.contains('idle')]),[null,true]);
+ // パッドのカーソルは下端まで行ってもバーに隠れない
+ if(!touch){await p.evaluate(()=>{device='pad';window.getPad=()=>({index:0,id:'t',axes:[0,1,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))});cursor={x:W/2,y:H-200};cmdView={x:W/2,y:H/2,zoom:3}});await p.waitForTimeout(2500);
+  const q=await p.evaluate(()=>[device,cursor.y>=H-1,innerHeight/2+(cursor.y-cam.y)*cam.z*tiltOf(),cmdbar.getBoundingClientRect().top]);assert.equal(q[0],'pad');assert.ok(q[1]&&q[2]<=q[3],'パッドのカーソル '+q)}
+ assert.deepEqual(errs,[]);console.log(name,'OK',Math.round(s.h));await ctx.close()}
+}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});

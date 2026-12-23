@@ -3,6 +3,7 @@ Playwright（Chromium）でゲームを読み込み、`update()` を直接回し
 
 ```
 node tests/mapshare.test.js # 自作マップの公開・合言葉・みんなのマップ（EMU=http://127.0.0.1:9099 で Firebase エミュレーターを使う）
+node tests/events.test.js        # 試合中のイベント：補給物資・嵐・中立部隊の規則、場所の公平さ、札の重なり、参加者への送信（PC・スマホ縦横）
 node tests/capture-alarm.test.js # 拠点が占領されそうなときの警告音・札・地図の目印（PC・スマホ縦横・4陣営）
 node tests/shogun-theme.test.js # 音声ファイルのない将軍7人のテーマ曲・特殊作戦曲
 node tests/campaign-bgm.test.js # キャンペーンの章曲（地図・作戦詳細・戦闘中・勝利後）

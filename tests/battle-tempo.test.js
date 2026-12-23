@@ -10,7 +10,7 @@ vm.runInContext(`
  const cfg={funds:10000,deploy:8,retreat:25,map:'平原'},net={role:null};
  const terrainSpeed=()=>1,sgUnit=()=>1,sgMul=()=>1,sgOf=()=>null,rand=()=>0,diff=()=>({retreat:.25}),seen=()=>true,visTo=()=>true,muzzle=u=>({...u,h:0});
  const isDirect=()=>false,bump=()=>{},buildNav=()=>{},coverGrid=()=>{},cpuFormation=()=>[0],resetNav=()=>{},genObstacles=()=>[],sgInit=()=>{},computeFront=()=>{},hide=()=>{},campRestore=()=>{},tutEnd=()=>{};
- const lastSeen=[new Map(),new Map()],NAV={},CAMP=[];
+ let ev=null;const evStorm=()=>false;const lastSeen=[new Map(),new Map()],NAV={},CAMP=[];
  ${section('const T=','const ORDERS=')}
  ${section('const airI=','const cls=')}
  const hasPort=()=>false,unitOk=i=>!shipI(i),buildSea=()=>{};

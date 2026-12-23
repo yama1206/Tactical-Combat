@@ -6,7 +6,7 @@ const ctx=vm.createContext({assert,console});
 vm.runInContext(`
  let W=1800,H=1100;const REVEAL_T=2;
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
- let units=[],terrain=[],shots=[],effects=[],nextId=1,unitMap=new Map(),camp=null,tut=null;
+ let units=[],terrain=[],shots=[],effects=[],nextId=1,unitMap=new Map(),camp=null,rnd=null,tut=null;
  const cfg={funds:10000,deploy:8,retreat:25,map:'平原'},net={role:null};
  const terrainSpeed=()=>1,sgUnit=()=>1,sgMul=()=>1,sgOf=()=>null,rand=()=>0,diff=()=>({retreat:.25}),seen=()=>true,visTo=()=>true,muzzle=u=>({...u,h:0});
  const isDirect=()=>false,bump=()=>{},cpuFormation=()=>[0],resetNav=()=>{},genObstacles=()=>[],sgInit=()=>{},computeFront=()=>{},hide=()=>{},campRestore=()=>{},tutEnd=()=>{};

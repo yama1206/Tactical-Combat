@@ -1,0 +1,22 @@
+/* ランダム戦・連戦モード（randommode.js） */
+#panel>.menuFront button[onclick="rndMenu()"]{grid-column:1/-1}
+.rndModes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:10px;margin:10px 0}
+.rndModes section{display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:#141c22;border:1px solid #927b55;text-align:left}
+.rndModes h3,.rndModes p{margin:0}.rndModes section>p:first-of-type{flex:1 0 auto;font-size:13px;line-height:1.5}
+#panel .rndModes button{margin:0;min-height:44px}
+.rndBest{color:#ffdb93}
+#panel .rndOpt{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0}
+#panel .rndOpt{white-space:nowrap}
+#panel .rndOpt select{flex:0 1 200px;min-width:0;min-height:44px;margin:0}
+.rndBrief{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:10px;align-items:center;text-align:left}
+.rndBrief img{width:100%;display:block;border:1px solid #a68e65}
+.rndBrief h3{margin:0;font-size:19px;color:#fff0d0}.rndBrief p{margin:5px 0;font-size:13px;line-height:1.45}
+.rndFoe{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;align-items:center;margin:10px 0;padding:6px 10px;background:#2a1817;border:1px solid #a0584c;text-align:left}
+.rndFoe small{display:block}.rndFoe b{overflow-wrap:anywhere}.rndFoe p small{display:inline}.rndFoe p{margin:3px 0 0;font-size:13px;line-height:1.45}
+.rndTag{display:inline-block;margin:2px;padding:2px 8px;font-size:12px;background:#24352b;border:1px solid #6f9b72}
+.rndPerks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+#panel .rndPerks button{margin:0;min-height:130px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;white-space:normal}
+.rndPerks i{text-align:center;font:700 26px/44px "Yu Mincho",Georgia,serif;width:44px;height:44px;border:1px solid #d9ad6b;color:#ffdb93}
+.rndPerks span{font-size:13px;line-height:1.35}
+@media(orientation:portrait) and (max-width:480px){.rndPerks{grid-template-columns:1fr}#panel .rndPerks button{min-height:76px;display:grid;grid-template-columns:48px minmax(0,1fr) auto;justify-items:start;text-align:left;column-gap:10px;row-gap:2px}.rndPerks i{grid-row:1/3}.rndPerks span{grid-column:2/4;grid-row:2}}
+@media(orientation:landscape) and (max-height:480px){.rndBrief{grid-template-columns:minmax(0,190px) minmax(0,1fr)}.rndBrief p{margin:2px 0}.rndFoe{margin:5px 0;padding:3px 8px}.rndFoe p{font-size:12px;line-height:1.3}.rndModes{margin:5px 0;gap:6px}.rndModes section{padding:6px 10px;gap:5px}.rndModes section>p:first-of-type{font-size:12px;line-height:1.35}#panel .rndPerks button{min-height:112px}.rndPerks{margin:6px 0}}

@@ -1,0 +1,60 @@
+// ランダム戦・連戦モードの自動テスト: node tests/randommode.test.js（SHOT=出力先 でスクリーンショット保存）
+// 生成した戦場の公平さと通行、CPUとの戦闘、強化の効果、連戦の保存・再開・敗北、設定の復元、スマホ縦横のはみ出し、仮想パッドを確認する
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),http=require('http'),fs=require('fs'),path=require('path');
+const root=path.resolve(__dirname,'..'),SHOT=process.env.SHOT;
+(async()=>{const srv=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.url.split('?')[0]));fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);r.end();return}r.writeHead(200,{'Content-Type':{'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css'}[path.extname(f)]||'application/octet-stream'});r.end(d)})});await new Promise(r=>srv.listen(0,r));
+const url=`http://127.0.0.1:${srv.address().port}/index.html?net=local`,browser=await chromium.launch(),errs=[];
+const open=async ctx=>{const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto(url);await ready(p);return p},ready=p=>p.waitForFunction(()=>typeof rndMenu==='function'&&typeof edList==='function'&&BGART.tex.grass&&BGART.obj.tree&&BGART.base.hq&&BGART.tex.water&&BGART.tex.bridge&&BGART.tex.sea);
+const shot=async(p,n)=>{if(SHOT){await p.waitForTimeout(250);await p.screenshot({path:`${SHOT}/${n}.png`})}};
+try{
+ const ctx=await browser.newContext({viewport:{width:1280,height:800}}),p=await open(ctx);
+ // ---- 地形：全サイズ×全地形 ----
+ const gen=await p.evaluate(()=>{const r={n:0,bad:[],plain:0,uniq:new Set(),ms:0,nav:0,bases:{}};for(const sz of Object.keys(TILE_SIZES)){const[cw,ch]=TILE_SIZES[sz];for(const th of Object.keys(RND_THEME)){if((cw<24||ch<16)&&(th==='coast'||th==='inland'))continue;for(let k=0;k<60;k++){const t0=performance.now(),d=rndMapDef(k*104729+7,sz,th);r.ms=Math.max(r.ms,performance.now()-t0);r.n++;const id=sz+th+k;if(!d||!rndMapOk(d)){r.bad.push(id+' 不成立');continue}r.uniq.add(d.t);(r.bases[sz]=r.bases[sz]||[]).push(d.b.length);
+   // どちらかの対称になっている（地形と拠点）
+   const sym=rot=>{for(let y=0;y<ch;y++)for(let x=0;x<cw;x++)if(d.t[y*cw+x]!==d.t[(rot?ch-1-y:y)*cw+cw-1-x])return false;return d.b.every(([x,y,m,q])=>d.b.some(b=>b[0]===cw-1-x&&b[1]===(rot?ch-1-y:y)&&b[2]===(m<0?-1:1-m)&&b[3]===q))};if(!sym(false)&&!sym(true))r.bad.push(id+' 非対称');
+   if((th==='coast'||th==='inland')&&!d.b.some(b=>b[3]===4)&&!RND_THEME.plain.n.some(n=>d.n.endsWith(n)))r.bad.push(id+' 港なし');if(th!=='plain'&&RND_THEME.plain.n.some(n=>d.n.endsWith(n)))r.plain++;
+   if(k<6){cfg.map='rnd:map';mapRegister(cfg.map,d);configureBattleMap();terrain=genObstacles(cfg.map);buildNav();const B=makeBases(cfg.map);if(!B.every(b=>findPath(1,B[0].x,B[0].y,b.x,b.y)))r.bad.push(id+' 車両経路');for(const b of B)if(b.type==='港'&&NAV.seaN[cellIdx(b.x,b.y)]<0)r.bad.push(id+' 海路');r.nav++}}}}
+  cfg.map='河川';for(const k in r.bases)r.bases[k]=[Math.min(...r.bases[k]),Math.max(...r.bases[k])];r.uniq=r.uniq.size;return r});
+ console.log('生成',gen);assert.deepEqual(gen.bad,[]);assert(gen.uniq>gen.n*.98&&gen.plain<gen.n*.03&&gen.ms<400);
+ if(SHOT)for(const sz of['s','m','l','xl']){await p.evaluate(sz=>{document.body.insertAdjacentHTML('beforeend','<div id="sheet" style="position:fixed;inset:0;z-index:99999;background:#111;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;font-size:11px;color:#fff">'+Object.keys(RND_THEME).flatMap(t=>[1,2].map(k=>{const[cw]=TILE_SIZES[sz];if(cw<24&&'coast inland'.includes(t))return'';const d=rndMapDef(k*991+5,sz,t);mapRegister('rnd:map',d);return`<div>${t} ${d.n}<img style="width:100%" src="${mapThumb('rnd:map')}"></div>`})).join('')+'</div>')},sz);await shot(p,'sheet-'+sz);await p.evaluate(()=>document.getElementById('sheet').remove())}
+ // ---- ランダム戦：設定は元に戻る ----
+ const before=await p.evaluate(()=>{cfg.map='峠';cfg.funds=20000;cfg.fog=false;save();menu();return JSON.stringify(ROOM_KEYS.map(k=>cfg[k]))});
+ await p.click('[onclick="rndMenu()"]');await shot(p,'menu-pc');await p.click('[onclick="rndOnce()"]');const a=await p.evaluate(()=>rnd.st.def.t);await p.click('[onclick="rndOnce()"]');assert.notEqual(await p.evaluate(()=>rnd.st.def.t),a,'引き直すと変わる');await shot(p,'brief-pc');
+ await p.evaluate(()=>{cfg.volume=35;save()});assert.deepEqual(await p.evaluate(()=>{const o=JSON.parse(localStorage.tc);return[o.map,o.volume]}),['峠',35],'途中で保存しても試合の設定は元のまま、音量は残る');
+ await p.click('[onclick="rndForm()"]');await p.evaluate(()=>{formPicks=[3,0];renderFormation()});await p.click('text=出撃開始');assert(await p.evaluate(()=>running&&rnd.kind==='once'&&cfg.map==='rnd:map'&&units.some(u=>u.team===1)&&sgMul(0,'spd')===(SHOGUN[shog[0].id].spd||1)));await shot(p,'battle-pc');
+ await p.evaluate(()=>end(true));await shot(p,'result-once');await p.click('text=同じ戦場でもう一度');await p.evaluate(()=>rndForm());assert.equal(await p.evaluate(()=>formPicks.join()),'3,0','編成を覚えている');await p.click('text=出撃開始');await p.evaluate(()=>exitBattle());
+ assert.equal(await p.evaluate(()=>rnd===null&&JSON.stringify(ROOM_KEYS.map(k=>cfg[k]))),before,'設定が戻る');
+ // ---- CPU同士で最後まで戦える（全地形、地形にはまらない） ----
+ const war=await p.evaluate(()=>{const out=[];const all=[['s','river'],['s','ridge'],['m','twin'],['m','town'],['m','coast'],['m','inland'],['l','forest'],['l','lakes'],['l','plain'],['xl','river']];for(const[sz,th]of all){const st=rndStage({sz,diff:'上級',funds:14000,cap:8});st.def=rndMapDef(rndSeed(),sz,th);st.fog=false;if(!st.def.b.some(b=>b[3]===4)){st.army='機甲部隊';st.force=[3,0,0]}rndEnter({kind:'once',n:1,perks:{},shogun:'nekketsu',picks:[],st});formPicks=[3,0,0];rndStart();paused=true;mode='command';selected=null;let wet=0,caps=0,done=0,stuck=0;const pos=new Map(),n0=units.filter(u=>terrainSpeed(cls(u),u.x,u.y)===0).length,W0=W;
+   for(let k=0;k<20*300&&running;k++){if(k%60===0){if(money[0]>4000)buy(rand()<.5?0:3,0);for(const u of units)if(u.team===0)u.order={k:'free'}}update(1/20);if(k%20===0){caps=Math.max(caps,bases.filter(b=>b.type!=='司令部'&&b.team===0).length+bases.filter(b=>b.type!=='司令部'&&b.team===1).length-4);for(const u of units){if(cls(u)>1)continue;if(terrainSpeed(cls(u),u.x,u.y)===0)wet++;const l=pos.get(u.id);if(u.dest&&l&&Math.hypot(l.x-u.x,l.y-u.y)<3)stuck=Math.max(stuck,++l.n);else pos.set(u.id,{x:u.x,y:u.y,n:0})}}}
+   out.push({sz,th,W0,n0,wet,caps,stuck,sec:Math.round(elapsed),end:!running,dmg:Math.round(Object.values(ST).reduce((s,r)=>s+r.dmg,0))});running=false;rndRestore()}return out});
+ console.table(war);for(const r of war){assert.equal(r.n0+r.wet,0,r.th);assert(r.caps>0&&r.dmg>300&&r.stuck<25,JSON.stringify(r))}
+ // ---- 連戦 ----
+ await p.evaluate(()=>menu());await p.click('[onclick="rndMenu()"]');await p.click('[onclick="rndRunNew()"]');assert.equal(await p.evaluate(()=>[cfg.funds,cfg.difficulty,rnd.st.def.sz].join()),'10000,初級,s');
+ const win=async()=>{await p.evaluate(()=>{formPicks=[0];rndStart();end(true)})};await win();await shot(p,'result-run');assert.match(await p.innerText('#panel'),/1連勝！/);await p.click('text=部隊の強化を選ぶ');await shot(p,'perk-pc');assert.equal(await p.locator('.rndPerks button').count(),3);
+ // 選ぶ前に閉じても、同じ3択から再開
+ const offer=await p.evaluate(()=>rnd.offer.join());await p.reload();await ready(p);await p.click('[onclick="rndMenu()"]');await p.click('[onclick="rndResume()"]');assert.equal(await p.evaluate(()=>rnd.offer.join()),offer);await p.locator('.rndPerks button').first().click();
+ assert.deepEqual(await p.evaluate(()=>[rnd.n,Object.values(rnd.perks).join(),rnd.st.diff,localStorage.tcRunBest]),[2,'1','中級','1']);
+ // 戦闘中に閉じても、同じ戦場の最初から
+ const map2=await p.evaluate(()=>{formPicks=[0];rndStart();return rnd.st.def.t});await p.reload();await ready(p);assert.equal(await p.evaluate(()=>cfg.map),'峠');await p.evaluate(()=>{rndMenu();rndResume()});assert.equal(await p.evaluate(()=>rnd.st.def.t),map2);
+ // 強化の効果
+ const eff=await p.evaluate(()=>{rnd.shogun='binwan';rnd.perks={atk:2,def:1,spd:1,cost:1,inc:1,funds:2,slot:3,gauge:2};rnd.n=12;rnd.st.sg='binwan';rndApply();formPicks=[0];rndStart();const r={atk:sgUnit(0,'atk',0),def:sgMul(0,'def'),spd:sgUnit(0,'spd',3),price:price(3,0),foePrice:price(3,1),inc:sgMul(0,'inc'),funds:cfg.funds,cap:[capD(0),capD(1),cfg.cap],g:shog[0].g,foe:[sgMul(1,'atk'),sgMul(1,'def'),sgMul(1,'spd')]};shog[0].id='alicia';r.ali=sgUnit(0,'atk',0);return r});
+ assert.deepEqual(eff,{atk:1.08**2,def:.93,spd:1.08,price:6400,foePrice:7000,inc:1.15,funds:16000,cap:[11,await p.evaluate(()=>rnd.st.cap),26],g:4,foe:[1.2,1/1.2,1],ali:1.2*1.08**2});
+ // 何戦でも作れる。敗北で記録が残り、途中データは消える
+ const lv=await p.evaluate(()=>{const o=[];for(let n=1;n<=40;n++){const s=rndRunStage(n);if(!s.def||!s.force.length||s.force.length>s.cap||s.force.some(i=>T[i][8]===4&&!s.def.b.some(b=>b[3]===4)))o.push(n)}return o});assert.deepEqual(lv,[]);
+ await p.evaluate(()=>end(false));await shot(p,'result-lose');assert.match(await p.innerText('#panel'),/連戦の記録 11連勝　最高記録！/);assert.deepEqual(await p.evaluate(()=>[localStorage.tcRun??null,localStorage.tcRunBest]),[null,'11']);
+ // 壊れた保存は無視。全部の強化が上限でも進める
+ assert.deepEqual(await p.evaluate(()=>['x','{"v":1}','{"v":1,"n":2,"st":{}}','null'].map(s=>{localStorage.tcRun=s;return rndLoad()})),[null,null,null,null]);
+ assert.equal(await p.evaluate(()=>{rndRunNew();for(const k in RND_PERKS)rnd.perks[k]=RND_PERKS[k].max||RND_PERK_MAX;formPicks=[0];rndStart();end(true);panel.querySelector('.on').click();return rnd.n}),2);
+ // ほかのモードへ移ると元の設定に戻る
+ assert.deepEqual(await p.evaluate(()=>{formPicks=[0];rndStart();campMenu();const r=[rnd===null,cfg.map];menu();return r}),[true,'峠']);
+ await ctx.close();
+ // ---- スマホ縦横：はみ出しとタッチ領域 ----
+ for(const vp of[{width:390,height:844},{width:844,height:390},{width:360,height:640},{width:667,height:375}]){const c=await browser.newContext({viewport:vp,hasTouch:true,isMobile:true,deviceScaleFactor:2}),q=await open(c),tag=vp.width+'x'+vp.height;
+  const fits=async n=>{await shot(q,n+'-'+tag);assert.deepEqual(await q.evaluate(()=>{const bad=[];for(const e of panel.querySelectorAll('button,select,img,h2,p')){const r=e.getBoundingClientRect();if(!r.width)continue;if(r.left<-1||r.right>innerWidth+1||e.scrollWidth>e.clientWidth+2&&e.tagName==='BUTTON')bad.push('横:'+(e.textContent||e.tagName).slice(0,14));if(e.matches('.rndModes button,.rndPerks button,select')&&r.height<43.5)bad.push('低い:'+e.textContent.slice(0,14))}const d=panel.firstElementChild,s=[panel,d].some(x=>x.scrollHeight>x.clientHeight+1&&/auto|scroll/.test(getComputedStyle(x).overflowY)),L=[...d.querySelectorAll('button')].pop().getBoundingClientRect();if(L.bottom>innerHeight+1&&!s)bad.push('スクロールできない');return bad}),[],n+tag)};
+  await fits('title');await q.locator('[onclick="rndMenu()"]').tap();await fits('menu');await q.locator('[onclick="rndRunNew()"]').tap();await fits('brief');await q.evaluate(()=>{formPicks=[0];rndStart();end(true)});await fits('win');await q.locator('text=部隊の強化を選ぶ').tap();await fits('perk');await q.locator('.rndPerks button').nth(1).tap();assert.equal(await q.evaluate(()=>rnd.n),2);await c.close()}
+ // ---- 仮想パッド：○で戻る、×で決定 ----
+ {const c=await browser.newContext({viewport:{width:1280,height:720}});await c.addInitScript(()=>{window.vp={connected:true,index:0,id:'v',mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};navigator.getGamepads=()=>[window.vp]});const q=await open(c),press=async i=>{await q.evaluate(i=>{vp.buttons[i]={pressed:true,value:1}},i);await q.waitForTimeout(60);await q.evaluate(i=>{vp.buttons[i]={pressed:false,value:0}},i);await q.waitForTimeout(60)};
+  await press(12);const go=async s=>{await q.evaluate(s=>padFocus(panel.querySelector(s)),s);await press(0)};await go('[onclick="rndMenu()"]');await go('[onclick="rndOnce()"]');assert.equal(await q.evaluate(()=>uiScreen),'ランダム戦');await go('[onclick="rndForm()"]');assert.equal(await q.evaluate(()=>uiScreen),'編成');await press(1);assert.equal(await q.evaluate(()=>uiScreen),'ランダム戦');await press(1);assert.equal(await q.evaluate(()=>uiScreen),'ランダム戦場');await press(1);assert.equal(await q.evaluate(()=>uiScreen+(rnd===null)),'TACTICAL COMBATtrue');await c.close()}
+ assert.deepEqual(errs,[]);console.log('ALL OK')
+}finally{await browser.close();srv.close()}})().catch(e=>{console.error(e);process.exit(1)});

@@ -2,6 +2,7 @@
 Playwright（Chromium）でゲームを読み込み、`update()` を直接回して機能を検証する。画面確認はしない。
 
 ```
+node tests/game-url.test.js # 設定の「ゲームのURL」：コピーの中身・予備のコピー・失敗時の案内・表示（PC・スマホ縦横）
 node tests/mapshare.test.js # 自作マップの公開・合言葉・みんなのマップ（EMU=http://127.0.0.1:9099 で Firebase エミュレーターを使う）
 node tests/events.test.js        # 試合中のイベント：補給物資・嵐・中立部隊の規則、場所の公平さ、札の重なり、参加者への送信（PC・スマホ縦横）
 node tests/capture-alarm.test.js # 拠点が占領されそうなときの警告音・札・地図の目印（PC・スマホ縦横・4陣営）

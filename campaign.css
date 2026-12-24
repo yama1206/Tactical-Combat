@@ -171,3 +171,5 @@ small{color:var(--ui-muted)}
 .campaignScreen.atlasOverview .campmap{width:min(100cqw,200cqh);min-width:0;min-height:0;height:auto;aspect-ratio:2/1;margin:auto}
 .campaignScreen.atlasOverview .campCountry{font-size:clamp(10px,2.5cqw,24px)}
 .campaignScreen.atlasOverview .campLegend{font-size:11px;padding:3px 6px;gap:6px}
+/* 設定：ゲームのURL */
+.gameUrl span{display:block;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}#panel .gameUrl button{min-height:44px}.gameUrl small{display:block;min-height:1.4em}

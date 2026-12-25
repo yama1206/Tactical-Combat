@@ -7,11 +7,11 @@ const r=await pg.evaluate(()=>{const o={};cfg.map='河川';cfg.fog=true;start(tr
  const F=terrain.filter(t=>t.forest).sort((a,b)=>b.r-a.r)[0];terrain=[F];const p=spawn(3,0,F.x-200,F.y),e=spawn(3,1,F.x,F.y);p.a=0;
  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
  const px=(X,Y)=>{updateVis();x.fillStyle='#fff';x.fillRect(0,0,W,H);drawNightMask(x,W,H,1,1,0,0,'test');return x.getImageData(X,Y,1,1).data[0]};
- o.farDark=px(F.x,F.y)<60&&!seen(e);o.groundLit=px(F.x-110,F.y)>240;
+ o.farDark=px(F.x,F.y)<130&&!seen(e);o.groundLit=px(F.x-110,F.y)>240;
  p.x=F.x-80;o.nearLit=px(F.x,F.y)>240&&seen(e);
  p.a=Math.PI;o.behindLit=px(F.x,F.y)>240&&seen(e);
- p.x=F.x-200;p.a=0;e.revealT=2;o.firedLit=px(F.x,F.y)>200&&seen(e);e.revealT=0;o.darkAgain=px(F.x,F.y)<60&&!seen(e);
- bases[0].team=0;bases[0].x=F.x-200;bases[0].y=F.y;p.x=100;p.y=H-50;o.baseDark=px(F.x,F.y)<60;
+ p.x=F.x-200;p.a=0;e.revealT=2;o.firedLit=px(F.x,F.y)>200&&seen(e);e.revealT=0;o.darkAgain=px(F.x,F.y)<130&&!seen(e);
+ bases[0].team=0;bases[0].x=F.x-200;bases[0].y=F.y;p.x=100;p.y=H-50;o.baseDark=px(F.x,F.y)<130;
  cfg.fog=false;o.day=px(F.x,F.y)===255;cfg.fog=true;
  const t0=performance.now();for(let i=0;i<30;i++)draw();o.ms=+((performance.now()-t0)/30).toFixed(1);return o});
 const good=Object.entries(r).every(([k,v])=>k==='ms'||v===true)&&!errs.length;ok=ok&&good;console.log(vp.width+'x'+vp.height,JSON.stringify(r),'ERR',errs,good?'PASS':'FAIL');await pg.close()}

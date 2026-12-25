@@ -6,7 +6,8 @@ node tests/game-url.test.js # 設定の「ゲームのURL」：コピーの中�
 node tests/mapshare.test.js # 自作マップの公開・合言葉・みんなのマップ（EMU=http://127.0.0.1:9099 で Firebase エミュレーターを使う）
 node tests/events.test.js        # 試合中のイベント：補給物資・嵐・中立部隊の規則、場所の公平さ、札の重なり、参加者への送信（PC・スマホ縦横）
 node tests/capture-alarm.test.js # 拠点が占領されそうなときの警告音・札・地図の目印（PC・スマホ縦横・4陣営）
-node tests/shogun-theme.test.js # 音声ファイルのない将軍7人のテーマ曲・特殊作戦曲
+node tests/sound-files.test.js # 効果音とBGMのファイル：全種類の読み込み・頭の無音・曲のつなぎ目・場面ごとの曲・メモリ・読めないときの合成音・「音楽：PeriTune」とクレジット（PC・スマホ縦横。SHOT=出力先 で画像保存）
+node tests/shogun-theme.test.js # PeriTune の曲を使う将軍7人のテーマ曲・特殊作戦曲
 node tests/campaign-bgm.test.js # キャンペーンの章曲（地図・作戦詳細・戦闘中・勝利後）
 node tests/behavior.test.js     # 編成・経路(川回避)・個別命令・自動撤退/修理/復帰・直接操作中の撤退抑止・占領・追従・重なり・生産/返金・倉庫・クールタイム・交代・繰り返し生産・上限・霧・180秒戦闘・負荷・ミニマップ・画像描画
 node tests/production.test.js   # 出口閉塞待機・集合地点→生産後行動・攻撃命令・自走砲曲射・爆撃

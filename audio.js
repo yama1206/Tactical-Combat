@@ -1,21 +1,50 @@
 'use strict';
 /* =====================================================================
    サウンド（効果音・BGM）  audio.js
-   - Web Audio API ですべて合成（音声ファイル不要・著作権のある曲は使わない。BGMはこのゲーム用のオリジナル）
-   - 効果音は起動後に1回だけ波形を計算して AudioBuffer にキャッシュ（再生時の負荷は小さい）
+   - 効果音は OpenGameArt の CC0 素材、BGM は PeriTune の曲（CC BY 4.0）と、りょうさん作の将軍5人の曲。出どころは assets/audio/SOURCES.md
+     （「音楽：PeriTune」の表示と設定の「音のクレジット」は消さない。2026年3月以降の PeriTune の曲は規約が違うので、足す前に確かめる）
+   - 音声ファイルが読めないとき（通信の失敗・file:// で開いたとき）だけ、Web Audio API の合成音とオリジナル曲で代わりに鳴らす
    - ゲーム本体には手を入れず、毎フレーム SND.frame(dt) で状態を見て鳴らす：
        射撃 = ユニットの攻撃待ち時間 cd が増えた瞬間 / 爆発 = effects に新しい爆発（自軍が大物を倒したら exXL） / 占領 = 拠点の持ち主の変化 / 警報 = 自軍拠点が占領されそうな間（capAlarms） / 収入 = 収入間隔の区切り
      オンラインのゲスト側でもスナップショットから同じ判定で鳴る（霧で見えない敵の音は鳴らない）
    - 同時発音数の上限・同種の連打まとめ・画面外の減衰で、スマホでも重くならないようにしている
    - 音量：cfg.volume（全体）/ cfg.bgm / cfg.sfx / cfg.mute（設定画面）
    - 最初のクリック・タップ・キー入力で音が出るようになる（ブラウザの自動再生制限。iOS Safari も同じ）
-   - 音声ファイルへの差し替え：下の FILES に 名前:'ファイル名' を書き、assets/audio/ に置く（読めなければ合成音のまま）
+   - 音の差し替え：素材を tools/build-audio.py で加工して assets/audio/ に置き、下の FILES と SONGS（1周の秒数）を直す
    ===================================================================== */
 const SND=(()=>{
- // 差し替え用（例 battle:'bgm_battle.mp3', cannon:'cannon.ogg'）。空なら通信は一切しない
- // ショーグンの曲：th_*=試合中のテーマ曲、sk_*=特殊作戦中の曲（producer-wars から流用・りょうさん作）
+ // 名前:ファイル名（assets/audio/）。se_*=効果音、bgm_*=PeriTune の曲
+ // ショーグンの曲：th_*=試合中のテーマ曲、sk_*=特殊作戦中の曲（shogun_*.mp3 は producer-wars から流用・りょうさん作）
  const FILES={sk_nekketsu:'shogun_nekketsu.mp3',sk_binwan:'shogun_binwan.mp3',sk_sewayaki:'shogun_sewayaki.mp3',sk_gouka:'shogun_gouka.mp3',sk_yarikuri:'shogun_yarikuri.mp3',
-  th_nekketsu:'shogun_nekketsu_theme.mp3',th_binwan:'shogun_binwan_theme.mp3',th_sewayaki:'shogun_sewayaki_theme.mp3',th_gouka:'shogun_gouka_theme.mp3',th_yarikuri:'shogun_yarikuri_theme.mp3'};
+  th_nekketsu:'shogun_nekketsu_theme.mp3',th_binwan:'shogun_binwan_theme.mp3',th_sewayaki:'shogun_sewayaki_theme.mp3',th_gouka:'shogun_gouka_theme.mp3',th_yarikuri:'shogun_yarikuri_theme.mp3',
+  menu:'bgm_menu.mp3',battle:'bgm_battle.mp3',victory:'bgm_victory.mp3',defeat:'bgm_defeat.mp3',ch1:'bgm_ch1.mp3',ch2:'bgm_ch2.mp3',ch3:'bgm_ch3.mp3',ch4:'bgm_ch4.mp3',ch5:'bgm_ch5.mp3',ch6:'bgm_ch6.mp3',
+  sk_victor:'bgm_sk_heavy.mp3',sk_klaus:'bgm_sk_heavy.mp3',sk_vargas:'bgm_sk_heavy.mp3',sk_allen:'bgm_sk_speed.mp3',sk_veronica:'bgm_sk_speed.mp3',sk_frederica:'bgm_sk_elegant.mp3',sk_alicia:'bgm_sk_elegant.mp3'};
+ for(const id of['victor','klaus','allen','frederica','veronica','alicia','vargas'])FILES['th_'+id]='bgm_th_'+id+'.mp3';
+ const SE=['rifle','mg','aa','rocket','heli','missile','cannon','heavy','artillery','bomb','exS','exM','exL','exXL','click','move','capture','lost','alarm','event','income','ready'];
+ for(const n of SE)FILES[n]='se_'+n+'.mp3';
+ // PeriTune の曲：ファイル:[1周の秒数（0=くり返さない）, 曲名, 配布ページ, 使う場面]。ファイルは1周の前後に LOOP_PAD 秒ずつ余分がある
+ const LOOP_PAD=.25,PT='https://peritune.com/blog/';
+ const SONGS={
+  'bgm_menu.mp3':[67.5,'Strategy4',PT+'2017/01/08/strategy4/','タイトル・編成・設定'],
+  'bgm_battle.mp3':[84.507,'Strategy3',PT+'2016/07/28/strategy3/','将軍の曲がない戦闘'],
+  'bgm_victory.mp3':[0,'Win&Lose1-3（Win1）',PT+'2016/11/12/winlose1-3/','勝利'],
+  'bgm_defeat.mp3':[0,'Win&Lose1-3（Lose1）',PT+'2016/11/12/winlose1-3/','敗北'],
+  'bgm_ch1.mp3':[109.44,'Strategy2',PT+'2016/02/16/strategy2/','第1章 開戦'],
+  'bgm_ch2.mp3':[86.7097,'Crisis',PT+'2015/09/04/crisis/','第2章 戦火の拡大'],
+  'bgm_ch3.mp3':[91.88,'OverWorld_Orchestra',PT+'2021/11/04/overworld_orchestra/','第3章 反撃の狼煙'],
+  'bgm_ch4.mp3':[157.3333,'Rapid4',PT+'2018/11/27/rapid4/','第4章 紅翼の空'],
+  'bgm_ch5.mp3':[93.8182,'Obsession',PT+'2022/07/01/obsession/','第5章 白薔薇と氷刃'],
+  'bgm_ch6.mp3':[117.3333,'EpicBattle2',PT+'2021/05/31/epicbattle2/','第6章 鉄血の戦場'],
+  'bgm_th_victor.mp3':[110.36,'Strategy5',PT+'2017/12/30/strategy5/','ヴィクトル'],
+  'bgm_th_klaus.mp3':[105.6,'Steam_Fortress',PT+'2020/05/15/steam_fortress/','クラウス'],
+  'bgm_th_allen.mp3':[123.4286,'Swift_Strike',PT+'2025/02/16/swift_strike/','アレン'],
+  'bgm_th_frederica.mp3':[151.954,'Frozen_Fjord',PT+'2023/12/31/frozen_fjord/','フレデリカ'],
+  'bgm_th_veronica.mp3':[119.1241,'Soaring',PT+'2021/01/01/soaring/','ヴェロニカ'],
+  'bgm_th_alicia.mp3':[70,'Royal_Baroque',PT+'2019/02/04/royal_baroque/','アリシア'],
+  'bgm_th_vargas.mp3':[105,'Breakthrough',PT+'2016/07/03/breakthrough/','バルガス'],
+  'bgm_sk_heavy.mp3':[97.3913,'EpicBattle',PT+'2020/08/28/epicbattle/','特殊作戦（ヴィクトル・クラウス・バルガス）'],
+  'bgm_sk_speed.mp3':[120,'Rapid5',PT+'2021/03/15/rapid5/','特殊作戦（アレン・ヴェロニカ）'],
+  'bgm_sk_elegant.mp3':[82.2857,'Dramatic5',PT+'2020/06/10/dramatic5/','特殊作戦（フレデリカ・アリシア）']};
  const MAX_VOICES=16;
  let ac=null,sr=48000,out,master,sfxBus,bgmBus,bgmFade,noiseBuf=null,unlocked=false,lastTry=0;
  const buf={},fileBuf={},lastAt={},stats={played:{},dropped:0,voices:0,maxVoices:0,bgmNotes:0,genMs:0};
@@ -71,11 +100,13 @@ const SND=(()=>{
   ready:()=>tone(.3,[[0,784,.1],[.1,1175]],'bell',12)
  };
  const VOL={rifle:.32,mg:.3,aa:.36,rocket:.5,heli:.42,missile:.45,cannon:.72,heavy:.9,artillery:.9,bomb:.35,exS:.45,exM:.75,exL:.95,exXL:1.15,click:.22,move:.12,capture:.5,lost:.45,alarm:.55,event:.4,income:.32,ready:.35};
+ // 音声ファイルの大きさ合わせ（VOL は合成音に合わせた値なので、同じくらいに聞こえるように掛ける）
+ const FILE_GAIN={aa:1.9,alarm:2,artillery:1.5,bomb:2.2,cannon:1.7,capture:.8,click:2.5,event:1.5,exL:1.8,exM:1.3,exS:1.5,exXL:1.4,heavy:1.6,income:.9,lost:1.6,mg:1.5,missile:1.2,move:2.2,ready:.8,rifle:1.2};
  const PRIO={cannon:2,heavy:2,artillery:2,exM:2,exL:3,exXL:4,exS:1,capture:3,lost:3,alarm:3,event:3,income:3,click:3,move:3,ready:3,bomb:1};
  const GAP={rifle:.035,mg:.035,aa:.04,move:.02};
  // 兵種ごとの発射音（T の並び：歩兵,対戦車歩兵,偵察車,軽戦車,重戦車,自走砲,対空車両,戦闘ヘリ,戦闘機,爆撃機）
  const WEAPON=['rifle','rocket','mg','cannon','heavy','artillery','aa','heli','missile','bomb','mg','cannon','heavy','missile','rifle','rifle','rifle','aa'];
- function getBuf(name){if(fileBuf[name])return fileBuf[name];if(buf[name])return buf[name];if(!GEN[name]||!ac)return null;const t0=performance.now();const d=GEN[name]();const b=ac.createBuffer(1,d.length,sr);b.copyToChannel?b.copyToChannel(d,0):b.getChannelData(0).set(d);buf[name]=b;stats.genMs+=performance.now()-t0;return b}
+ function getBuf(name){if(fileBuf[name])return fileBuf[name];if(FILES[name]&&ac&&want(name)==='loading')return null;if(buf[name])return buf[name];if(!GEN[name]||!ac)return null;const t0=performance.now();const d=GEN[name]();const b=ac.createBuffer(1,d.length,sr);b.copyToChannel?b.copyToChannel(d,0):b.getChannelData(0).set(d);buf[name]=b;stats.genMs+=performance.now()-t0;return b}
 
  // ---------- 初期化・解除（最初の操作で） ----------
  function init(){if(ac)return true;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
@@ -84,8 +115,8 @@ const SND=(()=>{
   master=ac.createGain();master.connect(out);sfxBus=ac.createGain();sfxBus.connect(master);bgmBus=ac.createGain();bgmBus.connect(master);bgmFade=ac.createGain();bgmFade.connect(bgmBus);
   noiseBuf=ac.createBuffer(1,sr,sr);{const d=noiseBuf.getChannelData(0);for(let k=0;k<d.length;k++)d[k]=rnd()}
   applyVol(true);
-  // 効果音は少しずつ事前生成（1フレームに1種類）して、初回の射撃で引っかからないようにする
-  const names=Object.keys(GEN);let k=0;const step=()=>{if(k<names.length){getBuf(names[k++]);setTimeout(step,16)}};setTimeout(step,30);
+  // file:// では音声ファイルを読めないので、合成音を少しずつ用意して（1フレームに1種類）初回の射撃で引っかからないようにする
+  if(location.protocol==='file:'){const names=Object.keys(GEN);let k=0;const step=()=>{if(k<names.length){getBuf(names[k++]);setTimeout(step,16)}};setTimeout(step,30)}
   loadFiles();
   setInterval(sched,50);
   return true}
@@ -95,10 +126,19 @@ const SND=(()=>{
   if(ac.state==='running')unlocked=true}
  for(const ev of['pointerdown','touchend','keydown','mousedown'])addEventListener(ev,unlock,{capture:true,passive:true});
  document.addEventListener('visibilitychange',()=>{if(!ac)return;try{if(document.hidden)ac.suspend();else if(unlocked)ac.resume()}catch{}});
- const asked={};
- async function loadOne(name){if(asked[name]||!FILES[name]||location.protocol==='file:')return;asked[name]=1;try{const r=await fetch('assets/audio/'+FILES[name]+'?v='+(typeof VERSION!=='undefined'?VERSION:''));if(!r.ok)return;fileBuf[name]=await ac.decodeAudioData(await r.arrayBuffer())}catch{}}
- // ショーグン曲（sk_*・th_*）は試合で選ばれたものだけ、試合中に読み込む
- async function loadFiles(){for(const name of Object.keys(FILES))if(!/^(sk|th)_/.test(name))await loadOne(name)}
+ // ---------- 音声ファイルの読み込み ----------
+ // want(名前)：なければ読み込みを始め、'ok'（使える）・'loading'・'fail'（合成音で代わりに鳴らす）を返す。失敗したら20秒後からやり直せる
+ // 曲は広げると1曲40MBほどになるので、使うときに読み、合計 BGM_MEM を超えたら長く使っていない曲から捨てる（iPhone のメモリ対策）
+ const loadSt={},failAt={},usedAt={},BGM_MEM=100e6;
+ function want(name){if(!FILES[name]||location.protocol==='file:')return'fail';usedAt[name]=performance.now();const st=loadSt[name];
+  if(st==='ok'||st==='loading'||st==='fail'&&performance.now()-failAt[name]<2e4)return st;loadSt[name]='loading';load(name);return'loading'}
+ async function load(name){try{const r=await fetch('assets/audio/'+FILES[name]+'?v='+(typeof VERSION!=='undefined'?VERSION:''));if(!r.ok)throw 0;const b=await ac.decodeAudioData(await r.arrayBuffer());
+   // 効果音：mp3 の頭に入る無音を飛ばして、撃った瞬間に鳴らす
+   if(GEN[name]){const d=b.getChannelData(0);let k=0;while(k<d.length&&Math.abs(d[k])<.02)k++;b._lead=k<d.length?Math.max(0,k/b.sampleRate-.001):0}
+   fileBuf[name]=b;loadSt[name]='ok';if(!GEN[name])trimBgm()}catch{loadSt[name]='fail';failAt[name]=performance.now()}}
+ function trimBgm(){const size=n=>fileBuf[n].length*fileBuf[n].numberOfChannels*4,L=Object.keys(fileBuf).filter(n=>!GEN[n]).sort((a,b)=>usedAt[a]-usedAt[b]);let sum=L.reduce((a,n)=>a+size(n),0);
+  for(const n of L){if(sum<=BGM_MEM)break;if(n===curName||n===pendingName||performance.now()-usedAt[n]<2000)continue;sum-=size(n);delete fileBuf[n];delete loadSt[n]}}
+ function loadFiles(){for(const n of SE)want(n)}
 
  // ---------- 音量 ----------
  let volKey='';
@@ -114,9 +154,9 @@ const SND=(()=>{
   if(g<.015)return false;
   const pr=PRIO[name]||0;if(voices>=MAX_VOICES&&pr<2||voices>=MAX_VOICES+6){stats.dropped++;return false}
   const b=getBuf(name);if(!b)return false;lastAt[name]=now;
-  try{const s=ac.createBufferSource();s.buffer=b;s.playbackRate.value=(o.rate||1)*(1+(Math.random()-.5)*.08);const gn=ac.createGain();gn.gain.value=g;s.connect(gn);
+  try{const s=ac.createBufferSource();s.buffer=b;s.playbackRate.value=(o.rate||1)*(1+(Math.random()-.5)*.08);const gn=ac.createGain();gn.gain.value=g*(fileBuf[name]&&FILE_GAIN[name]||1);s.connect(gn);
    let node=gn;if(pan&&ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=pan;gn.connect(p);node=p}node.connect(sfxBus);
-   voices++;stats.voices=voices;if(voices>stats.maxVoices)stats.maxVoices=voices;s.onended=()=>{voices--;stats.voices=voices;try{node.disconnect()}catch{}};s.start(now)}catch{return false}
+   voices++;stats.voices=voices;if(voices>stats.maxVoices)stats.maxVoices=voices;s.onended=()=>{voices--;stats.voices=voices;try{node.disconnect()}catch{}};s.start(now,b._lead||0)}catch{return false}
   stats.played[name]=(stats.played[name]||0)+1;return true}
  // 画面中央からの位置：画面内は少しだけ減衰、画面外は離れるほど小さく（遠すぎると鳴らさない）。左右に振り分け
  function spatial(x,y){if(typeof cam==='undefined'||typeof c==='undefined')return[1,0];const w=c.clientWidth||800,h=c.clientHeight||600,tl=typeof tiltOf==='function'?tiltOf():1;
@@ -152,7 +192,7 @@ const SND=(()=>{
  // クリック音（ボタン・選択肢。パッドの×決定も click として届く）
  addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.target.closest('button,select,input[type=checkbox]');if(t&&!t.disabled)play('click')},true);
 
- // ---------- BGM（オリジナル・その場で演奏） ----------
+ // ---------- 予備のBGM（オリジナル・その場で演奏。曲のファイルが読めないときだけ） ----------
  // 音名→周波数
  const hz=m=>440*Math.pow(2,(m-69)/12);
  function note(type,m,t,dur,vol,o={}){const os=ac.createOscillator(),g=ac.createGain();os.type=type;os.frequency.value=hz(m);if(o.det)os.detune.value=o.det;let n=os;
@@ -279,16 +319,21 @@ const SND=(()=>{
  // 今いる章（キャンペーン中＝その作戦の章、キャンペーン地図＝選んでいる作戦の章）
  function campChapter(){try{if(typeof camp!=='undefined'&&camp&&Number.isInteger(camp.i))return Math.floor(camp.i/4);if(typeof uiScreen!=='undefined'&&uiScreen==='キャンペーン'&&typeof campSelected!=='undefined')return Math.floor(campSelected/4)}catch{}return -1}
  let jingleDone='',cur=null,curName='',step=0,nextT=0,pendingName=null,switchAt=0;
- function setTrack(name){if(name===curName&&!pendingName||name===pendingName)return;pendingName=name;const t=ac.currentTime;bgmFade.gain.cancelScheduledValues(t);bgmFade.gain.setTargetAtTime(0,t,.12);switchAt=t+.45}
+ // 読み込み中の曲は、使えるようになるまで今の曲を続ける
+ function setTrack(name){if(!name||want(name)==='loading')return;if(name===curName&&!pendingName||name===pendingName)return;pendingName=name;const t=ac.currentTime;bgmFade.gain.cancelScheduledValues(t);bgmFade.gain.setTargetAtTime(0,t,.12);switchAt=t+.45}
  function sched(){if(!ac||ac.state!=='running')return;const t0=ac.currentTime;
   if(pendingName!=null&&t0>=switchAt){curName=pendingName;pendingName=null;cur=FILES[curName]&&fileBuf[curName]?null:TRACKS[curName]||null;step=0;nextT=t0+.08;bgmFade.gain.cancelScheduledValues(t0);bgmFade.gain.setValueAtTime(1,t0);playFileBgm()}
   if(!cur)return;if(nextT<t0-.1)nextT=t0+.05;
   const sp=60/cur.bpm/4;while(nextT<t0+.3){if((typeof cfg==='undefined'||(cfg.bgm??60)>0)&&!(typeof cfg!=='undefined'&&cfg.mute))cur.step(step,nextT,sp);nextT+=sp;step++;if(step>=cur.bars*(cur.spb||16)){step=0;if(cur.once){cur=null;jingleDone=curName;break}}}}
- let fileSrc=null;function playFileBgm(){try{fileSrc&&fileSrc.stop()}catch{}fileSrc=null;const b=fileBuf[curName];if(!b)return;const s=ac.createBufferSource();s.buffer=b;s.loop=curName!=='victory'&&curName!=='defeat';s.connect(bgmFade);bgmFade.gain.setValueAtTime(1,ac.currentTime);s.start();fileSrc=s}
+ let fileSrc=null;function playFileBgm(){const old=fileSrc;fileSrc=null;try{old&&old.stop()}catch{}const b=fileBuf[curName];if(!b)return;const s=ac.createBufferSource(),len=(SONGS[FILES[curName]]||[])[0],once=curName==='victory'||curName==='defeat',name=curName;
+  s.buffer=b;s.loop=!once;let at=0;if(len&&len+LOOP_PAD<b.duration){at=s.loopStart=LOOP_PAD;s.loopEnd=LOOP_PAD+len}
+  s.onended=()=>{if(fileSrc===s&&once)jingleDone=name};s.connect(bgmFade);s.start(0,at);fileSrc=s;setTimeout(trimBgm,3e3)}
  function wantTrack(){const scr=typeof uiScreen!=='undefined'?uiScreen:'',ch=campChapter(),story=ch>=0&&TRACKS['ch'+(ch+1)]?'ch'+(ch+1):null;
   // 戦闘中：特殊作戦中＝スキル曲、それ以外＝自分の将軍のテーマ曲（音声ファイル→合成曲の順）。どちらもなければ章曲・通常の戦闘曲
-  if(running){const s=typeof shog!=='undefined'&&shog[0];if(s){if(FILES['sk_'+s.id]){loadOne('sk_'+s.id);loadOne('th_'+s.id);if(s.t>0&&fileBuf['sk_'+s.id])return'sk_'+s.id;if(fileBuf['th_'+s.id])return'th_'+s.id}
-    else if(TRACKS['th_'+s.id])return s.t>0?'sk_'+s.id:'th_'+s.id}return story||'battle'}
+  if(running){want('victory');want('defeat');const s=typeof shog!=='undefined'&&shog[0];
+   if(s){const th='th_'+s.id,sk='sk_'+s.id,a=want(th),b=want(sk),can=(n,st)=>st==='ok'||st==='fail'&&!!TRACKS[n];
+    if(s.t>0&&can(sk,b))return sk;if(can(th,a))return th;if(a==='loading')return null}
+   return story||'battle'}
   // 勝敗の短い曲が終わったら、その章の曲に戻して作戦後の会話を流す
   if(scr==='VICTORY'||scr==='DEFEAT'){const j=scr==='VICTORY'?'victory':'defeat';return story&&jingleDone===j?story:j}jingleDone='';return story||'menu'}
 
@@ -297,6 +342,8 @@ const SND=(()=>{
    if(ac.state!=='running'){if(typeof device!=='undefined'&&device==='pad'&&(padTry-=dt)<=0){padTry=1;unlock()}return}
    unlocked=true;applyVol();try{watch(dt);watchFocus();setTrack(wantTrack())}catch(e){if(!SND._err){SND._err=1;console.warn('SND',e)}}},
   play,unlock,stats,
+  get bgmBytes(){return Object.keys(fileBuf).filter(n=>!GEN[n]).reduce((a,n)=>a+fileBuf[n].length*fileBuf[n].numberOfChannels*4,0)},
+  get songs(){return Object.values(SONGS).map(([,title,url,scene])=>({title,url,scene}))},get fromFile(){return!!fileSrc},
   get state(){return ac?ac.state:'none'},get gains(){return ac?[master.gain.value,bgmBus.gain.value,sfxBus.gain.value]:null},get track(){return pendingName||curName},
   _gen:GEN,_buf:getBuf
  }

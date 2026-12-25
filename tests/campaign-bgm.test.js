@@ -6,7 +6,7 @@ const root=path.resolve(__dirname,'..');const types={html:'text/html',js:'applic
 await pg.route('http://game.test/**',r=>{const u=new URL(r.request().url());const f=path.join(root,decodeURIComponent(u.pathname));if(!fs.existsSync(f))return r.fulfill({status:404,body:''});r.fulfill({status:200,body:fs.readFileSync(f),contentType:types[f.split('.').pop()]||'application/octet-stream'})});
 await pg.goto('http://game.test/index.html');await pg.mouse.click(5,5);await pg.waitForTimeout(400);
 await pg.evaluate(()=>{cfg.mute=false;cfg.bgm=60;localStorage.tcCampaign=24});
-const res={};const at=async(k,fn)=>{if(fn)await pg.evaluate(fn);await pg.waitForTimeout(900);res[k]=await pg.evaluate(()=>SND.track)};
+const res={};const at=async(k,fn)=>{if(fn)await pg.evaluate(fn);await pg.waitForTimeout(1800);res[k]=await pg.evaluate(()=>SND.track)};
 await at('title',()=>menu());
 await at('map1',()=>campMenu());
 await pg.evaluate(()=>campSelect(0));await at('map1b');

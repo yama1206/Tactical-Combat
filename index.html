@@ -119,7 +119,7 @@ body.stopped::after{content:'';position:fixed;inset:0;border:3px solid #ffdf70cc
 .musicBy{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px}.songList{list-style:none;margin:0;padding:0;text-align:left}.songList li{display:flex;flex-wrap:wrap;gap:0 10px;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff22}.songList small{opacity:.8}#panel .creditLink{color:#9fd4ff}#panel .songList a{display:inline-flex;align-items:center;min-height:44px}
 </style></head><body><canvas id="c"></canvas><div id="hud"><span id="stats"><span>資金 <b id="hudMoney"></b></span><span id="hudCount"></span><span id="hudTime"></span><span id="hudMode"></span></span><button id="modeBtn" onclick="switchMode()" style="display:none">指揮へ</button><button id="cycleBtn" onclick="cycle()" style="display:none">切替</button><button class="stopBtn" onclick="toggleStop()" style="display:none">停止</button><button id="spdBtn" onclick="toggleSpdPick()" style="display:none" aria-label="ゲームスピード">1倍</button><button onclick="orders()">全体指示</button><button onclick="menu()">メニュー</button><button id="swapBtn" onclick="swapPanel()" style="display:none">交代</button><button id="loadBtn" class="cargoBtn" onclick="loadUse()" style="display:none">乗せる</button><button id="unloadBtn" class="cargoBtn" onclick="unloadUse()" style="display:none">降ろす</button><button id="skillBtn" onclick="A('skill')" style="display:none"><span id="skillTxt"></span></button></div><canvas id="mini"></canvas><div id="miniWrap"><button id="miniBtn" onclick="setMini(!miniOpen)" aria-label="ミニマップを開く" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="m"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></g><path class="x" d="M5 5l14 14M19 5L5 19"/></svg></button></div><div id="capWrap"><div id="spdPick" role="group" aria-label="ゲームスピード"></div><button id="capBtn" onclick="capGo()"><i>!</i><span><b id="capName"></b><small id="capPct"></small></span></button><button id="evBtn" onclick="evGo()"><i></i><span><b id="evName"></b><small id="evSub"></small></span></button></div><div id="bossBar" role="status"></div><div id="cmdbar"></div><div id="guide"></div><div id="touch"><div class="stick" id="left"><i></i></div><div class="stick" id="right"><i></i></div></div><div id="panel"></div><div id="sgFace" aria-hidden="true"></div><div id="sgBanner" role="status"></div><div id="toast"></div><div id="tut"></div><script>
 // バージョン：更新（プッシュ）のたびに VERSION と BUILD を上げ、CHANGELOG の見出しにも同じ番号を書く。画像URLにも付けてキャッシュを避ける
-const VERSION='0.81.0',BUILD='2026-12-25',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
+const VERSION='0.81.1',BUILD='2026-12-25',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
 'use strict';
 /* =====================================================================
    TACTICAL COMBAT v0.2  (単一ファイル構成)
@@ -544,7 +544,7 @@ function issue(k,p){return A('issue',k,p,getSel().map(u=>u.id),pickRadius())}
 function issueCore(k,p){const sel=getSel(),info=ORDER_BY[k];if(!sel.length){toast('ユニットを選択してください');return false}if(info.needs&&!p)return false;
  const rad=pickRadius(),foe=p?unitAt(p,u=>u.team!==0&&seen(u),rad):null,friend=p?unitAt(p,u=>u.team===0&&!sel.includes(u),rad):null,bid=p?baseAt(p,Math.max(50,rad)):-1,slots=p?groupSlots(sel,p):null,port=bid>=0&&bases[bid].type==='港'?bases[bid]:null,ships=port?sel.filter(u=>cls(u)===4):[];if(ships.length)for(const[u,q]of groupSlots(ships,dockPt(port)))slots.set(u,q);let ok=0;
  for(const u of sel){let o=null;switch(k){
-  case'move':o={k,...slots.get(u)};break;
+  case'move':o={k,...slots.get(u),go:1};break;
   case'attack':o=foe&&canHit(u.i,foe.i)>0?{k,uid:foe.id}:{k,...(foe?{x:foe.x,y:foe.y}:slots.get(u))};break;
   case'defend':o=bid>=0?{k,bid}:{k,...slots.get(u)};break;
   case'capture':{let b=bid>=0?bid:nearestBaseIdx(p,B=>B.team!==0);if(b<0)break;o=bases[b].team===0?{k:'defend',bid:b}:{k,bid:b};break}
@@ -555,7 +555,8 @@ function issueCore(k,p){const sel=getSel(),info=ORDER_BY[k];if(!sel.length){toas
   if(o){setOrder(u,o);ok++}}
  if(!ok)toast(k==='board'?'空きのある輸送ユニット・空母を指定してください':k==='follow'?'追従する味方を指定してください':k==='capture'?'占領できる拠点がありません':'命令できません');else miniTimer=0;return ok>0}
 // 個別命令は自動撤退より優先。HPが撤退条件以下のときに命令した場合は、さらに最大HPの10%被弾するまで自動撤退を保留
-function setOrder(u,o){if(u.retreating){u.retreating=false;u.savedOrder=null}u.suppressHp=u.hp<=u.retreatAt*T[u.i][2]&&o.k!=='retreat'?u.hp-T[u.i][2]*.1:null;u.order=o;u.landed=false;clearDest(u);u.thinkT=0}
+const holdRetreat=u=>u.hp<=u.retreatAt*T[u.i][2]?u.hp-T[u.i][2]*.1:null;
+function setOrder(u,o){if(u.retreating){u.retreating=false;u.savedOrder=null}u.suppressHp=o.k!=='retreat'?holdRetreat(u):null;u.order=o;u.landed=false;clearDest(u);u.thinkT=0}
 function cmdButton(k){if(!getSel().length){toast('ユニットを選択してください');return}rallyPick=-1;if(!ORDER_BY[k].needs)issueAt(k,null);else pendingCmd=pendingCmd===k?null:k;refreshCmdbar()}
 function cyclePending(dir){if(!getSel().length){toast('ユニットを選択してください');return}const L=ORDERS.filter(o=>orderOk(o.k)),n=L.length;let k=pendingCmd?L.findIndex(o=>o.k===pendingCmd):(dir>0?-1:0);k=(k+dir+n)%n;pendingCmd=L[k].k;refreshCmdbar()}
 // 命令を出したら、種類によらず選択を外す（Shift を押しながらなら選んだまま続けて命令できる）
@@ -638,7 +639,7 @@ function globalOrderFor(u,ord=order){const foe=rivalOf(u.team);if(isLoader(u)&&(
  case'占領重視':{if(cls(u)===0){const k=assignCapture(u);return k>=0?{k:'capture',bid:k}:null}const f=nearestFriend(u,f=>cls(f)===0,1500);return f?{k:'follow',uid:f.id}:null}
  case'集合':{const S=selOf(u.team);return S&&S!==u&&S.team===u.team?{k:'follow',uid:S.id}:null}
  case'総撤退':return{k:'retreat'}}return null}
-// 0.25秒ごとの思考：優先順位 = 直接操作(思考しない) > 個別命令 > 自動撤退 > 全体指示 > 自律行動
+// 0.25秒ごとの思考：優先順位 = 直接操作(思考しない) > 移動命令(着くまで) > 自動撤退 > ほかの個別命令 > 全体指示 > 自律行動
 function think(u){if(u.wasDirect){u.wasDirect=false;clearDest(u)}if(u.team===NEU){if(typeof evThink==='function')evThink(u,u.order);return}checkRetreat(u);let o=effOrder(u);const go=u.team===0?order:net.role==='host'?side[u.team].order:'自由行動';if(o.k==='free'&&go!=='自由行動'){const q=globalOrderFor(u,go);if(q)o=q}if(o.k!=='retreat')u.landed=false;if(isLoader(u)&&(['free','hold','defend'].includes(o.k)||o.k==='move'&&arrived(u,o))&&carryWait(u)){u.tgt=T[u.i][3]?pickTarget(u,T[u.i][5])?.id??null:null;return}if(typeof evThink==='function'&&evThink(u,o))return;runOrder(u,o)}
 const arrived=(u,o)=>u.reached||dist(u,o)<(cls(u)===3?90:30);
 function runOrder(u,o){const t=T[u.i],R=(t[5]*sgMul(u.team,'range')),own=o===u.order,tgtIn=r=>{u.tgt=pickTarget(u,r)?.id??null};
@@ -767,7 +768,8 @@ function act(u,dt){const t=T[u.i],k=t[8],e=u.tgt!=null?unitMap.get(u.tgt):null;l
 
 // ---------- 7 撤退・修理 ----------
 function repairFacilityFor(u){const ty=REPAIR_AT[cls(u)];if(u.repairBid!=null){const b=bases[u.repairBid];if(b&&b.team===u.team&&ty.includes(b.type))return u.repairBid}let best=-1,bd=1e9;bases.forEach((b,k)=>{if(b.team===u.team&&ty.includes(b.type)){const d=dist(u,facPt(b,u));if(d<bd){bd=d;best=k}}});u.repairBid=best>=0?best:null;return best}
-function checkRetreat(u){if(u.retreating||!u.retreatAt||u.order.k==='retreat'||elapsed<(u.retreatCd||0))return;if(u.hp>u.retreatAt*T[u.i][2]){u.suppressHp=null;return}if(u.suppressHp!=null&&u.hp>=u.suppressHp)return;u.repairBid=null;if(repairFacilityFor(u)<0){u.retreatCd=elapsed+5;return}u.retreating=true;u.savedOrder=u.order;clearDest(u)}
+// 移動命令（go）は着くまで自動撤退しない。着いた時点で撤退条件以下なら、そこからさらに最大HPの10%被弾するまで保留
+function checkRetreat(u){if(u.order.go){if(!arrived(u,u.order))return;delete u.order.go;u.suppressHp=holdRetreat(u)}if(u.retreating||!u.retreatAt||u.order.k==='retreat'||elapsed<(u.retreatCd||0))return;if(u.hp>u.retreatAt*T[u.i][2]){u.suppressHp=null;return}if(u.suppressHp!=null&&u.hp>=u.suppressHp)return;u.repairBid=null;if(repairFacilityFor(u)<0){u.retreatCd=elapsed+5;return}u.retreating=true;u.savedOrder=u.order;clearDest(u)}
 function endRetreat(u,failed){u.retreating=false;u.order=u.savedOrder||{k:'free'};u.savedOrder=null;u.landed=false;clearDest(u);if(failed)u.retreatCd=elapsed+6}
 // 修理できる場所（自軍の対応する拠点。艦船は桟橋）にいるか
 const atRepair=u=>bases.some(b=>b.team===u.team&&REPAIR_AT[cls(u)].includes(b.type)&&dist(u,facPt(b,u))<(cls(u)===4?DOCK_R:55));

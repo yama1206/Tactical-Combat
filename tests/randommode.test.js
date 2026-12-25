@@ -35,11 +35,13 @@ try{
  // 選ぶ前に閉じても、同じ3択から再開
  const offer=await p.evaluate(()=>rnd.offer.join());await p.reload();await ready(p);await p.click('[onclick="rndMenu()"]');await p.click('[onclick="rndResume()"]');assert.equal(await p.evaluate(()=>rnd.offer.join()),offer);await p.locator('.rndPerks button').first().click();
  assert.deepEqual(await p.evaluate(()=>[rnd.n,Object.values(rnd.perks).join(),rnd.st.diff,localStorage.tcRunBest]),[2,'1','中級','1']);
+ // 1勝ごとに自軍の初期資金 +1,000（途中保存から続けても同じ）。今日の戦場は増えない
+ assert.deepEqual(await p.evaluate(()=>{const P=rnd.perks,o=[];rnd.perks={};rndApply();o.push(cfg.funds);rndBrief();o.push(panel.innerText.includes('初期資金 11,000'));const n=rnd.n;rnd.n=5;o.push(rndOwn().funds);rnd.kind='daily';o.push(rndOwn().funds);rnd.kind='run';rnd.n=n;rnd.perks=P;rndApply();return o}),[11000,true,14000,10000]);
  // 戦闘中に閉じても、同じ戦場の最初から
  const map2=await p.evaluate(()=>{formPicks=[0];rndStart();return rnd.st.def.t});await p.reload();await ready(p);assert.equal(await p.evaluate(()=>cfg.map),'峠');await p.evaluate(()=>{rndMenu();rndResume()});assert.equal(await p.evaluate(()=>rnd.st.def.t),map2);
  // 強化の効果
  const eff=await p.evaluate(()=>{rnd.shogun='binwan';rnd.perks={atk:2,def:1,spd:1,cost:1,inc:1,funds:2,slot:3,gauge:2};rnd.n=12;rnd.st.sg='binwan';rndApply();formPicks=[0];rndStart();const r={atk:sgUnit(0,'atk',0),def:sgMul(0,'def'),spd:sgUnit(0,'spd',3),price:price(3,0),foePrice:price(3,1),inc:sgMul(0,'inc'),funds:cfg.funds,cap:[capD(0),capD(1),cfg.cap],g:shog[0].g,foe:[sgMul(1,'atk'),sgMul(1,'def'),sgMul(1,'spd')]};shog[0].id='alicia';r.ali=sgUnit(0,'atk',0);return r});
- assert.deepEqual(eff,{atk:1.08**2,def:.93,spd:1.08,price:6400,foePrice:7000,inc:1.15,funds:16000,cap:[11,await p.evaluate(()=>rnd.st.cap),26],g:4,foe:[1.2,1/1.2,1],ali:1.2*1.08**2});
+ assert.deepEqual(eff,{atk:1.08**2,def:.93,spd:1.08,price:6400,foePrice:7000,inc:1.15,funds:27000,cap:[11,await p.evaluate(()=>rnd.st.cap),26],g:4,foe:[1.2,1/1.2,1],ali:1.2*1.08**2});
  // ---- 秘策 ----
  // 効果と代償（兵種ごと）、敵には効かない
  const card=await p.evaluate(()=>{const o={},go=(k,f)=>{rnd.shogun='binwan';rnd.perks=Object.fromEntries(k.map(x=>[x,1]));rnd.n=4;rnd.st=rndRunStage(4);rnd.st.sg='binwan';rndApply();formPicks=[0,3];rndStart();paused=true;o[k.join('+')]=f();running=false};
@@ -52,7 +54,7 @@ try{
   go(['field'],()=>{const u=units.find(u=>u.team===0&&u.i===3),c=money[0];u.hp=100;for(let k=0;k<150;k++)rndTick(.05);const a=u.hp;for(let k=0;k<30;k++)rndTick(.05);const b=u.hp;u.hp-=5;rndTick(.05);const d=u.hp;for(let k=0;k<100;k++)rndTick(.05);return[a,b>100,u.hp===d,money[0]===c,sgMul(0,'rep')]});
   go(['boom'],()=>{const u=units.find(u=>u.team===0),e=units.find(u=>u.team===1&&!isAir(u)),f=units.find(v=>v.team===0&&v!==u);f.x=e.x=u.x+20;f.y=e.y=u.y;e.hp=T[e.i][2];const h=e.hp,g=f.hp;u.hp=0;rndTick(.05);const once=e.hp;rndTick(.05);return[e.hp<h,once===e.hp,f.hp===g]});
   return o});
- assert.deepEqual(card,{swarm:[500,9800,12000,1000,1.4,1,12,24],armor:[10800,4000,1.2,.8,1],wings:[10000,7000,1.3,.85,1],elite:[1.5,.7,4,7],blitz:[1.4,2,1.3],glass:[1.6,1.35,1],snipe:[1.3,.9],rush:[20000,.5,1],order:[3,1,.9],fort:[.4,1,1,true],loot:[true,.6],field:[100,true,true,true,.4],boom:[true,true,true]});
+ assert.deepEqual(card,{swarm:[500,9800,12000,1000,1.4,1,12,24],armor:[10800,4000,1.2,.8,1],wings:[10000,7000,1.3,.85,1],elite:[1.5,.7,4,7],blitz:[1.4,2,1.3],glass:[1.6,1.35,1],snipe:[1.3,.9],rush:[23000,.5,1],order:[3,1,.9],fort:[.4,1,1,true],loot:[true,.6],field:[100,true,true,true,.4],boom:[true,true,true]});
  // 詰まない：4枚までのどの組み合わせでも、歩兵は元の値段以下、収入・占領は止まらず、出撃枠は4以上
  assert.deepEqual(await p.evaluate(()=>{const C=Object.keys(RND_PERKS).filter(k=>RND_PERKS[k].card),bad=[];running=true;const f=(a,i)=>{if(a.length){rnd.perks=Object.fromEntries(a.map(k=>[k,1]));const o=rndOwn();if(price(0,0)>1000||sgMul(0,'inc')<.4||sgMul(0,'cap')<1||o.deploy<4||o.funds<10000||sgUnit(0,'spd',0)<.6||sgUnit(0,'atk',0)<.6||Object.keys(rnd.perks).some(k=>a.includes(RND_PERKS[k].no)))if(!(a.includes('loot')&&a.includes('rush')))bad.push(a.join())}if(a.length<RND_CARD_MAX)for(let j=i;j<C.length;j++)f([...a,C[j]],j+1)};f([],0);running=false;return bad}),[]);
  // 3択：秘策は1つ（3勝ごとに2つ）、必ず普通の強化も出る。4枚で打ち止め、相反する2つは出ない

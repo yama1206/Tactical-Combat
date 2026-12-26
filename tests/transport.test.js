@@ -8,7 +8,7 @@ const open=async(o={viewport:{width:1280,height:800}})=>{const p=await browser.n
 const partSim=async()=>{const page=await open();const R=await page.evaluate(()=>{const out={};cfg.fog=false;cfg.funds=200000;cfg.deploy=16;cfg.cap=36;
  const step=(sec,f)=>{for(let k=0;k<sec*30&&running;k++){update(1/30);if(f)f(k)}};
  const setup=(...L)=>{cfg.map='海岸線の攻防';start(true,[0]);money[1]=1e6;shog.forEach(s=>s.id='binwan');units=[];unitMap=new Map();mode='command';selected=null;chosen=[];paused=false;return L.map(([i,t,x,y])=>{const u=spawn(i,t,x,y);u.order={k:'hold',x,y};u.retreatAt=0;return u})};
- out.data=[[14,5000],[15,7000],[16,10000],[17,30000]].every(([i,c])=>T[i][1]===c)&&[14,15,16].every(i=>T[i][3]===0)&&canHit(17,7)>0&&canHit(17,8)>0&&[0,3,12].every(i=>!canHit(17,i))&&Math.min(...[10,11,12,16,17].map(i=>T[i][4]))>T[13][4];
+ out.data=[[14,5000],[15,7000],[16,10000],[17,30000]].every(([i,c])=>T[i][1]===c)&&[14,15,16].every(i=>T[i][3]===T[2][3]&&T[i][5]===T[2][5]&&T[i][6]===T[2][6])&&canHit(17,7)>0&&canHit(17,8)>0&&[0,3,12].every(i=>!canHit(17,i))&&Math.min(...[10,11,12,16,17].map(i=>T[i][4]))>T[13][4];
  out.fac=facType(14)==='工場'&&facType(15)==='空港'&&facType(16)==='港'&&facType(17)==='港';
  // 輸送船のランプ：岸へ向いて止まると出る、沖向き・移動中は収納
  {const y0=(()=>{setup();for(let y=100;y<H-150;y+=10)if(groundAt(2000,y)===6&&groundAt(2000,y+70)!==6)return y})(),run=(u,f)=>{for(let k=0;k<60;k++){elapsed+=1/30;f&&f(k);rampOut(u)}return u.rmp},u={x:2000,y:y0,hull:Math.PI/2};out.ramp=run(u)===1&&(u.hull=-Math.PI/2,run(u)===0)&&(u.hull=Math.PI/2,run(u,k=>u.x+=2)===0)}
@@ -24,7 +24,7 @@ const partSim=async()=>{const page=await open();const R=await page.evaluate(()=>
  [c,a,b]=setup([17,0,1200,200],[8,0,1230,220],[7,0,1170,200]);out.cv=A('load',c.id)===2;out.deck=JSON.stringify(deckOf(c).sort())==='[7,8]';step(3);out.launch=A('unload',c.id)===2&&deckOf(c).length===0;const x0=a.x,y0=a.y;step(2);out.fly=Math.hypot(a.x-x0,a.y-y0)>20;
  // 対空だけ弱く撃つ
  [c,a]=setup([17,0,1200,200],[7,1,1200,330]);a.cd=99;step(4);out.aa=a.hp<T[7][2]&&a.hp>0;[c,a]=setup([17,0,1200,200],[12,1,1400,200]);a.cd=99;step(4);out.noShip=a.hp===T[12][2];
- [c,a]=setup([14,0,1200,1100],[0,1,1260,1100]);a.cd=99;selected=c;mode='direct';out.unarmed=shoot(c,0)===false;mode='command';selected=null;
+ [c,a]=setup([14,0,1200,1100],[0,1,1260,1100]);a.cd=99;selected=c;mode='direct';out.armed=shoot(c,0)===true;mode='command';selected=null;
  // 撃破されると一緒に失われる
  [c,a,b]=setup([14,0,1200,1100],[0,0,1230,1100],[0,0,1170,1100]);spawn(0,0,300,1200);A('load',c.id);const L0=(BR[0][0]?.loss)||0;c.hp=0;step(.1);out.lost=units.length===1&&(BR[0][0]?.loss)===L0+2;
  // 命令：離れた歩兵が輸送車へ乗り、指定地点で降りる

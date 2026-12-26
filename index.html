@@ -119,7 +119,7 @@ body.stopped::after{content:'';position:fixed;inset:0;border:3px solid #ffdf70cc
 .musicBy{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px}.songList{list-style:none;margin:0;padding:0;text-align:left}.songList li{display:flex;flex-wrap:wrap;gap:0 10px;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff22}.songList small{opacity:.8}#panel .creditLink{color:#9fd4ff}#panel .songList a{display:inline-flex;align-items:center;min-height:44px}
 </style></head><body><canvas id="c"></canvas><div id="hud"><span id="stats"><span>資金 <b id="hudMoney"></b></span><span id="hudCount"></span><span id="hudTime"></span><span id="hudMode"></span></span><button id="modeBtn" onclick="switchMode()" style="display:none">指揮へ</button><button id="cycleBtn" onclick="cycle()" style="display:none">切替</button><button class="stopBtn" onclick="toggleStop()" style="display:none">停止</button><button id="spdBtn" onclick="toggleSpdPick()" style="display:none" aria-label="ゲームスピード">1倍</button><button onclick="orders()">全体指示</button><button onclick="menu()">メニュー</button><button id="swapBtn" onclick="swapPanel()" style="display:none">交代</button><button id="loadBtn" class="cargoBtn" onclick="loadUse()" style="display:none">乗せる</button><button id="unloadBtn" class="cargoBtn" onclick="unloadUse()" style="display:none">降ろす</button><button id="skillBtn" onclick="A('skill')" style="display:none"><span id="skillTxt"></span></button></div><canvas id="mini"></canvas><div id="miniWrap"><button id="miniBtn" onclick="setMini(!miniOpen)" aria-label="ミニマップを開く" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="m"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></g><path class="x" d="M5 5l14 14M19 5L5 19"/></svg></button></div><div id="capWrap"><div id="spdPick" role="group" aria-label="ゲームスピード"></div><button id="capBtn" onclick="capGo()"><i>!</i><span><b id="capName"></b><small id="capPct"></small></span></button><button id="evBtn" onclick="evGo()"><i></i><span><b id="evName"></b><small id="evSub"></small></span></button></div><div id="bossBar" role="status"></div><div id="cmdbar"></div><div id="guide"></div><div id="touch"><div class="stick" id="left"><i></i></div><div class="stick" id="right"><i></i></div></div><div id="panel"></div><div id="sgFace" aria-hidden="true"></div><div id="sgBanner" role="status"></div><div id="toast"></div><div id="tut"></div><script>
 // バージョン：更新（プッシュ）のたびに VERSION と BUILD を上げ、CHANGELOG の見出しにも同じ番号を書く。画像URLにも付けてキャッシュを避ける
-const VERSION='0.81.2',BUILD='2026-12-25',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
+const VERSION='0.82.0',BUILD='2026-12-27',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
 'use strict';
 /* =====================================================================
    TACTICAL COMBAT v0.2  (単一ファイル構成)
@@ -137,8 +137,8 @@ let nextId=1,seed=1,unitMap=new Map(),pendingCmd=null,multiSelect=false,rallyPic
 let cfg={cap:20,deploy:8,funds:10000,income:1000,interval:60,volume:70,bgm:60,sfx:80,mute:false,shake:50,dead:15,sens:50,quality:'高',view:'斜め',fog:false,map:'河川',difficulty:'中級',repair:2,retreat:25,shogun:'nekketsu',foeShogun:'random',shogun3:'random',shogun4:'random',teams:2,speed:1,killSlow:true,events:true};
 try{Object.assign(cfg,JSON.parse(localStorage.tc||'{}'));if(!localStorage.tcIncome60){cfg.interval=60;localStorage.tc=JSON.stringify(cfg);localStorage.tcIncome60='1'}if(!localStorage.tcDeploy4){cfg.funds=10000;cfg.cap=10;cfg.deploy=4;localStorage.tc=JSON.stringify(cfg);localStorage.tcDeploy4='1'}if(!localStorage.tcDeploy8){cfg.deploy=8;cfg.cap=20;localStorage.tc=JSON.stringify(cfg);localStorage.tcDeploy8='1'}}catch{}
 // 兵種: 名前,価格,HP,攻撃,速度,射程,攻撃間隔,生産秒,区分(0歩兵/1車両/2ヘリ/3飛行機/4艦船)。M=相性倍率[歩兵,車両,ヘリ,飛行機,巡視艇,駆逐艦,戦艦,潜水艦,輸送船,空母]（省略=0、攻撃不可）。艦船は 駆逐艦→潜水艦→戦艦→駆逐艦 の三すくみ
-const T=[['歩兵',1000,120,8,45,100,.4,8,0],['対戦車歩兵',3000,120,35,40,180,2,15,0],['偵察車',4000,180,15,120,150,.3,15,1],['軽戦車',7000,300,50,90,220,1.5,22,1],['重戦車',18000,650,120,40,250,3,45,1],['自走砲',9000,150,100,45,500,4,30,1],['対空車両',8000,250,20,80,300,.3,22,1],['戦闘ヘリ',12000,250,60,130,230,1.5,30,2],['戦闘機',20000,300,100,220,300,1,45,3],['爆撃機',22000,400,200,160,100,5,52,3],['巡視艇',5000,200,18,110,220,.3,18,4],['駆逐艦',14000,420,55,75,300,1.5,34,4],['戦艦',28000,900,140,35,640,4,60,4],['潜水艦',16000,250,130,25,240,3.5,38,4],['輸送車',5000,200,0,100,0,1,15,1],['輸送ヘリ',7000,180,0,140,0,1,20,2],['輸送船',10000,350,0,60,0,1,28,4],['空母',30000,900,15,40,260,.4,60,4]],M=[[1,.1,.1,0],[.5,1,0,0,.8,.5,.5,.6,.8,.5],[2,.3,.25,0],[1.5,1,0,0,.8,.5,.4,.6,.8,.4],[1.5,1,0,0,1,.8,.7,.8,1,.7],[1,1,0,0,.8,.8,.8,.8,.8,.8],[1.5,.25,2,2],[1.5,1,.5,0,1.2,.6,.8,1.2,1.2,.8],[0,0,1.5,1],[1.5,1.5,0,0,1.5,1.5,1.7,1.5,1.5,1.7],
- [1.5,.3,.5,.4,.8,.25,.15,.6,.6,.15],[.8,.7,1.6,1.4,1.5,1,.5,1.6,1.5,.6],[1,1,0,0,1,1.6,1,.3,1,1],[0,0,0,0,.8,.6,2.2,.8,1.6,2.2],[],[],[],[0,0,.8,.7]];
+const T=[['歩兵',1000,120,8,45,100,.4,8,0],['対戦車歩兵',3000,120,35,40,180,2,15,0],['偵察車',4000,180,15,120,150,.3,15,1],['軽戦車',7000,300,50,90,220,1.5,22,1],['重戦車',18000,650,120,40,250,3,45,1],['自走砲',9000,220,130,45,500,4,30,1],['対空車両',8000,250,20,80,300,.3,22,1],['戦闘ヘリ',12000,250,60,130,230,1.5,30,2],['戦闘機',20000,300,100,220,300,1,45,3],['爆撃機',22000,400,200,160,100,5,52,3],['巡視艇',5000,200,18,110,220,.3,18,4],['駆逐艦',14000,420,55,75,300,1.5,34,4],['戦艦',28000,900,140,35,640,4,60,4],['潜水艦',16000,250,130,25,240,3.5,38,4],['輸送車',5000,200,15,100,150,.3,15,1],['輸送ヘリ',7000,180,15,140,150,.3,20,2],['輸送船',10000,350,15,60,150,.3,28,4],['空母',30000,900,15,40,260,.4,60,4]],M=[[1,.1,.1,0],[.5,1,0,0,.8,.5,.5,.6,.8,.5],[2,.3,.25,0],[1.5,1,0,0,.8,.5,.4,.6,.8,.4],[1.5,1,0,0,1,.8,.7,.8,1,.7],[1,1,0,0,.8,.8,.8,.8,.8,.8],[1.5,.25,2,2],[1.5,1,.5,0,1.2,.6,.8,1.2,1.2,.8],[0,0,1.5,1],[1.5,1.5,0,0,1.5,1.5,1.7,1.5,1.5,1.7],
+ [1.5,.3,.5,.4,.8,.25,.15,.6,.6,.15],[.8,.7,1.6,1.4,1.5,1,.5,1.6,1.5,.6],[1,1,0,0,1,1.6,1,.3,1,1],[0,0,0,0,.8,.6,2.2,.8,1.6,2.2],[2,.3,.25,0],[2,.3,.25,0],[1.5,.3,.5,.4,.8,.25,.15,.6,.6,.15],[0,0,.8,.7]];
 // 艦船（v0.40.0）：海（地面6）だけを進む。r=当たり判定 len/w=見た目の長さと幅 turn=旋回の速さ(ラジアン/秒)
 const SHIP={10:{r:11,len:46,w:19,turn:3.2},11:{r:16,len:86,w:19,turn:1.9},12:{r:22,len:130,w:26,turn:1},13:{r:13,len:68,w:17,turn:1.6},16:{r:17,len:92,w:28,turn:1.5},17:{r:24,len:152,w:40,turn:.9}},SUB=13,CV=17,DOCK_R=130;
 // 輸送（v0.44.0）：載せられる区分・上限・乗り降りできる距離
@@ -159,8 +159,8 @@ const RETREAT_OPTS=[[10,'HP10%以下'],[25,'HP25%以下'],[50,'HP50%以下'],[0,
 const AFTER_OPTS=[['free','自由行動'],['defend','拠点防衛'],['front','前線へ移動'],['rally','指定地点へ移動'],['follow','操作ユニットに追従']];
 const REPAIR_AT=[['都市','司令部'],['工場','都市'],['空港'],['空港'],['港']];
 // AI用: 兵種ごとの標的優先度[歩兵,車両,ヘリ,飛行機,艦船] / 交戦距離 / 視界
-const PRIO=[[1.5,.2,.3,0,0],[.6,3,0,0,1],[3,.5,.5,0,0],[1,1.6,0,0,.7],[1,2,0,0,.8],[1.2,1.5,0,0,1],[1,.3,4,4,0],[1.2,1.5,.6,0,1.3],[0,0,1.2,1.6,0],[1,1,0,0,1.5],[1.4,.3,.6,.4,1],[.7,.7,1.8,1.6,1.8],[1,1.4,0,0,1.6],[0,0,0,0,1],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,1,1,0]];
-const ENGAGE=[300,350,450,420,380,500,380,500,700,900,450,500,740,500,0,0,0,260],VISION=[260,280,420,300,300,260,320,340,380,340,400,360,340,280,300,320,320,380],FOREST_SEE=110,SORTIE_T=5,REVEAL_T=2,MEMORY_T=15;// 森の中の地上ユニットは FOREST_SEE 以内でしか見えない（発砲後 REVEAL_T 秒は通常どおり）。CPUは最後に見た位置を MEMORY_T 秒覚える
+const PRIO=[[1.5,.2,.3,0,0],[.6,3,0,0,1],[3,.5,.5,0,0],[1,1.6,0,0,.7],[1,2,0,0,.8],[1.2,1.5,0,0,1],[1,.3,4,4,0],[1.2,1.5,.6,0,1.3],[0,0,1.2,1.6,0],[1,1,0,0,1.5],[1.4,.3,.6,.4,1],[.7,.7,1.8,1.6,1.8],[1,1.4,0,0,1.6],[0,0,0,0,1],[3,.5,.5,0,0],[3,.5,.5,0,0],[1.4,.3,.6,.4,1],[0,0,1,1,0]];
+const ENGAGE=[300,350,450,420,380,500,380,500,700,900,450,500,740,500,260,260,300,260],VISION=[260,280,420,300,300,260,320,340,380,340,400,360,340,280,300,320,320,380],FOREST_SEE=110,SORTIE_T=5,REVEAL_T=2,MEMORY_T=15;// 森の中の地上ユニットは FOREST_SEE 以内でしか見えない（発砲後 REVEAL_T 秒は通常どおり）。CPUは最後に見た位置を MEMORY_T 秒覚える
 // 試合中のイベント（events.js）。ev=進行中のイベント、NEU=中立部隊の軍番号
 let ev=null;const NEU=9,evStorm=()=>!!ev&&ev.k==='storm'&&ev.on;
 const lastSeen=[new Map(),new Map(),new Map(),new Map()];
@@ -521,7 +521,7 @@ function carryBehavior(u,F,flee){const cg=u.cargo||[],cpu=isCpuUnit(u),ship=cls(
   if(!ship&&cg.length<2&&elapsed-(u.loadAt||0)<6){const v=near(u,carryClients(u,260));if(v){if(loadNear(u,v)){const at=u.loadAt;board(u,v);u.loadAt=at}else setDest(u,v.x,v.y,15);return}}
   let b;if(ship)b=near(u,bases.filter(b=>b.team!==u.team&&b.type!=='司令部'&&dist(b,seaNear(b)||{x:-9e3,y:0})<300).sort((a,b)=>(b.team>=0)-(a.team>=0)));else{const f=cg[0];if(f.capBid!=null&&bases[f.capBid]?.team===u.team)f.capBid=null;const k=assignCapture(f);b=bases[k]}
   b=b||near(u,bases.filter(b=>b.team===u.team));if(!b)return;const p=ship?seaNear(b)||u:b;if(dist(u,p)<(ship?70:120)&&unload(u,b))return;setDest(u,p.x,p.y,ship?25:30);return}
- if(danger&&!ship){flee(danger);u.tgt=null;return}
+ if(danger&&!ship){flee(danger);return}
  if(ship){const port=near(u,bases.filter(b=>b.type==='港'&&b.team===u.team));if(!port)return clearDest(u);const D=dockPt(port);
   if(cpu&&dist(u,D)<200&&elapsed>(u.callT||0)){u.callT=elapsed+15;units.filter(v=>canCarry(u,v)&&v.i!==14&&v.order.k==='free'&&!v.retreating&&!isDirect(v)&&dist(v,D)<600).sort((a,b)=>dist(a,D)-dist(b,D)).slice(0,2).forEach(v=>{v.order={k:'board',uid:u.id,t:elapsed+40}})}
   setDest(u,D.x,D.y,60);return}
@@ -584,7 +584,7 @@ const clusterCount=(e,r)=>units.reduce((n,v)=>n+(v!==e&&v.team===e.team&&!isAir(
 function pickTarget(u,maxD,C,cr,min=0){let best=null,bs=Infinity;u.cpuF=isCpuUnit(u)?diff().focus:0;for(const e of units){if(e.team===u.team||e.hp<=0||e.shut||!visTo(u.team,e))continue;const ek=T[e.i][8];if(!canHit(u.i,e.i)||u.i===9&&bombPending(u,e)>=e.hp)continue;const d=dist(u,e);if(d>maxD||d<min||(C&&dist(C,e)>cr))continue;
   // 海と陸をまたぐ相手は、射程まで近づけるときだけ狙う
   if((ek===4)!==(cls(u)===4)&&!isAir(u)&&!isAir(e)){const R=T[u.i][5]*sgMul(u.team,'range');if(d>R&&(ek===4||dist(seaNear(e)||u,e)>R*.9))continue}
-  let p=PRIO[u.i][ek];if(ek===4)p*=canHit(u.i,e.i);if(ek===0&&bases.some(b=>b.team===u.team&&isFac(b)&&sealer(b,e)))p*=2.5;if(u.i===3&&e.i===5)p*=2;if(u.i===7&&units.some(v=>v.team===e.team&&v.i===6&&dist(v,e)<300))p*=.4;if(u.i===9)p*=1+clusterCount(e,70);if(e.id===u.tgt)p*=1.3;if(e.bs===1)p*=5;if(u.cpuF)p*=1+u.cpuF*clamp(1-e.hp/T[e.i][2],0,1);if(p<=0)continue;const s=d/p;if(s<bs){bs=s;best=e}}return best}
+  let p=PRIO[u.i][ek];if(ek===4)p*=canHit(u.i,e.i);if(ek===0&&bases.some(b=>b.team===u.team&&isFac(b)&&sealer(b,e)))p*=2.5;if(u.i===3&&e.i===5)p*=2;if(u.i===7&&units.some(v=>v.team===e.team&&v.i===6&&dist(v,e)<300))p*=.4;if(u.i===9)p*=1+clusterCount(e,70);if(e.id===u.tgt)p*=1.3;if(isCpuUnit(u)&&e.coordBy?.[u.team]!=null&&e.coordBy[u.team]!==u.id)p*=1.22;if(e.bs===1)p*=5;if(u.cpuF)p*=1+u.cpuF*clamp(1-e.hp/T[e.i][2],0,1);if(p<=0)continue;const s=d/p;if(s<bs){bs=s;best=e}}return best}
 function bestCluster(team){let best=null,bn=-1;for(const e of units){if(e.team===team||isAir(e)||e.i===SUB||!visTo(team,e))continue;const n=clusterCount(e,70);if(n>bn){bn=n;best=e}}return best?{x:best.x,y:best.y}:null}
 function segClear(a,b){for(const o of terrain){if(o.hp<=0||o.forest)continue;const vx=b.x-a.x,vy=b.y-a.y,l2=vx*vx+vy*vy||1,t=clamp(((o.x-a.x)*vx+(o.y-a.y)*vy)/l2,0,1);if(Math.hypot(a.x+vx*t-o.x,a.y+vy*t-o.y)<o.r-2)return false}return true}
 // 遮蔽物の脇（射線は通る位置）を探す：歩兵・対戦車歩兵用
@@ -737,6 +737,30 @@ function shipBehavior(u,F){const port=near(u,bases.filter(b=>b.type==='港'&&b.t
  if(u.i===11){const v=nearestFriend(u,f=>f.i===12,900);p=v?{x:v.x+F.dx*90,y:v.y+F.dy*90}:port?dockPt(port):coast}
  else if(u.i===SUB)p=port?dockPt(port):coast;
  const q=clampPt({x:p.x+s.x,y:p.y+s.y});setDest(u,q.x,q.y,tol)}
+// 自由行動のCPU部隊は短い間隔で味方の役割と交戦状況を共有する。
+// 個別命令と直接操作には介入しない。
+let coordAt=-1,coordUnits=null;
+function coordRefresh(){
+ if(coordUnits===units&&elapsed<coordAt)return;
+ coordUnits=units;coordAt=elapsed+.75;
+ for(const u of units){u.coordBy=null}
+ for(const u of units){if(u.hp<=0||u.tgt==null||u.order.k!=='free')continue;
+  const e=unitMap.get(u.tgt);if(!e||e.hp<=0||!visTo(u.team,e))continue;
+  if(!e.coordBy)e.coordBy={};e.coordBy[u.team]=u.id;
+ }
+}
+function coordinatedPlan(u,F){
+ if(training||!isCpuUnit(u)||u.order.k!=='free'||u.retreating||u.team===NEU)return false;
+ // 自走砲・輸送役の近くに敵がいる場合、戦車と対空車両が護衛する。
+ if(![3,4,6].includes(u.i))return false;
+ const v=nearestFriend(u,f=>f.hp>0&&(f.i===5||isLoader(f))&&!f.retreating&&f.order.k==='free',650);
+ if(!v)return false;
+ const e=nearestEnemy(v,f=>canHit(f.i,v.i)>0,360);
+ if(!e||dist(u,e)>T[u.i][5]*sgMul(u.team,'range')+100)return false;
+ const s=slot(u.id,35),p=clampPt({x:v.x+(e.x-v.x)*.35+s.x,y:v.y+(e.y-v.y)*.35+s.y});
+ u.tgt=pickTarget(u,T[u.i][5]*sgMul(u.team,'range'))?.id??null;
+ setDest(u,p.x,p.y,20);return true;
+}
 // 自律行動：兵種ごとの役割に応じた位置取り
 function autoBehavior(u){const t=T[u.i],R=(t[5]*sgMul(u.team,'range')),F=front[u.team]||{x:W/2,y:H/2,dx:dirX(u.team,u.x),dy:0,fx:W/2,fy:H/2};
  const plan=cpuDoctrine(u);if(plan?.key==='repair'&&cpuHoldPlan(u,plan,F))return;
@@ -747,6 +771,7 @@ function autoBehavior(u){const t=T[u.i],R=(t[5]*sgMul(u.team,'range')),F=front[u
  if(u.i===10){const v=nearestEnemy(u,e=>e.i===11||e.i===12,u.hp<t[2]*.5?330:250);if(v){flee(v);return}}// 巡視艇：駆逐艦・戦艦からは離れる
  if(u.i===5){const v=nearestEnemy(u,e=>cls(e)<2||e.i===7,260);if(v){flee(v);return}}// 自走砲：接近を回避
  if(plan?.key==='guard'&&cpuHoldPlan(u,plan,F))return;
+ if(coordinatedPlan(u,F))return;
  const e=pickTarget(u,ENGAGE[u.i]);if(e){u.tgt=e.id;engagePos(u,e);return}u.tgt=null;if(cls(u)===4){shipBehavior(u,F);return}if(plan&&cpuAdvancePlan(u,plan,F))return;
  let p,tol=24,wait=u.i===1||u.i===5;const sd=u.id%2?1:-1,px=-F.dy*sd,py=F.dx*sd,s=slot(u.id,spacing(u)*1.5);
  switch(u.i){
@@ -975,7 +1000,7 @@ let sealWin=false;
 function sealedOut(t){if(tut||units.some(u=>u.team===t))return false;const f=bases.filter(b=>b.team===t&&isFac(b));return f.length>0&&f.every(sealed)}
 // 敗北判定：司令部占領、全封鎖、または出撃中0体かつ（倉庫・生産予約から出撃できる施設が無く、購入もできない）
 function teamAlive(t){if(sealedOut(t))return false;if(units.some(u=>u.team===t)||incoming.some(s=>s.team===t))return true;const fac=ty=>bases.some(b=>b.team===t&&b.type===ty);if(reserve[t].concat(queue.filter(q=>q.team===t)).some(r=>fac(facType(r.i))))return true;return(fac('工場')||fac('空港')?money[t]>=1000:fac('港')&&money[t]>=price(10,t))&&rosterCount(t)<capR(t)}
-function update(dt){elapsed+=dt;if(typeof evTick==='function')evTick(dt);netRD=net.role==='host'?remoteDirect():null;for(const b of bases)if(b.team>=0)money[b.team]+=dt*Math.round(cfg.income*(cpuTeam(b.team)&&!training?diff().income:1)*sgMul(b.team,'inc'))/Math.max(1,cfg.interval);
+function update(dt){elapsed+=dt;coordRefresh();if(typeof evTick==='function')evTick(dt);netRD=net.role==='host'?remoteDirect():null;for(const b of bases)if(b.team>=0)money[b.team]+=dt*Math.round(cfg.income*(cpuTeam(b.team)&&!training?diff().income:1)*sgMul(b.team,'inc'))/Math.max(1,cfg.interval);
  sgTick(dt);
  enemyTimer+=dt;if(enemyTimer>diff().buy){enemyTimer=0;if(!training)for(const t of alive())if(cpuTeam(t))cpuBuy(t)}
  tickProduction(dt);sortieTick(dt);for(const t of alive())for(const r of reserve[t]){repairTick(r,dt,t)}

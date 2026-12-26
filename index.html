@@ -123,7 +123,7 @@ body.stopped::after{content:'';position:fixed;inset:0;border:3px solid #ffdf70cc
 #panel .textEntry small{align-self:flex-end;line-height:1.4}
 </style></head><body><canvas id="c"></canvas><div id="hud"><span id="stats"><span>資金 <b id="hudMoney"></b></span><span id="hudCount"></span><span id="hudTime"></span><span id="hudMode"></span></span><button id="modeBtn" onclick="switchMode()" style="display:none">指揮へ</button><button id="cycleBtn" onclick="cycle()" style="display:none">切替</button><button class="stopBtn" onclick="toggleStop()" style="display:none">停止</button><button id="spdBtn" onclick="toggleSpdPick()" style="display:none" aria-label="ゲームスピード">1倍</button><button onclick="orders()">全体指示</button><button onclick="menu()">メニュー</button><button id="swapBtn" onclick="swapPanel()" style="display:none">交代</button><button id="loadBtn" class="cargoBtn" onclick="loadUse()" style="display:none">乗せる</button><button id="unloadBtn" class="cargoBtn" onclick="unloadUse()" style="display:none">降ろす</button><button id="skillBtn" onclick="A('skill')" style="display:none"><span id="skillTxt"></span></button></div><canvas id="mini"></canvas><div id="miniWrap"><button id="miniBtn" onclick="setMini(!miniOpen)" aria-label="ミニマップを開く" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="m"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></g><path class="x" d="M5 5l14 14M19 5L5 19"/></svg></button></div><div id="capWrap"><div id="spdPick" role="group" aria-label="ゲームスピード"></div><button id="capBtn" onclick="capGo()"><i>!</i><span><b id="capName"></b><small id="capPct"></small></span></button><button id="evBtn" onclick="evGo()"><i></i><span><b id="evName"></b><small id="evSub"></small></span></button></div><div id="bossBar" role="status"></div><div id="cmdbar"></div><div id="guide"></div><div id="touch"><div class="stick" id="left"><i></i></div><div class="stick" id="right"><i></i></div></div><div id="panel"></div><div id="sgFace" aria-hidden="true"></div><div id="sgBanner" role="status"></div><div id="toast"></div><div id="tut"></div><script>
 // バージョン：更新（プッシュ）のたびに VERSION と BUILD を上げ、CHANGELOG の見出しにも同じ番号を書く。画像URLにも付けてキャッシュを避ける
-const VERSION='0.82.3',BUILD='2026-12-27',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
+const VERSION='0.82.4',BUILD='2026-12-27',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
 'use strict';
 /* =====================================================================
    TACTICAL COMBAT v0.2  (単一ファイル構成)
@@ -854,14 +854,28 @@ function tickProduction(dt){const working=new Set();for(const q of[...queue]){co
   else{queue.splice(queue.indexOf(q),1);reserve[q.team].push(resEntry(q.i,T[q.i][2],0,q.team===0||net.role?cfg.retreat/100:diff().retreat,null,q.pl));notify(q.team,T[q.i][0]+'を倉庫へ格納しました')}}
  bases.forEach((b,k)=>{if(b.team<0||!(b.repeat>=0||b.auto)||queue.some(q=>q.bid===k))return;const i=b.repeat>=0?b.repeat:autoPick(b.team,b.type);if(i>=0&&!(b.team>0&&!net.role&&sealed(b)&&bases.some(o=>o!==b&&o.team===b.team&&o.type===b.type&&!sealed(o)))){const sv=actorPl;actorPl=b.setBy;try{buy(i,b.team,k)}finally{actorPl=sv}}})}
 // CPUの生産：難易度に応じて「相手に合わせた兵種」か「でたらめ」を選ぶ
-function cpuBuy(t){const D=diff();let i=-1;if(rand()<D.smart){const air=bases.some(b=>b.team===t&&b.type==='空港'),pk=ty=>autoPick(t,ty);i=air&&rand()<.3?pk('空港'):-1;if(i<0&&bases.some(b=>b.team===t&&b.type==='港')&&rand()<.35)i=pk('港');if(i<0)i=pk('工場');if(i<0&&air)i=pk('空港')}if(i<0){const L=T.map((_,k)=>k).filter(k=>unitOk(k)&&!(CARRY[k]&&units.some(u=>u.team===t&&u.i===k)));i=L[Math.floor(rand()*L.length)]}return buy(i,t)}
-function autoPick(team,type){const foe=units.filter(u=>u.team!==team),mine=units.filter(u=>u.team===team).concat(reserve[team],queue.filter(q=>q.team===team)),n=(a,f)=>a.filter(f).length,has=i=>n(mine,u=>u.i===i),eAir=n(foe,isAir),eVeh=n(foe,u=>T[u.i][8]===1);let wish;
+// CPUは欲しい兵種を決めてから資金を確認する。資金不足では次回も同じ兵種を待つ。
+const cpuSave=new Map();
+function cpuBuy(t){const D=diff(),fac=ty=>bases.some(b=>b.team===t&&b.type===ty&&!sealed(b));
+ let i=cpuSave.get(t);
+ if(i!=null&&(!T[i]||!unitOk(i)||!fac(facType(i)))){cpuSave.delete(t);i=null}
+ if(i==null&&rand()<D.smart){
+  const types=['工場','空港','港'].filter(fac);
+  if(types.length){const ty=types[Math.floor(rand()*types.length)];i=autoPick(t,ty,true)}
+  if(i>=0){cpuSave.set(t,i)}else return 'wait';
+ }
+ if(i==null){const L=T.map((_,k)=>k).filter(k=>unitOk(k)&&fac(facType(k))&&!(CARRY[k]&&units.some(u=>u.team===t&&u.i===k))&&price(k,t)<=money[t]);
+  if(!L.length)return 'wait';i=L[Math.floor(rand()*L.length)]}
+ if(money[t]<price(i,t)||rosterCount(t)>=capR(t))return 'wait';
+ const r=buy(i,t);if(r==='ok'||r==='nofac')cpuSave.delete(t);return r
+}
+function autoPick(team,type,saveFor=false){const foe=units.filter(u=>u.team!==team),mine=units.filter(u=>u.team===team).concat(reserve[team],queue.filter(q=>q.team===team)),n=(a,f)=>a.filter(f).length,has=i=>n(mine,u=>u.i===i),eAir=n(foe,isAir),eVeh=n(foe,u=>T[u.i][8]===1);let wish;
  if(type==='港'){const f=i=>n(foe,u=>u.i===i&&visTo(team,u))-has({11:12,12:13,13:11}[i]);// 見えている敵艦へ、三すくみで強い艦を当てる
   wish=eAir>(has(11)+has(6)+has(8))*2||f(13)>0?[11,10]:f(12)>0?[13,11,10]:f(11)>0?[12,11,10]:[10,11,12,13].sort((a,b)=>has(a)-has(b))}
  else if(type==='空港')wish=eAir>has(8)?[8,7]:[7,9,8];else if(eAir>has(6)*2+has(8))wish=[6,0];else if(has(0)+has(1)<2)wish=[0,1];else if(eVeh>has(1)+has(3)+has(4))wish=[1,3,4];else wish=[3,2,5,1,4,0].sort((a,b)=>has(a)-has(b));
  // CPUは部隊がそろってから輸送役を1体ずつ加える
  if(cpuTeam(team)){const foot=has(0)+has(1),war=has(10)+has(11)+has(12)+has(13);if(type==='工場'&&foot>2&&!has(14)&&curMap().w)wish.unshift(14);if(type==='空港'&&foot>2&&!has(15)&&has(7)+has(8)>0)wish.unshift(15);if(type==='港'&&war>1&&!has(16))wish.unshift(16);if(type==='港'&&war>2&&has(7)+has(8)+has(9)>1&&!has(CV))wish.unshift(CV)}
- const ok=wish.filter(i=>T[i][1]<=money[team]);return ok.length?ok[0]:-1}
+ const ok=wish.filter(i=>unitOk(i)&&(saveFor||price(i,team)<=money[team]));return ok.length?ok[0]:-1}
 // 交代：自軍の工場（地上）・空港（航空）の上にいるユニットを倉庫のユニットと入れ替える
 function swapBase(u){if(!u||u.team!==0)return null;return bases.find(b=>b.team===0&&isFac(b)&&(cls(u)===4?b.type==='港'&&dist(dockPt(b),u)<DOCK_R:b.type!=='港'&&dist(b,u)<45)&&!sealed(b)&&!cargoN(u))||null}
 function swapPanel(){const u=selected,b=swapBase(u);if(!b){toast('自軍の工場・空港の上（艦船は港の前）で交代できます');return}const list=reserve[0].map((r,k)=>[r,k]).filter(([r])=>facType(r.i)===b.type);
@@ -937,7 +951,7 @@ function orders(){show('<h2>全体指示</h2><p><small>個別命令を持たな�
 // ---------- 9 開始・更新 ----------
 function start(tr,picks,foe,forces){if(camp&&!camp.launch)campRestore();if(rnd&&!rnd.launch)rndRestore();if(tut)tutEnd();hitReset();boss=null;training=tr;resetTeams(teamsN());if(typeof shPlayed==='function')shPlayed();sealWin=false;ST={};BR=noTeams();achRun=tr?null:{};units=[];incoming=[];shots=[];effects=[];ev=null;queue=[];terrain=[];reserve=noTeams();unitMap=new Map();for(const m of lastSeen)m.clear();frozen=false;speed=net.role?1:cfg.speed||1;nextId=1;seed=(Date.now()>>>0)||1;
  const fund=tr?999999:cfg.funds,cpus=TMS().slice(1).map(t=>t===1&&foe&&foe.length?foe.slice(0,rnd?rnd.st.cap:cfg.deploy):cpuFormation(cfg.funds)),cost=a=>a.reduce((s,i)=>s+T[i][1],0);picks=(picks||[]).filter(unitOk);picks=(picks.length?picks:[0]).slice(0,cfg.deploy);money=[tr?999999:Math.max(0,fund-cost(picks)),...cpus.map(a=>Math.max(0,cfg.funds-cost(a)))];
- configureBattleMap();elapsed=income=enemyTimer=0;order='自由行動';mode='command';pendingCmd=null;rallyPick=-1;chosen=[];cmdView={x:W/2,y:H/2,zoom:1};
+ configureBattleMap();cpuSave.clear();elapsed=income=enemyTimer=0;order='自由行動';mode='command';pendingCmd=null;rallyPick=-1;chosen=[];cmdView={x:W/2,y:H/2,zoom:1};
  bases=makeBases(cfg.map);if(rnd?.kind==='boss')bossField();
  if(forces){SEATS=TMS().map(()=>0);money=TMS().map(()=>cfg.funds);for(const f of forces){SEATS[f.team]++;money[f.team]=Math.max(0,money[f.team]-cost(f.picks))}}else{SEATS=TMS().map(()=>1);forces=[{team:0,picks},...cpus.map((a,k)=>({team:k+1,picks:a}))]}
  const nth=TMS().map(()=>0),spawnSlots=TMS().map(()=>[0,0]);for(const f of forces){const j=nth[f.team]++;f.picks.forEach((i,k)=>{if(!unitOk(i))return;if(shipI(i)){const port=bases.find(b=>b.type==='港'&&b.team===f.team);buildSea();const q=port&&seaExit(port,i);if(!q){reserve[f.team].push(resEntry(i,T[i][2],0,null,null,f.pl));return}spawn(i,f.team,q.x,q.y).pl=f.pl;return}const air=airI(i),t=f.team,b=bases[t*3+(air?2:0)],multi=SEATS[t]>1,slot=spawnSlots[t][air?1:0]++,u=spawn(i,t,b.x+dirX(t,b.x)*(curMap().w?150+(slot%4)*45:air?150+j*45:150+(multi?(k%2)*28:0)),curMap().w?clamp(b.y-100+Math.floor(slot/4)*70,80,H-80):multi&&!air?250+j*170+k*40:(air?b.y:460)+k*48);u.pl=f.pl})}

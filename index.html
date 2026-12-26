@@ -123,7 +123,7 @@ body.stopped::after{content:'';position:fixed;inset:0;border:3px solid #ffdf70cc
 #panel .textEntry small{align-self:flex-end;line-height:1.4}
 </style></head><body><canvas id="c"></canvas><div id="hud"><span id="stats"><span>資金 <b id="hudMoney"></b></span><span id="hudCount"></span><span id="hudTime"></span><span id="hudMode"></span></span><button id="modeBtn" onclick="switchMode()" style="display:none">指揮へ</button><button id="cycleBtn" onclick="cycle()" style="display:none">切替</button><button class="stopBtn" onclick="toggleStop()" style="display:none">停止</button><button id="spdBtn" onclick="toggleSpdPick()" style="display:none" aria-label="ゲームスピード">1倍</button><button onclick="orders()">全体指示</button><button onclick="menu()">メニュー</button><button id="swapBtn" onclick="swapPanel()" style="display:none">交代</button><button id="loadBtn" class="cargoBtn" onclick="loadUse()" style="display:none">乗せる</button><button id="unloadBtn" class="cargoBtn" onclick="unloadUse()" style="display:none">降ろす</button><button id="skillBtn" onclick="A('skill')" style="display:none"><span id="skillTxt"></span></button></div><canvas id="mini"></canvas><div id="miniWrap"><button id="miniBtn" onclick="setMini(!miniOpen)" aria-label="ミニマップを開く" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="m"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></g><path class="x" d="M5 5l14 14M19 5L5 19"/></svg></button></div><div id="capWrap"><div id="spdPick" role="group" aria-label="ゲームスピード"></div><button id="capBtn" onclick="capGo()"><i>!</i><span><b id="capName"></b><small id="capPct"></small></span></button><button id="evBtn" onclick="evGo()"><i></i><span><b id="evName"></b><small id="evSub"></small></span></button></div><div id="bossBar" role="status"></div><div id="cmdbar"></div><div id="guide"></div><div id="touch"><div class="stick" id="left"><i></i></div><div class="stick" id="right"><i></i></div></div><div id="panel"></div><div id="sgFace" aria-hidden="true"></div><div id="sgBanner" role="status"></div><div id="toast"></div><div id="tut"></div><script>
 // バージョン：更新（プッシュ）のたびに VERSION と BUILD を上げ、CHANGELOG の見出しにも同じ番号を書く。画像URLにも付けてキャッシュを避ける
-const VERSION='0.82.2',BUILD='2026-12-27',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
+const VERSION='0.82.3',BUILD='2026-12-27',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
 'use strict';
 /* =====================================================================
    TACTICAL COMBAT v0.2  (単一ファイル構成)
@@ -424,6 +424,10 @@ function plan(u){u.repathAt=elapsed+2.5+rand()*.6;if(NAV.dirty)buildNav();const 
 function setDest(u,x,y,tol=12){const gp=u.goalPt;if(gp&&Math.hypot(gp.x-x,gp.y-y)<20){if(u.dest)u.dest.tol=tol;return}u.goalPt={x,y};u.reached=false;u.stuckN=0;u.stuckClock=0;u.sx0=u.x;u.sy0=u.y;
  if(u.dest&&u.path&&u.path.length&&Math.hypot(u.dest.x-x,u.dest.y-y)<80){u.dest.x=x;u.dest.y=y;u.dest.tol=tol;u.path[u.path.length-1]={x,y};return}u.dest={x,y,tol};u.path=null}
 function clearDest(u){u.dest=null;u.path=null;u.goalPt=null;u.reached=false}
+// 占領中は押し出されても中心付近へ戻る。小さな配置差で重なりを抑える。
+function captureHold(u,b){const q=slot(u.id,9),p={x:b.x+q.x,y:b.y+q.y};
+ if(dist(u,p)>16&&(u.reached||!u.dest)){u.goalPt=null;u.reached=false}
+ setDest(u,p.x,p.y,6)}
 function holdAt(u,x,y,tol=12){setDest(u,x,y,tol);if(cls(u)<3&&u.reached&&Math.hypot(u.x-x,u.y-y)>tol+50){u.goalPt=null;setDest(u,x,y,tol)}}
 // 地上ユニットの経路追従＋味方との分離＋引っ掛かり時の横回避
 function navigate(u,dt){const D=u.dest,dx=D.x-u.x,dy=D.y-u.y,d=Math.hypot(dx,dy);if(d<=D.tol){u.dest=null;u.path=null;u.reached=true;return}
@@ -665,7 +669,7 @@ function runOrder(u,o){const t=T[u.i],R=(t[5]*sgMul(u.team,'range')),own=o===u.o
   if(e){u.tgt=e.id;let p=combatPos(u,e,C);const tol=p?.tol||10;if(p&&cls(u)!==3&&dist(p,C)>220){const a=Math.atan2(p.y-C.y,p.x-C.x);p={x:C.x+Math.cos(a)*220,y:C.y+Math.sin(a)*220}}if(p){p=clampPt(p);setDest(u,p.x,p.y,tol)}else if(cls(u)!==3)clearDest(u);return}
   u.tgt=null;if(own&&cls(u)===3){const s=slot(u.id,spacing(u)*.6);if(landAt(u,C.x+s.x,C.y+s.y))return}if(port&&u.reached&&!u.berthIn&&dist(u,C)>DOCK_R-10){u.berthIn=true;u.goalPt=null}/* 混んで桟橋の範囲の外で止まったら、桟橋の近くへ寄り直す */const s=slot(u.id,spacing(u)*(port?u.berthIn?.2:.6:1.4)),q=clampPt({x:C.x+s.x,y:C.y+s.y}),w=coverWait(u,q,90);holdAt(u,(w||q).x,(w||q).y,w?4:12);return}
  case'capture':{const b=bases[o.bid];if(!b){if(own)u.order={k:'free'};return}if(b.team===u.team){if(own){u.order={k:'defend',bid:o.bid};u.thinkT=0}else runOrder(u,{k:'defend',bid:o.bid});return}
-  if(cls(u)===0){tgtIn(R);const s=slot(u.id,9);holdAt(u,b.x+s.x,b.y+s.y,6);return}runOrder(u,{k:'defend',bid:o.bid});return}
+  if(cls(u)===0){tgtIn(R);captureHold(u,b);return}runOrder(u,{k:'defend',bid:o.bid});return}
  case'follow':{const L=unitMap.get(o.uid);if(!L||L.hp<=0||L===u){if(own)u.order={k:'free'};return}if(u.i===9)u.tgt=pickTarget(u,900,L,R+160)?.id??null;else tgtIn(R+40);if(cls(u)===3){setDest(u,L.x,L.y,60);return}const s=slot(u.id,spacing(u)*1.5),p=clampPt({x:L.x+s.x,y:L.y+s.y});if(dist(u,p)>45)setDest(u,p.x,p.y,20);else clearDest(u);return}
  case'board':{const L=unitMap.get(o.uid);if(!L||!canCarry(L,u)||o.t&&elapsed>o.t){if(own){u.order={k:'free'};if(!o.t)notify(u.team,T[u.i][0]+'は乗れませんでした')}return}if(loadNear(L,u)){board(L,u);return}tgtIn(R);setDest(u,L.x,L.y,cls(u)===3?60:10);if(u.reached)u.goalPt=null;return}
  case'unload':{u.tgt=null;if(!cargoN(u)){if(own)u.order={k:'free'};return}if(u.i===CV){unload(u,o,{k:'attack',x:o.x,y:o.y});if(!cargoN(u))u.order={k:'hold',x:u.x,y:u.y};return}
@@ -771,7 +775,7 @@ function autoBehavior(u){const t=T[u.i],R=(t[5]*sgMul(u.team,'range')),F=front[u
  const plan=cpuDoctrine(u);if(plan?.key==='repair'&&cpuHoldPlan(u,plan,F))return;
  const flee=v=>{let ax=u.x-v.x,ay=u.y-v.y;const l=Math.hypot(ax,ay)||1;ax=ax/l-F.dx*.6;ay=ay/l-F.dy*.6;const l2=Math.hypot(ax,ay)||1,p=clampPt({x:u.x+ax/l2*140,y:u.y+ay/l2*140});setDest(u,p.x,p.y,20);u.tgt=pickTarget(u,R)?.id??null};
  if(isLoader(u)){carryBehavior(u,F,flee);return}
- if(u.i===0){const v=nearestEnemy(u,e=>cls(e)===1&&e.i!==5&&e.i!==14,230),escort=nearestFriend(u,f=>f.hp>0&&(f.i===1||f.i===3||f.i===4),220);if(v&&!escort){flee(v);return}const bid=assignCapture(u,plan),b=bases[bid];if(b&&(!v||escort)){const q=slot(u.id,9);u.tgt=pickTarget(u,R)?.id??null;holdAt(u,b.x+q.x,b.y+q.y,6);return}}// 歩兵：車両を避ける
+ if(u.i===0){const v=nearestEnemy(u,e=>cls(e)===1&&e.i!==5&&e.i!==14,230),escort=nearestFriend(u,f=>f.hp>0&&(f.i===1||f.i===3||f.i===4),220);if(v&&!escort){flee(v);return}const bid=assignCapture(u,plan),b=bases[bid];if(b&&(!v||escort)){u.tgt=pickTarget(u,R)?.id??null;captureHold(u,b);return}}// 歩兵：車両を避ける
  if(u.i===2){const v=nearestEnemy(u,e=>e.i===1||e.i===3||e.i===4,u.hp<t[2]*.5?300:170);if(v){flee(v);return}}// 偵察車：危険時離脱
  if(u.i===10){const v=nearestEnemy(u,e=>e.i===11||e.i===12,u.hp<t[2]*.5?330:250);if(v){flee(v);return}}// 巡視艇：駆逐艦・戦艦からは離れる
  if(u.i===5){const v=nearestEnemy(u,e=>cls(e)<2||e.i===7,260);if(v){flee(v);return}}// 自走砲：接近を回避

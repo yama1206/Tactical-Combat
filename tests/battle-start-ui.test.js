@@ -10,7 +10,7 @@ const path=require('node:path');
    cfg.map='平原';cfg.shogun='nekketsu';cfg.foeShogun='nekketsu';start(true,[0]);paused=true;
    const commandStart=mode==='command';chosen=[units.find(u=>u.team===0)];draw();refreshCmdbar();layoutUI();
    const commandVisible=getComputedStyle(cmdbar).display!=='none';
-   const baseSpeed=[45,40,120,90,40,45,80,130,220,160],baseInterval=[.4,2,.3,1.5,3,4,.3,1.5,1,5];
+   const baseSpeed=[55,40,120,90,40,45,80,130,220,160],baseInterval=[.4,2,.3,1.5,3,4,.3,1.5,1,5];
    const close=(a,b)=>Math.abs(a-b)<1e-8;terrain=[];units=[];unitMap.clear();
    const checks=[];
    for(const team of [0,1])for(let i=0;i<baseSpeed.length;i++){// 艦船は海でしか動けないので naval.test.js で確認

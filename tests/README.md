@@ -2,6 +2,9 @@
 Playwright（Chromium）でゲームを読み込み、`update()` を直接回して機能を検証する。画面確認はしない。
 
 ```
+node tests/attack-range.test.js # 選択時の範囲表示・最小射程・複数選択・全18兵種の弾速と通信データ（PC・スマホ縦横）
+node tests/battle-options.test.js # 生産時間20%短縮・ショーグン効果/カットインのオンオフ・停止スタート・通信設定（PC・スマホ縦横）
+node tests/tactical-icons.test.js # 広域時の固定サイズ兵種アイコン・拡大時の通常表示・選択と命令・視界（PC・スマホ縦横）
 node tests/game-url.test.js # 設定の「ゲームのURL」：コピーの中身・予備のコピー・失敗時の案内・表示（PC・スマホ縦横）
 node tests/mapshare.test.js # 自作マップの公開・合言葉・みんなのマップ（EMU=http://127.0.0.1:9099 で Firebase エミュレーターを使う）
 node tests/events.test.js        # 試合中のイベント：補給物資・嵐・中立部隊の規則、場所の公平さ、札の重なり、参加者への送信（PC・スマホ縦横）

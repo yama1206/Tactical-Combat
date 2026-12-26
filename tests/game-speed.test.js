@@ -6,8 +6,9 @@ for(const [name,w,h,touch] of [['390x844',390,844,true],['375x667',375,667,true]
  const ctx=await b.newContext({viewport:{width:w,height:h},hasTouch:touch,isMobile:touch}),p=await ctx.newPage(),errs=[];p.on('pageerror',e=>errs.push(e.message));
  await p.goto(URL);await p.waitForTimeout(300);const shot=n=>SHOT?p.screenshot({path:`${SHOT}/${name}-${n}.png`}):null;
  const press=l=>touch?l.tap():l.click();
- await p.evaluate(t=>{device=t?'touch':'pc';cfg.fog=false;cfg.map='平原';cpuBuy=()=>{};start(false,[3,0],[0])},touch);await p.waitForTimeout(300);
+ await p.evaluate(t=>{device=t?'touch':'pc';cfg.fog=false;cfg.map='平原';cpuBuy=()=>{};start(false,[3,0],[0]);for(const u of units){u.order={k:'hold',x:u.x,y:u.y};u.cd=1e6}},touch);await p.waitForTimeout(300);
  const stop=p.locator('#hud .stopBtn'),spd=p.locator('#spdBtn');
+ assert.equal(await p.evaluate(()=>stopped()),true,name+' 開始時は停止');await press(stop);
  // HUDのボタンが画面内・重ならない・44px
  const fit=()=>p.evaluate(()=>{const v=[...hudEl.children].filter(e=>e.offsetParent).map(e=>e.getBoundingClientRect());return{out:v.some(r=>r.left<0||r.right>innerWidth+.5||r.top<0),hit:v.some((a,i)=>v.some((b,j)=>j>i&&a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1)),bottom:hudEl.getBoundingClientRect().bottom}});
  let f=await fit();assert.ok(!f.out&&!f.hit,name+' HUD '+JSON.stringify(f));
@@ -38,12 +39,12 @@ for(const [name,w,h,touch] of [['390x844',390,844,true],['375x667',375,667,true]
  assert.deepEqual(await p.evaluate(()=>[stopped(),speed]),[true,2],name+' メニュー後も停止');
  await press(stop);await p.waitForTimeout(500);assert.ok(await p.evaluate(()=>U.x!==X),name+' 再開で動く');
  if(!touch){await p.keyboard.press('p');assert.equal(await p.evaluate(()=>stopped()),true);await p.keyboard.press('p');await p.keyboard.press('-');assert.equal(await p.evaluate(()=>speed),1.5);await p.keyboard.press('+');assert.equal(await p.evaluate(()=>speed),2)}
- // 次の試合：速さは引き継ぎ、停止は解除。設定は保存される
- await p.evaluate(()=>{toggleStop();start(false,[3],[0])});assert.deepEqual(await p.evaluate(()=>[stopped(),speed,JSON.parse(localStorage.tc).speed]),[false,2,2]);
+ // 次の試合：速さは引き継ぎ、停止して開始。設定は保存される
+ await p.evaluate(()=>{toggleStop();start(false,[3],[0])});assert.deepEqual(await p.evaluate(()=>[stopped(),speed,JSON.parse(localStorage.tc).speed]),[true,2,2]);
  // キャンペーン中に変えても残る
  await p.evaluate(()=>{exitBattle();camp={i:0,m:CAMP[0],saved:{...cfg},pending:[],waves:[],launch:false};setSpeed(3);campRestore()});assert.deepEqual(await p.evaluate(()=>[cfg.speed,JSON.parse(localStorage.tc).speed]),[3,3],name+' キャンペーン');
  // 決着したら余分に進まない
- assert.equal(await p.evaluate(()=>{start(false,[3],[0]);let n=0;const u=update;update=d=>{n++;running=false};stepGame(.04);update=u;return n}),1);
+ assert.equal(await p.evaluate(()=>{start(false,[3],[0]);toggleStop();let n=0;const u=update;update=d=>{n++;running=false};stepGame(.04);update=u;return n}),1);
  // チュートリアルは1倍・停止なし
  await p.evaluate(()=>tutStart());await p.waitForTimeout(150);assert.deepEqual(await p.evaluate(()=>{toggleStop();return[spdNow(),stopped(),getComputedStyle(document.querySelector('#hud .stopBtn')).display,getComputedStyle(spdBtn).display]}),[1,false,'none','none'],name+' チュートリアル');
  assert.deepEqual(errs,[]);console.log(name,'OK HUD下端',Math.round(f.bottom));await ctx.close()}

@@ -23,7 +23,7 @@ vm.runInContext(`
  const speeds=[55,40,120,90,40,45,80,130,220,160],intervals=[.4,2,.3,1.5,3,4,.3,1.5,1,5];
  for(const team of [0,1])for(let i=0;i<10;i++){
   units=[];const u=spawn(i,team,500,550);move(u,1,0,1);
-  assert.ok(Math.abs(u.x-500-speeds[i]*.8)<1e-8);
+  assert.ok(Math.abs(u.x-500-speeds[i]*.8*(i>=7?1.2:1))<1e-8);
   assert.equal(shoot(u,0,{x:700,y:550}),true);assert.ok(Math.abs(u.cd-intervals[i]/.8)<1e-8);
   assert.equal(shoot(u,0,{x:700,y:550}),false);u.cd=0;assert.equal(shoot(u,0,{x:700,y:550}),true);
  }

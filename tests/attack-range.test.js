@@ -29,14 +29,14 @@ const {chromium}=require('playwright'),path=require('node:path'),assert=require(
    for(const team of [0,1])for(let i=0;i<18;i++){
     const u={...U,i,team,cd:0,hp:T[i][2]};shots=[];shoot(u,0,{x:u.x+300,y:u.y});const p=shots[0];
     out.cooldowns&&=close(u.cd,T[i][6]*sgMul(team,'cd'));
-    if(isArc(i)){const old=i===12?300/485:2;out.projectiles&&=p.kind==='shell'&&close(p.dur,old/1.2)}
+    if(isArc(i)){const old=i===12?300/485:2;out.projectiles&&=p.kind==='shell'&&close(p.dur,old/1.2/(i===5?1.5:1))}
     else if(i===9)out.projectiles&&=p.kind==='bomb'&&close(p.dur,.5);
-    else out.projectiles&&=close(p.speed,(i===13?200:450)*1.2)&&close(p.speed*p.life,T[i][5]*sgMul(team,'range'));
+    else out.projectiles&&=close(p.speed,(i===13?200:450)*1.2*(i===7?1:1.2))&&close(p.speed*p.life,T[i][5]*sgMul(team,'range'));
    }
    out.shortShell=close(arcT(12,120),.35/1.2);
    // 同期データも更新済みの速度・着弾時間を使う。
    shots=[];for(const i of [3,5,9,12,13])shoot({...U,i,cd:0},0,{x:U.x+300,y:U.y});
-   const snap=netSnap(0);out.sync=snap.sh.length===5&&snap.sh[0][8]===540&&snap.sh[4][8]===240&&close(snap.sh[1][7],2/1.2)&&close(snap.sh[2][5],.5);
+   const snap=netSnap(0);out.sync=snap.sh.length===5&&snap.sh[0][8]===648&&snap.sh[4][8]===288&&close(snap.sh[1][7],2/1.2/1.5)&&close(snap.sh[2][5],.5);
    shots=[];U.i=5;chosen=[U];selected=U;cmdView={x:U.x,y:U.y,zoom:2};refreshCmdbar();draw();
    out.fits=document.documentElement.scrollWidth<=innerWidth&&cmdbar.getBoundingClientRect().bottom<=innerHeight;
    return out;

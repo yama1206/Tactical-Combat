@@ -94,7 +94,7 @@ function bossTick(dt){money[1]=0;/* 敵は拠点を取っても生産しない *
  if(boss.id!=='air'||boss.open)for(const v of units){if(v.bs||isAir(v))continue;const d=dist(v,c),R=c.r+v.r+2;if(d<R){const a=d>1?Math.atan2(v.y-c.y,v.x-c.x):v.id;v.x=clamp(c.x+Math.cos(a)*R,15,W-15);v.y=clamp(c.y+Math.sin(a)*R,15,H-15);if(v.team===0&&(hx||hy))hurt(v,45*bossLv().atk*dt,1,net.role?4:null,B_TANK)}}
  if(boss.id==='tank'&&(boss.cells-=dt)<0){boss.cells=.4;bossCrush(c.x,c.y,c.r+8)}
  // 部位の射撃
- if(!boss.open)/* 障壁が消えると砲塔も止まる */for(const p of alive){if(!T[p.i][5])continue;if((p.scan=(p.scan||0)-dt)<0){p.scan=.4;p.tgt=pickTarget(p,T[p.i][5])?.id??null}const e=p.tgt!=null&&unitMap.get(p.tgt);if(e&&e.hp>0&&dist(p,e)<T[p.i][5]){const q=lead(e,dist(p,e)/450*.6);p.a+=clamp(angDiff(Math.atan2(q.y-p.y,q.x-p.x),p.a),-4*dt,4*dt);if(Math.abs(angDiff(Math.atan2(q.y-p.y,q.x-p.x),p.a))<.15)shoot(p,p.a)}}
+ if(!boss.open)/* 障壁が消えると砲塔も止まる */for(const p of alive){if(!T[p.i][5])continue;if((p.scan=(p.scan||0)-dt)<0){p.scan=.4;p.tgt=pickTarget(p,T[p.i][5])?.id??null}const e=p.tgt!=null&&unitMap.get(p.tgt);if(e&&e.hp>0&&dist(p,e)<T[p.i][5]){const q=lead(e,dist(p,e)/shotSpd(p.i)*.6);p.a+=clamp(angDiff(Math.atan2(q.y-p.y,q.x-p.x),p.a),-4*dt,4*dt);if(Math.abs(angDiff(Math.atan2(q.y-p.y,q.x-p.x),p.a))<.15)shoot(p,p.a)}}
  // 砲撃の予告と着弾
  if(!boss.open&&(boss.guns-=dt)<=0)bossGunsFire();for(const z of boss.zones){z.t+=dt;if(z.t>=z.dur)bossBlast(z)}boss.zones=boss.zones.filter(z=>z.t<z.dur);
  // 守りが破れたか
@@ -167,7 +167,7 @@ function bossGoal(){if(boss.hq>0&&!boss.open)return['司令部が破壊される
 bossHud=function(){const c=boss&&boss.core,on=running&&c&&panel.style.display==='none';if(!on){if(bossEl.style.display!=='none')bossEl.style.display='none';return}
  if(!bossEl.firstChild)bossEl.innerHTML='<div class="bbTop"><b></b><i></i></div><div class="bbHp"><u></u></div><span></span>';const[t,k]=bossGoal(),set=(e,v)=>{if(e.textContent!==v)e.textContent=v},q=s=>bossEl.querySelector(s),pc=clamp(c.hp/T[c.i][2],0,1);
  set(q('b'),BOSS[boss.id].n);set(q('i'),boss.limit?'殲滅砲 '+bossClock(boss.limit):Math.ceil(pc*100)+'%');q('u').style.width=pc*100+'%';set(q('span'),t);if(bossEl.className!==k)bossEl.className=k;const now=performance.now(),first=bossEl.style.display!=='block';if(first)bossEl.style.display='block';
- if(first||now-bossPos>300){bossPos=now;const f=document.getElementById('sgFace').getBoundingClientRect(),m=(mini.style.display==='block'&&!touchScreen?mini:miniBtn).getBoundingClientRect(),top=hudEl.getBoundingClientRect().bottom+6,l=(f.width?f.right:0)+8,r=(m.width?m.left:innerWidth)-8,fit=r-l>=200,w=Math.min(420,fit?r-l:innerWidth-16);bossEl.style.width=w+'px';bossEl.style.left=(fit?clamp((innerWidth-w)/2,l,r-w):(innerWidth-w)/2)+'px';bossEl.style.top=(fit?top:Math.max(top,f.bottom+6,m.bottom+6))+'px'}};
+ if(first||now-bossPos>300){bossPos=now;const f=document.getElementById('sgFace').getBoundingClientRect(),m=(mini.style.display==='block'?mini:miniBtn).getBoundingClientRect(),top=hudEl.getBoundingClientRect().bottom+6,l=(f.width?f.right:0)+8,r=Math.min(m.width?m.left:innerWidth,rangeBtn.style.display==='block'?rangeBtn.getBoundingClientRect().left:innerWidth)-8,fit=r-l>=200,w=Math.min(420,fit?r-l:innerWidth-16);bossEl.style.width=w+'px';bossEl.style.left=(fit?clamp((innerWidth-w)/2,l,r-w):(innerWidth-w)/2)+'px';bossEl.style.top=(fit?top:Math.max(top,f.bottom+6,m.bottom+6))+'px'}};
 
 // ---------- 画面 ----------
 let bossOpt={id:'tank',diff:'初級'};

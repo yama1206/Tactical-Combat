@@ -16,7 +16,7 @@ const R=await page.evaluate(()=>{const out={};
  // 2機いても、1発で倒れる歩兵に重ねて落とさない
  {const[a,b]=setup([9,0,700,290],[9,0,700,310],[0,1,900,300],[0,1,1150,300]);a.order={k:'free'};b.order={k:'free'};a.hull=b.hull=0;let n=0;const S=new Set();for(let q=0;q<240&&running;q++){update(1/30);for(const s of shots)if(s.kind==='bomb'&&!S.has(s)){S.add(s);n++}}out.noOverkill=n===2&&!units.some(u=>u.team===1)}
  // 移動・撤退の命令は爆撃より優先
- {const[a]=setup([9,0,300,300],[4,1,800,700]);a.order={k:'move',x:1300,y:300};let off=0;for(let q=0;q<210;q++){update(1/30);off=Math.max(off,Math.abs(a.y-300))}out.moveFirst=off<30&&a.x>1000}
+ {const[a]=setup([9,0,300,300],[4,1,800,700]);a.order={k:'move',x:1300,y:300};let off=0;for(let q=0;q<210;q++){update(1/30);off=Math.max(off,Math.abs(a.y-300));if(arrived(a,a.order))break}out.moveFirst=off<30&&a.x>1000&&a.order.k==='move'&&!shots.some(s=>s.kind==='bomb')}
  // 直接操作：ボタンを押すまで落とさない
  {const[a]=setup([9,0,700,550],[4,1,900,550]);selected=a;mode='direct';device='pc';mouse.down=false;for(let q=0;q<60;q++)update(1/30);const none=!shots.length;mouse.down=true;update(1/30);mouse.down=false;out.direct=none&&shots.some(s=>s.kind==='bomb');running=false}
  return out});

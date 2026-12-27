@@ -15,7 +15,7 @@ const path=require('node:path');
    const checks=[];
    for(const team of [0,1])for(let i=0;i<baseSpeed.length;i++){// 艦船は海でしか動けないので naval.test.js で確認
     units=[];const u=spawn(i,team,500,550);move(u,1,0,1);
-    checks.push(close(u.x-500,baseSpeed[i]*.8*terrainSpeed(T[i][8],500,550)));
+    checks.push(close(u.x-500,baseSpeed[i]*.8*(i>=7?1.2:1)*terrainSpeed(T[i][8],500,550)));
     shoot(u,0,{x:700,y:550});checks.push(close(u.cd,baseInterval[i]/.8));
     checks.push(!shoot(u,0,{x:700,y:550}));
    }

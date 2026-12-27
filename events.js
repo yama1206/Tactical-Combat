@@ -79,7 +79,7 @@ function evHud(dt){const show=running&&ev&&!tut&&panel.style.display==='none';if
  if(key!==evKey){evKey=key;evBtn.className=ev.k+(ev.on?' on':'');evBtn.querySelector('i').textContent={supply:'補',storm:'嵐',elite:'強'}[ev.k];evBtn.setAttribute('aria-label',ev.k==='storm'?'嵐の説明':EV_NAME[ev.k]+'の場所を見る');evPlaceT=0}
  if(first||(evPlaceT-=dt)<=0){evPlaceT=.2;evPlace()}}
 // 将軍の顔とミニマップの間。入らなければ顔の下。占領の警告が出ていればその下
-function evPlace(){const f=document.getElementById('sgFace').getBoundingClientRect(),m=(mini.style.display==='block'?mini:miniBtn).getBoundingClientRect(),w=evBtn.offsetWidth,cap=capBtn.style.display==='flex'?capBtn.getBoundingClientRect():null,l=(f.width?f.right:0)+8,r=(m.width?m.left:innerWidth)-8,fit=r-l>=w;
+function evPlace(){const f=document.getElementById('sgFace').getBoundingClientRect(),m=(mini.style.display==='block'?mini:miniBtn).getBoundingClientRect(),w=evBtn.offsetWidth,cap=capBtn.style.display==='flex'?capBtn.getBoundingClientRect():null,l=(f.width?f.right:0)+8,r=Math.min(m.width?m.left:innerWidth,rangeBtn.style.display==='block'?rangeBtn.getBoundingClientRect().left:innerWidth)-8,fit=r-l>=w;
  let top=hudEl.getBoundingClientRect().bottom+6;if(!fit)top=Math.max(top,f.bottom+6);if(cap)top=Math.max(top,cap.bottom+6);
  evBtn.style.left=Math.round(fit?innerHeight<=480?r-w:clamp((innerWidth-w)/2,l,r-w):clamp(f.left||8,0,Math.max(0,innerWidth-w-8)))+'px';evBtn.style.top=Math.round(top)+'px'}
 function evGo(){if(!ev||!running)return;if(ev.k==='storm'){toast('嵐の間は、航空機は攻撃も出撃もできず、動きが半分になります。艦船も遅くなります');return}

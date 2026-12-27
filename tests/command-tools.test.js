@@ -18,10 +18,10 @@ for(const [name,width,height,touch] of [['pc',1280,720,false],['portrait',390,84
  assert.ok(await page.evaluate(()=>[...unitPicker.querySelectorAll('button')].every(e=>e.getBoundingClientRect().height>=44)),name+' 44px');
  if(process.env.SHOT)await page.screenshot({path:path.join(process.env.SHOT,'command-list-'+name+'.png')});
  const id=await page.evaluate(()=>A2.id);await page.locator('#unitPicker [data-unit="'+id+'"]').click();assert.deepEqual(await page.evaluate(()=>[getSel().map(u=>u.id),selected.id,unitPicker.hidden]),[[id],id,true],name+' 一覧から1体を選ぶ');
- // 長押しを移動でキャンセルしても、従来の範囲選択は動く。
- const [x,y]=await pos();await down(x-18,y-18);
- if(touch)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+45,y:y+45,id:1}]});else await page.mouse.move(x+45,y+45);
- await page.waitForTimeout(550);assert.equal(await page.evaluate(()=>!!unitPickerState),false,name+' ドラッグで長押し取消');await up();assert.ok(await page.evaluate(()=>getSel().length>=2),name+' 範囲選択');
+ // タッチはボタンで範囲選択を開始。PCは従来どおりドラッグする。
+ if(touch)await page.locator('#rangeBtn').tap();
+ const [x,y]=await pos();await page.evaluate(([x,y,touch])=>{const emit=(type,cx,cy)=>c.dispatchEvent(new PointerEvent(type,{pointerId:99,pointerType:touch?'touch':'mouse',clientX:cx,clientY:cy,button:0,bubbles:true}));emit('pointerdown',x-18,y-18);emit('pointermove',x+45,y+45)},[x,y,touch]);
+ await page.waitForTimeout(550);assert.equal(await page.evaluate(()=>!!unitPickerState),false,name+' ドラッグで長押し取消');await page.evaluate(([x,y,touch])=>c.dispatchEvent(new PointerEvent('pointerup',{pointerId:99,pointerType:touch?'touch':'mouse',clientX:x+45,clientY:y+45,button:0,bubbles:true})),[x,y,touch]);assert.ok(await page.evaluate(()=>getSel().length>=2),name+' 範囲選択');if(touch)assert.equal(await page.evaluate(()=>touchRange),false,name+' 選択後は画面移動へ戻る');
  if(touch){await down(x,y);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1},{x:x+70,y:y+10,id:2}]});await page.waitForTimeout(550);assert.equal(await page.evaluate(()=>!!unitPickerState),false,name+' 2本指で長押し取消');await up()}
  const result=await page.evaluate(()=>{const out={};closeUnitPicker();mode='command';pendingCmd=null;chosen=[];
   net.role='host';PL.set(1,{team:0,mode:'direct',sel:A3.id});openUnitPicker(A1);out.busy=!unitPicker.querySelector('[data-unit="'+A3.id+'"]');PL.clear();net.role=null;

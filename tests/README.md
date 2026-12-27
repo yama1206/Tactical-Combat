@@ -2,6 +2,7 @@
 Playwright（Chromium）でゲームを読み込み、`update()` を直接回して機能を検証する。画面確認はしない。
 
 ```
+node tests/speed-base.test.js # 新1倍＝旧0.5倍・全速度・参加者の弾と時計・保存設定の一度だけの移行（ブラウザ不要）
 node tests/attack-range.test.js # 選択時の範囲表示・最小射程・複数選択・全18兵種の弾速と通信データ（PC・スマホ縦横）
 node tests/battle-options.test.js # 生産時間20%短縮・ショーグン効果/カットインのオンオフ・停止スタート・通信設定（PC・スマホ縦横）
 node tests/tactical-icons.test.js # 広域時の固定サイズ兵種アイコン・拡大時の通常表示・選択と命令・視界（PC・スマホ縦横）

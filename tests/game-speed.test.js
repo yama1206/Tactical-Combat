@@ -15,12 +15,12 @@ for(const [name,w,h,touch] of [['390x844',390,844,true],['375x667',375,667,true]
  if(touch)for(const l of[stop,spd]){const r=await l.boundingBox();assert.ok(r.width>=44&&r.height>=43.5,name+' 44px '+JSON.stringify(r))}
  // 速さ：ゲーム内の時間が倍率どおり進む
  const rate=()=>p.evaluate(()=>new Promise(res=>{let real=0;const e0=elapsed,f0=update,l0=performance.now();let used=0;const orig=stepGame;stepGame=d=>{used+=d;orig(d)};setTimeout(()=>{stepGame=orig;res((elapsed-e0)/used)},500)}));
- assert.ok(Math.abs(await rate()-1)<.01,name+' 1倍');
+ assert.ok(Math.abs(await rate()-.5)<.01,name+' 1倍');
  await press(spd);await p.waitForTimeout(100);const pk=await p.evaluate(()=>{const P=spdPick.getBoundingClientRect(),v=[...spdPick.children].map(e=>e.getBoundingClientRect());return{t:[...spdPick.children].map(e=>e.textContent).join(),in:P.left>=0&&P.right<=innerWidth&&P.top>=hudEl.getBoundingClientRect().bottom,small:v.some(r=>r.width<43.5||r.height<43.5),cut:[...spdPick.children].some(e=>e.scrollWidth>e.clientWidth+1),rows:new Set(v.map(r=>Math.round(r.top))).size}});
  assert.deepEqual(pk,{t:'0.25倍,0.5倍,0.75倍,1倍,1.5倍,2倍,3倍',in:true,small:false,cut:false,rows:1},name+' 一覧');await shot('pick');
  await press(spd);assert.equal(await p.locator('#spdPick').isVisible(),false,name+' もう一度押すと閉じる');await press(spd);await p.evaluate(()=>menu());await p.waitForTimeout(100);assert.equal(await p.locator('#spdPick').isVisible(),false,name+' メニューで閉じる');await p.evaluate(()=>hide());
  await press(spd);const at=[w/2,h*.6];touch?await p.touchscreen.tap(...at):await p.mouse.click(...at);assert.equal(await p.locator('#spdPick').isVisible(),false,name+' 戦場に触れると閉じる');
- for(const v of[.25,.5,.75,2,3,.5]){await press(spd);await press(p.locator('#spdPick button').filter({hasText:new RegExp('^'+v+'倍$')}));assert.equal(await p.locator('#spdPick').isVisible(),false);assert.equal(await spd.textContent(),v+'倍');const q=await rate();assert.ok(Math.abs(q-v)<.01,`${name} ${v}倍 ${q}`)}
+ for(const v of[.25,.5,.75,2,3,.5]){await press(spd);await press(p.locator('#spdPick button').filter({hasText:new RegExp('^'+v+'倍$')}));assert.equal(await p.locator('#spdPick').isVisible(),false);assert.equal(await spd.textContent(),v+'倍');const q=await rate();assert.ok(Math.abs(q-v*.5)<.01,`${name} ${v}倍 ${q}`)}
  // 停止：時間・資金・ユニットは止まり、生産の予約と命令はできる
  await press(stop);const st=()=>p.evaluate(()=>({e:elapsed,m:money.slice(),q:queue.map(q=>q.left),u:units.map(u=>[u.x,u.y])}));
  const a=await st();await p.waitForTimeout(400);assert.deepEqual(await st(),a,name+' 停止');assert.equal(await stop.textContent(),'再開');assert.match(await p.locator('#hudTime').textContent(),/停止中/);await shot('stopped');

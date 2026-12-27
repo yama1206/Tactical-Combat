@@ -2,6 +2,9 @@
 Playwright（Chromium）でゲームを読み込み、`update()` を直接回して機能を検証する。画面確認はしない。
 
 ```
+node tests/command-tools.test.js # 長押しの周辺選択・HP更新・ジェスチャー・味方の撃破位置と通信（PC・スマホ縦横、VIEW=portrait などで限定可能）
+node tests/opening-variety.test.js # 敵初期編成の変化・全予算と枠・再現性・輸送重複の制限（ブラウザ不要）
+node tests/opening-stage.test.js # 実際の連戦抽選・陸海制限・初期資金と出撃・保存再開
 node tests/speed-base.test.js # 新1倍＝旧0.5倍・全速度・参加者の弾と時計・保存設定の一度だけの移行（ブラウザ不要）
 node tests/attack-range.test.js # 選択時の範囲表示・最小射程・複数選択・全18兵種の弾速と通信データ（PC・スマホ縦横）
 node tests/battle-options.test.js # 生産時間20%短縮・ショーグン効果/カットインのオンオフ・停止スタート・通信設定（PC・スマホ縦横）

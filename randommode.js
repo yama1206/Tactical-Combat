@@ -88,12 +88,26 @@ function rndTry(R,sz,theme){const[cw,ch]=TILE_SIZES[sz],area=cw*ch/198,half=cw>>
  return mapNormalize(d)}
 
 // ---------- 敵と戦場の抽選 ----------
-function rndForce(R,army,budget,max){const out=[0],L=RND_ARMY[army];let left=budget-T[0][1];for(let k=0;k<40&&out.length<max;k++){const i=k===0?L[0]:rndOf(R,L);if(T[i][1]>left||CARRY[i]&&out.includes(i))continue;out.push(i);left-=T[i][1]}return out}
+// 同じ資金・部隊種でも、主力と護衛の組み合わせを変える。Rは日替わり・保存再開でも共通の乱数。
+const RND_OPENINGS={
+ 歩兵部隊:[[0,0,0,1],[0,1,2],[0,0,1,1],[0,0,2],[0,1,1],[0,2,2]],
+ 機動部隊:[[0,2,2],[0,3],[0,14,0],[0,2,1],[0,3,2],[0,14,3,0]],
+ 機甲部隊:[[0,3],[0,3,3],[0,4],[0,3,6],[0,4,3],[0,3,5],[0,4,6]],
+ 砲兵部隊:[[0,5],[0,5,3],[0,5,6],[0,5,5],[0,5,1],[0,5,2]],
+ 航空部隊:[[0,7],[0,8],[0,9],[0,7,6],[0,8,7],[0,9,6],[0,7,7],[0,8,9]],
+ 混成部隊:[[0,2,1],[0,3],[0,5],[0,6,2],[0,3,7],[0,4,6],[0,3,1,5]],
+ 海上部隊:[[0,10],[0,11],[0,13],[0,12],[0,10,11],[0,10,13],[0,16,10]]
+};
+function rndForce(R,army,budget,max){max=Math.max(0,Math.floor(max));if(max<1||budget<T[0][1])return[];
+ const cost=p=>p.reduce((s,i)=>s+T[i][1],0),plans=(RND_OPENINGS[army]||[[0]]).filter(p=>p.length<=max&&cost(p)<=budget),best=Math.max(0,...plans.map(cost)),pool=plans.filter(p=>cost(p)>=Math.min(budget*.4,best*.6)),out=pool.length?rndOf(R,pool).slice():[0],L=RND_ARMY[army]||[0];let left=budget-cost(out);
+ while(out.length<max){const choices=L.filter(i=>T[i][1]<=left&&(!CARRY[i]||!out.includes(i))&&out.filter(j=>j===i).length<(i===0?Math.max(2,Math.ceil(max*.6)):3));if(!choices.length)break;
+  const weight=i=>1/(1+out.filter(j=>j===i).length)**2,total=choices.reduce((s,i)=>s+weight(i),0);let roll=R()*total,i=choices[choices.length-1];for(const j of choices){roll-=weight(j);if(roll<0){i=j;break}}out.push(i);left-=T[i][1]
+ }return out}
 const rndThemes=(sz,prev)=>{const[cw,ch]=TILE_SIZES[sz],sea=cw>=24&&ch>=16;return Object.keys(RND_THEME).filter(k=>k!==prev&&(sea||k!=='coast'&&k!=='inland'))};
 // o={seed:省略時はランダム,all:未解放のショーグンも出す,sz,diff,funds:敵の資金,cap:敵の出撃枠,prev:前の地形}
-function rndStage(o){const seed=o.seed??rndSeed(),R=rndRng(seed),theme=rndOf(R,rndThemes(o.sz,o.prev)),def=rndMapDef(seed,o.sz,theme),port=def.b.some(b=>b[3]===4);
- const army=rndOf(R,Object.keys(RND_ARMY).filter(k=>k==='海上部隊'?port:k==='航空部隊'?o.funds>=16000:k==='機甲部隊'||k==='砲兵部隊'?o.funds>=9500:true));
- return{def,theme:port||!'coast inland'.includes(theme)?theme:'plain',diff:o.diff,fog:R()<.25,sg:rndOf(R,o.all?SHOGUN_IDS:SHOGUN_IDS.filter(sgUnlocked)),army,force:rndForce(R,army,o.funds*.85,o.cap),funds:o.funds,cap:o.cap}}
+function rndStage(o){const seed=o.seed??rndSeed(),R=rndRng(seed),theme=rndOf(R,rndThemes(o.sz,o.prev)),def=rndMapDef(seed,o.sz,theme),port=def.b.some(b=>b[3]===4),openingBudget=o.funds*rndOf(R,[.75,.85,1]);
+ const army=rndOf(R,Object.keys(RND_ARMY).filter(k=>k==='海上部隊'?port&&openingBudget>=6000:k==='航空部隊'?openingBudget>=13000:k==='機甲部隊'?openingBudget>=8000:k==='砲兵部隊'?openingBudget>=10000:true));
+ return{def,theme:port||!'coast inland'.includes(theme)?theme:'plain',diff:o.diff,fog:R()<.25,sg:rndOf(R,o.all?SHOGUN_IDS:SHOGUN_IDS.filter(sgUnlocked)),army,force:rndForce(R,army,openingBudget,o.cap),funds:o.funds,cap:o.cap}}
 function rndSize(big){const k=Object.keys(TILE_SIZES);return k[Math.floor(Math.random()*(big?k.length:Math.min(2,k.length)))]}
 // 連戦 n 戦目の敵：資金・出撃枠・CPUの強さが上がり、8戦目からは攻撃と守りも少しずつ伸びる
 const rndLevel=n=>({diff:DIFF_KEYS[n<2?0:n<4?1:n<7?2:3],funds:Math.min(50000,7000+2500*(n-1)),cap:Math.min(12,3+n)});

@@ -1,0 +1,8 @@
+// 実際の連戦の抽選・資金・陸海制限・保存データの再利用。
+const{chromium}=require('playwright'),path=require('node:path'),assert=require('node:assert/strict');
+(async()=>{const b=await chromium.launch();try{const p=await b.newPage();const errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto('file://'+path.resolve(__dirname,'../index.html'),{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>typeof rndStage==='function'&&typeof bossHud==='function');
+const r=await p.evaluate(()=>{cfg.mute=true;cfg.quality='低';const out={deterministic:true,budget:true,ports:true,cap:true,persist:true,spawn:true,firstRound:new Set()};
+for(let seed=1;seed<=24;seed++){const o={...rndLevel(seed%12+1),sz:'s',seed},a=rndStage(o),b=rndStage(o);out.deterministic&&=JSON.stringify(a)===JSON.stringify(b);out.budget&&=a.force.reduce((sum,i)=>sum+T[i][1],0)<=o.funds;out.ports&&=!a.force.some(i=>shipI(i))||a.def.b.some(b=>b[3]===4);out.cap&&=a.force.length>0&&a.force.length<=o.cap;
+const f=rndStage({...rndLevel(1),sz:'s',seed});out.firstRound.add(f.force.slice().sort((a,b)=>a-b).join(','));
+if(seed===1){rndEnter({kind:'run',n:1,perks:{},shogun:'nekketsu',picks:[0],st:a});rndStore();const saved=rndLoad();out.persist=JSON.stringify(saved.st.force)===JSON.stringify(a.force);formPicks=[0];rndStart();out.spawn=units.filter(u=>u.team===1).length+reserve[1].length===a.force.length&&money[1]===a.funds-a.force.reduce((sum,i)=>sum+T[i][1],0);running=false;rndRestore()}}
+out.firstRound=out.firstRound.size;return out});for(const[k,v]of Object.entries(r))if(k==='firstRound')assert.ok(v>=4,JSON.stringify(r));else assert.equal(v,true,k);assert.deepEqual(errors,[]);console.log('Stage openings PASS',r)}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});

@@ -10,7 +10,13 @@ const r={};r.nav=await pg.evaluate(()=>{formation(false);const it=uiItems([panel
 // フォーカスを「フリーバトル」へ移して決定
 for(let i=0;i<6&&!(await st()).focus?.includes('フリー');i++)await press('down');await press('x');r.setup=await st();
 // 試合の設定：十字キー下で「次へ（編成）」まで移動して×
-for(let step=0;step<3;step++){for(let i=0;i<40&&!(await st()).focus?.includes('次へ');i++)await press('down');r.setupNext=(await st()).focus;await press('x')}r.formation=await st();
+for(let step=0;step<3;step++){
+ for(let i=0;i<40;i++){
+  const f=(await st()).focus;
+  if(f?.includes('次へ'))break;
+  await press(f==='戻る'?'right':'down')
+ }
+ r.setupNext=(await st()).focus;await press('x')}r.formation=await st();
 // ユニット欄の最初の購入可能ボタンへ移動して4回購入
 await pg.evaluate(()=>{padFocus([...panel.querySelectorAll('.units button')].find(e=>!e.disabled))});for(let i=0;i<4;i++){await press('x');}r.picked=await st();
 // 出撃開始へ
@@ -18,11 +24,18 @@ for(let i=0;i<12&&!(await st()).focus?.includes('出撃開始');i++)await press(
 // □ 生産パネル → ○ で閉じる
 await press('sq');r.prodOpen=(await st()).panel;await press('o');r.prodClosed=!(await st()).panel;
 // △ 指揮モード → L1 でボタン操作 → 撤退条件 select を右で変更 → ○ で戻る
-await press('tri');await press('L1');r.bar=await st();
+if((await st()).mode==='command')await press('tri');await press('tri');await press('L1');r.bar=await st();
 await pg.evaluate(()=>padFocus(document.getElementById('cmdRetreat')||padF));const before=await pg.evaluate(()=>document.getElementById('cmdRetreat')?.selectedIndex);await press('right');r.retreatChanged=before!==await pg.evaluate(()=>document.getElementById('cmdRetreat')?.selectedIndex);await press('o');r.barOff=!(await st()).uiBar;
 // 十字キー → 全体指示パネル、○で閉じる
 await press('up');r.orders=(await st()).h;await press('o');
 // OPTIONS → メニュー（一時停止）→ ○ で戦闘に戻る
 await press('opt');r.menu=(await st()).h;await press('o');r.resumed=!(await st()).panel;
-const ok=r.nav.r1==='偵察車4'&&r.nav.l1==='対戦車歩'&&r.nav.d1==='対空車両'&&r.nav.rEnd==='自走砲9'&&r.nav.u1==='対戦車歩'&&r.diag&&r.title.panel&&r.title.focus&&r.title.hint==='block'&&r.setup.h==='試合の設定'&&r.formation.h==='編成'&&r.picked.picks===4&&r.started.running&&!r.started.panel&&r.prodOpen&&r.prodClosed&&r.bar.mode==='command'&&r.bar.uiBar&&r.retreatChanged&&r.barOff&&r.orders==='全体指示'&&r.resumed&&!errs.length;
+// 工場の上で直接操作し、×で交代を開き、倉庫の先頭を選ぶ。
+if(r.started.running&&r.resumed){
+ await pg.evaluate(()=>{const b=bases[1];selected.x=selected.px=b.x;selected.y=selected.py=b.y;reserve[0].push(resEntry(2,130));autoDeploy=false});
+ if((await st()).mode==='command')await press('tri');
+ await press('x');r.swapMenu=(await st()).h;await press('x');
+ r.swapped=await pg.evaluate(()=>selected.i===2&&selected.hp===130&&reserve[0].some(u=>u.i===0))
+}
+const ok=r.swapMenu==='交代（工場）'&&r.swapped&&r.nav.r1==='偵察車4'&&r.nav.l1==='対戦車歩'&&r.nav.d1==='対空車両'&&r.nav.rEnd==='自走砲9'&&r.nav.u1==='対戦車歩'&&r.diag&&r.title.panel&&r.title.focus&&r.title.hint==='block'&&r.setup.h==='試合の設定'&&r.formation.h==='編成'&&r.picked.picks===4&&r.started.running&&!r.started.panel&&r.prodOpen&&r.prodClosed&&r.bar.mode==='command'&&r.bar.uiBar&&r.retreatChanged&&r.barOff&&r.orders==='全体指示'&&r.resumed&&!errs.length;
 console.log(JSON.stringify(r),'ERR',errs,ok?'PASS':'FAIL');await b.close();process.exit(ok?0:1)})();

@@ -2,6 +2,8 @@
 Playwright（Chromium）でゲームを読み込み、`update()` を直接回して機能を検証する。画面確認はしない。
 
 ```
+node tests/large-battle.test.js # 資金50万・出撃48・保有108、全マップ初期配置、工場・空港・港での交代（PCとスマホ縦横）
+node tests/large-online.test.js # ローカル通信で48対48、参加者の交代・操作対象と倉庫の同期
 node tests/engineer.test.js # 工作車の購入・設置と撤去・通行・防弾・破壊・視界同期（PCとスマホ縦横）
 node tests/ocean-maps.test.js # 離島6マップの航路・上陸・編成・初期位置・陣営同期
 node tests/ocean-coop.test.js # 同一陣営2人で広域マップに出撃・味方の防壁を共同操作（ローカル通信）

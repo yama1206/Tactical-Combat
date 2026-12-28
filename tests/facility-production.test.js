@@ -116,6 +116,7 @@ const server=http.createServer((req,res)=>{
   await guest.locator('.prodUnits [data-unit="0"]').click();
   await host.waitForFunction(k=>queue.some(q=>q.bid===k&&q.team===1&&q.i===0),bid);
   await guest.waitForFunction(k=>queue.some(q=>q.bid===k&&q.team===0&&q.i===0&&q.left<T[0][7]),bid);
+  await guest.waitForFunction(()=>document.getElementById('prodStatus')?.textContent.includes('生産中：歩兵'));
   assert.match(await guest.locator('#prodStatus').innerText(),/生産中：歩兵/);
   assert.deepEqual(errors,[]);
   console.log('PASS: parallel facilities, sequential orders, refund on capture, mobile taps & no scroll, PC and two-tab guest orders');

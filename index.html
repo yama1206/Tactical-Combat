@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>TACTICAL COMBAT</title><link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180.png?v=0.76.0"><link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png?v=0.76.0"><link rel="icon" type="image/png" sizes="32x32" href="assets/icons/icon-32.png?v=0.76.0"><style>*{box-sizing:border-box}body{margin:0;background:#17221d;color:#eee;font:14px system-ui;overflow:hidden}canvas{width:100vw;height:100dvh;display:block;touch-action:none}button,select,input{font:inherit}button,select{background:#34483b;color:white;border:1px solid #71836b;border-radius:6px;padding:9px;cursor:pointer}button:hover{background:#52684b}#hud{position:absolute;top:8px;left:8px;right:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;pointer-events:none}#hud>*{pointer-events:auto}#stats,#guide{background:#17221de8;padding:10px;border-radius:6px}#guide{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none}#panel{position:absolute;inset:0;background:#101b17ed;display:grid;place-items:center;overflow:auto}#panel>div{width:min(620px,94vw);padding:24px;background:#26382d;border:1px solid #71836b;border-radius:12px;max-height:95dvh;overflow:auto}h1{letter-spacing:4px;color:#e6d9ad}#panel button{margin:4px}#touch{display:none;position:absolute;bottom:45px;left:12px;right:12px;justify-content:space-between;pointer-events:none}#touch>*{pointer-events:auto}.stick{width:105px;height:105px;border:2px solid #ffffff70;border-radius:50%;background:#18251e80;touch-action:none;display:grid;place-items:center}.stick i{width:38px;height:38px;background:#ffffff80;border-radius:50%;pointer-events:none}#right{position:relative}#right::before{content:"";position:absolute;inset:20%;border:2px dashed #ffffffa0;border-radius:50%;pointer-events:none}#right.firing{border-color:#ffad63;background:#a34b3380}#right i{z-index:1}label{display:block;margin:12px 0}small{color:#bdc9b9}html,body{width:100%;height:100%;overscroll-behavior:none}#hud{top:calc(8px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right))}#guide{bottom:calc(8px + env(safe-area-inset-bottom));max-width:calc(100% - 24px);white-space:normal;text-align:center}#touch{bottom:calc(52px + env(safe-area-inset-bottom));left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right))}#panel{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}#panel>div{max-height:100%;min-width:0}#right::before{inset:20%}@media(pointer:coarse){#hud{gap:4px}#hud button{min-height:40px;padding:6px 9px}#stats{font-size:12px;padding:6px}#guide{font-size:11px;padding:5px 8px}.stick{width:clamp(88px,26vmin,120px);height:clamp(88px,26vmin,120px)}.stick i{width:36%;height:36%}#panel>div{padding:14px}#panel button{min-height:44px}}@media(orientation:portrait) and (pointer:coarse){#stats{flex-basis:100%}#hud button{flex:1 1 auto}#touch{bottom:calc(64px + env(safe-area-inset-bottom))}.stick{width:clamp(100px,30vw,138px);height:clamp(100px,30vw,138px)}}@media(orientation:landscape) and (max-height:480px){#touch{bottom:calc(34px + env(safe-area-inset-bottom))}#guide{font-size:10px;padding:4px}#panel>div{padding:10px}#panel h1{margin:8px 0}}#stats{display:grid;grid-template-columns:10ch 8ch 8ch minmax(0,1fr);align-items:center;gap:6px;flex:0 0 390px;max-width:100%;font-variant-numeric:tabular-nums;font-feature-settings:"tnum";white-space:nowrap}#stats>span{min-width:0;overflow:hidden;text-overflow:ellipsis}#hudMoney{display:inline-block;min-width:6ch;text-align:right;font-weight:inherit}#stats>span:first-child{overflow:visible}#stats{grid-template-columns:14ch 8ch 8ch minmax(0,1fr)}@media(max-width:480px){#stats{flex:0 0 100%;grid-template-columns:14ch 7ch 7ch minmax(0,1fr);gap:4px}#hudMode{font-size:10px}}@media(max-width:340px){#stats{grid-template-columns:14ch 7ch 7ch;row-gap:2px}#hudMode{grid-column:1/-1}}
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>TACTICAL COMBAT</title><link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180.png?v=0.76.0"><link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png?v=0.76.0"><link rel="icon" type="image/png" sizes="32x32" href="assets/icons/icon-32.png?v=0.76.0"><style>*{box-sizing:border-box}body{margin:0;background:#17221d;color:#eee;font:14px system-ui;overflow:hidden}canvas{width:100vw;height:100dvh;display:block;touch-action:none}button,select,input{font:inherit}button,select{background:#34483b;color:white;border:1px solid #71836b;border-radius:6px;padding:9px;cursor:pointer}button:hover{background:#52684b}#hud{position:absolute;top:8px;left:8px;right:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;pointer-events:none}#hud>*{pointer-events:auto}#stats,#guide{background:#17221de8;padding:10px;border-radius:6px}#guide{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none}#panel{position:absolute;inset:0;background:#101b17ed;display:grid;place-items:center;overflow:auto}#panel>div{width:min(620px,94vw);padding:24px;background:#26382d;border:1px solid #71836b;border-radius:12px;max-height:95dvh;overflow:auto}h1{letter-spacing:4px;color:#e6d9ad}#panel button{margin:4px}#touch{display:none;position:absolute;bottom:45px;left:12px;right:12px;justify-content:space-between;pointer-events:none}#touch>*{pointer-events:auto}.stick{width:105px;height:105px;border:2px solid #ffffff70;border-radius:50%;background:#18251e80;touch-action:none;display:grid;place-items:center}.stick i{width:38px;height:38px;background:#ffffff80;border-radius:50%;pointer-events:none}#right{position:relative}#right::before{content:"";position:absolute;inset:20%;border:2px dashed #ffffffa0;border-radius:50%;pointer-events:none}#right.firing{border-color:#ffad63;background:#a34b3380}#right i{z-index:1}label{display:block;margin:12px 0}small{color:#bdc9b9}html,body{width:100%;height:100%;overscroll-behavior:none}#hud{top:calc(8px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right))}#guide{bottom:calc(8px + env(safe-area-inset-bottom));max-width:calc(100% - 24px);white-space:normal;text-align:center}#touch{bottom:calc(52px + env(safe-area-inset-bottom));left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right))}#panel{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}#panel>div{max-height:100%;min-width:0}#right::before{inset:20%}@media(pointer:coarse){#hud{gap:4px}#hud button{min-height:40px;padding:6px 9px}#stats{font-size:12px;padding:6px}#guide{font-size:11px;padding:5px 8px}.stick{width:clamp(88px,26vmin,120px);height:clamp(88px,26vmin,120px)}.stick i{width:36%;height:36%}#panel>div{padding:14px}#panel button{min-height:44px}}@media(orientation:portrait) and (pointer:coarse){#stats{flex-basis:100%}#hud button{flex:1 1 auto}#touch{bottom:calc(64px + env(safe-area-inset-bottom))}.stick{width:clamp(100px,30vw,138px);height:clamp(100px,30vw,138px)}}@media(orientation:landscape) and (max-height:480px){#touch{bottom:calc(34px + env(safe-area-inset-bottom))}#guide{font-size:10px;padding:4px}#panel>div{padding:10px}#panel h1{margin:8px 0}}#stats{display:grid;grid-template-columns:10ch 8ch 8ch minmax(0,1fr);align-items:center;gap:6px;flex:0 0 390px;max-width:100%;font-variant-numeric:tabular-nums;font-feature-settings:"tnum";white-space:nowrap}#stats>span{min-width:0;overflow:hidden;text-overflow:ellipsis}#hudMoney{display:inline-block;min-width:6ch;text-align:right;font-weight:inherit}#stats>span:first-child{overflow:visible}#stats{grid-template-columns:14ch 11ch 8ch minmax(0,1fr)}@media(max-width:480px){#stats{flex:0 0 100%;grid-template-columns:14ch 11ch 7ch minmax(0,1fr);gap:4px}#hudMode{font-size:10px}}@media(max-width:340px){#stats{grid-template-columns:14ch 11ch 7ch;row-gap:2px}#hudMode{grid-column:1/-1}}
 /* ---- v0.2 追加UI ---- */
 #mini{position:absolute;right:calc(8px + env(safe-area-inset-right));top:64px;width:clamp(120px,20vw,220px);height:auto;border:1px solid #71836b;border-radius:4px;background:#17221d;touch-action:none;display:none;box-shadow:0 2px 8px #0008}
 #miniBtn{position:absolute;right:calc(8px + env(safe-area-inset-right));top:64px;width:44px;height:44px;padding:9px;display:none;z-index:7;touch-action:manipulation}#miniBtn svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}#miniBtn .x,#miniBtn.on .m{display:none}#miniBtn.on .x{display:inline}
@@ -12,7 +12,10 @@ body.tapMini #mini{right:calc(58px + env(safe-area-inset-right));width:min(56vw,
 @media(pointer:coarse){#cmdbar{padding:5px}#cmdbar button,#cmdbar select{min-height:44px;min-width:44px;padding:4px 6px;font-size:13px}#cmdbar .wide{display:none}#cmdbar #cmdRetreat{width:112px;padding:4px 2px}}
 @media(pointer:coarse) and (max-width:480px){#cmdbar button,#cmdbar select{padding:4px 3px;font-size:12px}#cmdbar #cmdRetreat{width:92px;padding:4px 0}}
 #toast{position:absolute;left:50%;top:36%;transform:translate(-50%,-50%);background:#17221df0;border:1px solid #71836b;padding:8px 14px;border-radius:8px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:5;max-width:90vw;text-align:center}
-#swapBtn{background:#7a5a22;border-color:#e6d9ad}
+#swapBtn,#panel .swapStock{background:#7a5a22;border-color:#e6d9ad}
+#panel .swapPanel button,#panel .form .ub,#panel .setupRule select,#swapBtn{min-height:44px}
+.prodRow>span{min-width:0;overflow-wrap:anywhere}
+@media(max-width:400px){.prodRow>span{font-size:12px}.prodRow button{font-size:13px}}
 .cargoBtn{background:#4b3a70;border-color:#c9a2ff}@media(pointer:coarse){#hud .cargoBtn{min-height:44px}}
 #tut{display:none;position:absolute;left:calc(8px + env(safe-area-inset-left));top:64px;width:min(460px,calc(100vw - 24px));background:#17221df2;border:1px solid #e6d9ad;border-radius:10px;padding:10px 12px;z-index:6;pointer-events:none;box-shadow:0 2px 10px #000a;line-height:1.55}#tut .tt{color:#e6d9ad;font-size:13px;margin-bottom:4px}#tut .tt b{font-size:15px}#tut .tb{font-size:14px}#tut .tp{margin-top:6px;color:#a5e47e;font-variant-numeric:tabular-nums}#tut .tf{margin-top:6px;display:flex;gap:10px;align-items:center}#tut button{pointer-events:auto;padding:6px 16px;background:#a07a2c;border-color:#e6d9ad}#tut .tok{color:#a5e47e}#tut.low{top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom));opacity:.96}@media(pointer:coarse){#tut .tb{font-size:13px}#tut{padding:8px 10px}}
 .uicon{vertical-align:middle}
@@ -127,7 +130,7 @@ body.stopped::after{content:'';position:fixed;inset:0;border:3px solid #ffdf70cc
 #unitPicker{position:fixed;z-index:12;width:min(360px,calc(100vw - 16px));margin:0;overflow:hidden;background:#17271ff5;border:1px solid #d8d4a8;border-radius:10px;box-shadow:0 5px 24px #0009;flex-direction:column;color:#fff}#unitPicker[hidden]{display:none!important}#unitPicker:not([hidden]){display:flex}#unitPicker header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 6px 0 12px;flex:none}#unitPicker h2{margin:0;font-size:15px}#unitPicker button{min-height:44px;margin:0;touch-action:manipulation}#unitPicker header button{min-width:44px}#unitPicker .pickerBody{padding:0 6px 6px;min-height:0;overflow:auto;overscroll-behavior:contain;display:grid;gap:4px}#unitPicker .pickerBody button{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;padding:6px 10px;min-width:0}#unitPicker .pickerBody small{font-size:12px;white-space:nowrap;color:#c7e8b8}#unitPicker .pickerBody p{margin:6px}#unitPicker button[aria-pressed=true]{border-color:#ffe45c;background:#655529}
 </style></head><body><canvas id="c"></canvas><div id="hud"><span id="stats"><span>資金 <b id="hudMoney"></b></span><span id="hudCount"></span><span id="hudTime"></span><span id="hudMode"></span></span><button id="modeBtn" onclick="switchMode()" style="display:none">指揮へ</button><button id="cycleBtn" onclick="cycle()" style="display:none">切替</button><button class="stopBtn" onclick="toggleStop()" style="display:none">停止</button><button id="spdBtn" onclick="toggleSpdPick()" style="display:none" aria-label="ゲームスピード">1倍</button><button onclick="orders()">全体指示</button><button onclick="menu()">メニュー</button><button id="swapBtn" onclick="swapPanel()" style="display:none">交代</button><button id="loadBtn" class="cargoBtn" onclick="loadUse()" style="display:none">乗せる</button><button id="unloadBtn" class="cargoBtn" onclick="unloadUse()" style="display:none">降ろす</button><button id="skillBtn" onclick="A('skill')" style="display:none"><span id="skillTxt"></span></button></div><canvas id="mini"></canvas><div id="miniWrap"><button id="rangeBtn" onclick="toggleTouchRange()" aria-pressed="false">範囲選択</button><button id="squadBtn" onclick="openUnitPicker()" aria-haspopup="dialog" aria-controls="unitPicker">周辺の部隊</button><button id="miniBtn" onclick="setMini(!miniOpen)" aria-label="ミニマップを開く" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="m"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></g><path class="x" d="M5 5l14 14M19 5L5 19"/></svg></button></div><div id="capWrap"><div id="spdPick" role="group" aria-label="ゲームスピード"></div><button id="capBtn" onclick="capGo()"><i>!</i><span><b id="capName"></b><small id="capPct"></small></span></button><button id="evBtn" onclick="evGo()"><i></i><span><b id="evName"></b><small id="evSub"></small></span></button></div><div id="bossBar" role="status"></div><div id="cmdbar"></div><div id="guide"></div><div id="touch"><div class="stick" id="left"><i></i></div><div class="stick" id="right"><i></i></div></div><div id="panel"></div><section id="unitPicker" role="dialog" aria-label="部隊を選択" hidden></section><div id="sgFace" aria-hidden="true"></div><div id="sgBanner" role="status"></div><div id="toast"></div><div id="tut"></div><script>
 // バージョン：更新（プッシュ）のたびに VERSION と BUILD を上げ、CHANGELOG の見出しにも同じ番号を書く。画像URLにも付けてキャッシュを避ける
-const VERSION='0.91.0',BUILD='2026-12-28',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
+const VERSION='0.92.0',BUILD='2026-12-29',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
 'use strict';
 /* =====================================================================
    TACTICAL COMBAT v0.2  (単一ファイル構成)
@@ -260,7 +263,15 @@ function formation(tr){formTraining=tr;formPicks=[];renderFormation()}
 function formFunds(){return(formTraining?999999:coopFunds())-formPicks.reduce((s,i)=>s+T[i][1],0)}
 // 艦船は港のあるマップ（海戦マップ）でだけ編成できる
 const hasPort=(n=cfg.map)=>baseLayout(n).some(b=>b[3]==='港'),unitOk=i=>!!T[i]&&!T[i].boss&&(!shipI(i)||hasPort());
-function renderFormation(){const D=coopDeploy();formPicks=formPicks.filter(unitOk);while(formPicks.length>D||(!formTraining&&formFunds()<0))formPicks.pop();const f=formFunds();show(`${coopOn()?coopHeadHTML():`<h2>編成</h2><p>出撃できるのは同時に${D}体まで。軍資金で最初の${D}体を編成してください。残った資金は戦闘に持ち越します。</p>`}<p>${coopOn()?'あなたの軍資金':'残り資金'} <b>${formTraining?'∞':f.toLocaleString()}</b>　編成 ${formPicks.length}/${D}</p><div class="form">${formPicks.map((i,n)=>`<button class="ub" onclick="formPicks.splice(${n},1);renderFormation()">${iconHTML(i,0,30)}<span>${T[i][0]}<br><small>タップで外す</small></span></button>`).join('')||'<small>未編成</small>'}</div><h3>ユニット</h3><div class="units">${T.map((t,i)=>!unitOk(i)?'':`<button class="ub" ${formPicks.length>=D||t[1]>f?'disabled style="opacity:.45"':''} onclick="formPicks.push(${i});renderFormation()">${iconHTML(i,0,30)}<span>${t[0]}<br><small>${t[1].toLocaleString()}</small></span></button>`).join('')}</div>${setupSummaryHTML()}${net.role?netFormHTML():`<p><button ${formPicks.length?'':'disabled style="opacity:.45"'} onclick="rnd?rndStart():camp?campStart():start(formTraining,formPicks.slice())">出撃開始</button><button onclick="rnd?rndBrief():camp?campMenu():matchSetup(formTraining?'train':'free',1)">戻る</button></p>`}`)}
+// 大編成でも同じ兵種は一つのボタンで数を示す。押すたびに末尾の1体だけを外す。
+function formationList(D){
+ const items=D>16?[...new Set(formPicks)]:formPicks;
+ return items.map((i,k)=>{
+  const n=D>16?formPicks.lastIndexOf(i):k,count=D>16?formPicks.filter(j=>j===i).length:1;
+  return `<button class="ub" onclick="formPicks.splice(${n},1);renderFormation()">${iconHTML(i,0,30)}<span>${T[i][0]}${count>1?' ×'+count:''}<br><small>${count>1?'1体外す':'タップで外す'}</small></span></button>`
+ }).join('')||'<small>未編成</small>'
+}
+function renderFormation(){const D=coopDeploy();formPicks=formPicks.filter(unitOk);while(formPicks.length>D||(!formTraining&&formFunds()<0))formPicks.pop();const f=formFunds();show(`${coopOn()?coopHeadHTML():`<h2>編成</h2><p>出撃できるのは同時に${D}体まで。軍資金で最初の${D}体を編成してください。残った資金は戦闘に持ち越します。</p>`}<p>${coopOn()?'あなたの軍資金':'残り資金'} <b>${formTraining?'∞':f.toLocaleString()}</b>　編成 ${formPicks.length}/${D}</p><div class="form">${formationList(D)}</div><h3>ユニット</h3><div class="units">${T.map((t,i)=>!unitOk(i)?'':`<button class="ub" ${formPicks.length>=D||t[1]>f?'disabled style="opacity:.45"':''} onclick="formPicks.push(${i});renderFormation()">${iconHTML(i,0,30)}<span>${t[0]}<br><small>${t[1].toLocaleString()}</small></span></button>`).join('')}</div>${setupSummaryHTML()}${net.role?netFormHTML():`<p><button ${formPicks.length?'':'disabled style="opacity:.45"'} onclick="rnd?rndStart():camp?campStart():start(formTraining,formPicks.slice())">出撃開始</button><button onclick="rnd?rndBrief():camp?campMenu():matchSetup(formTraining?'train':'free',1)">戻る</button></p>`}`)}
 // ---------- CPUの強さ（難易度） ----------
 // buy=ランダム購入の間隔(秒) smart=敵編成を見て有利な兵種を選ぶ確率 income=CPUの拠点収入倍率 aim=射撃のぶれ(ラジアン) lead=移動先を読んで撃つ割合
 // think=思考間隔(秒) retreat=自動撤退するHP割合(0=撤退しない) focus=弱った敵を狙う度合い form=初期編成に使う資金の割合 top=高い編成を選ぶ
@@ -274,7 +285,22 @@ const diff=()=>DIFF[cfg.difficulty]||DIFF['中級'];
 const isCpuUnit=u=>!net.role?u.team>0&&!training:net.role==='host'&&(cpuTeam(u.team)||(net.seats[u.pl]||{}).kind==='cpu');
 function diffPicker(on){const D=diff();return`<div class="diff"><p>CPUの強さ ${on?DIFF_KEYS.map(k=>`<button class="${cfg.difficulty===k?'on':''}" onclick="setDifficulty('${k}')">${k}</button>`).join(''):`<b>${escName(cfg.difficulty)}</b>`}<br><small>${D.desc}</small></p></div>`}
 function setDifficulty(k){if(!DIFF[k]||running)return;cfg.difficulty=k;save();if(net.role==='host')lobbyBroadcast();if(uiScreen==='試合の設定')renderSetup();else if(lobbyUp())renderFormation()}
-function cpuFormation(budget){if(curMap().front)return oceanOpening(budget);const plans=[...(curMap().w?[[14,0,0,0],[14,0,1,0]]:[]),...(hasPort()?[[16,3,0],[10,0,0,0],[11,0,0],[10,3,0],[12,0,0],[13,10,0,0],[11,10,0,0]]:[]),[3,0,0,0],[2,1,0,0],[1,1,1,0],[2,2,0,0],[2,0,0,0],[1,1,0,0],[6,0,0,0],[2,1,1,0],[1,0,0,0],[0,0,0,0]].filter(p=>p.reduce((s,i)=>s+T[i][1],0)<=budget);const D=diff(),cost=p=>p.reduce((s,i)=>s+T[i][1],0),ok=plans.filter(p=>cost(p)<=budget*D.form),list=ok.length?ok:plans;if(D.top)list.sort((a,b)=>cost(b)-cost(a));return list.length?list[Math.floor(rand()*Math.min(list.length,D.top?3:4))].slice(0,cfg.deploy):[0]}
+function cpuFormation(budget){
+ const a=cpuOpening(budget);
+ // 拡張予算の大規模戦では、従来の先発隊にマップに応じた部隊を加える。
+ if(cfg.deploy<=16||budget<=50000)return a;
+ let left=budget-a.reduce((n,i)=>n+T[i][1],0);
+ const types=curMap().front==='air'?[7,8,15,0,9,7,0,15]:
+  curMap().front==='navy'?[11,10,16,0,13,0,12,7,10,15,0]:
+  [...(hasPort()?[11,10,16]:[]),3,4,6,0,5,7,2,1,0,8,14,3];
+ while(a.length<cfg.deploy){
+  const before=a.length;
+  for(const i of types)if(T[i][1]<=left&&unitOk(i)&&a.length<cfg.deploy){a.push(i);left-=T[i][1]}
+  if(a.length===before)break;
+ }
+ return a
+}
+function cpuOpening(budget){if(curMap().front)return oceanOpening(budget);const plans=[...(curMap().w?[[14,0,0,0],[14,0,1,0]]:[]),...(hasPort()?[[16,3,0],[10,0,0,0],[11,0,0],[10,3,0],[12,0,0],[13,10,0,0],[11,10,0,0]]:[]),[3,0,0,0],[2,1,0,0],[1,1,1,0],[2,2,0,0],[2,0,0,0],[1,1,0,0],[6,0,0,0],[2,1,1,0],[1,0,0,0],[0,0,0,0]].filter(p=>p.reduce((s,i)=>s+T[i][1],0)<=budget);const D=diff(),cost=p=>p.reduce((s,i)=>s+T[i][1],0),ok=plans.filter(p=>cost(p)<=budget*D.form),list=ok.length?ok:plans;if(D.top)list.sort((a,b)=>cost(b)-cost(a));return list.length?list[Math.floor(rand()*Math.min(list.length,D.top?3:4))].slice(0,cfg.deploy):[0]}
 
 // ---------- 2 地形 ----------
 // マップ定義。形：{r:[x1,y1,x2,y2]}=長方形 / {e:[cx,cy,rx,ry]}=楕円 / {p:[[x,y],...],w}=幅wの帯（川など）
@@ -445,7 +471,7 @@ function roomApply(c){if(!c||typeof c!=='object')return;for(const k of ROOM_KEYS
 const tileAt=(M,x,y)=>M.tiles[clamp(Math.floor(y/TILE),0,M.rows-1)*M.cols+clamp(Math.floor(x/TILE),0,M.cols-1)];
 function tileObstacles(M){const out=[],o={t:{r:62,hp:100,forest:true},k:{r:40,hp:100,rock:true},h:{r:42,hp:300,bld:true}};for(let i=0;i<M.tiles.length;i++){const q=o[M.tiles[i]];if(q)out.push({x:(i%M.cols+.5)*TILE,y:((i/M.cols|0)+.5)*TILE,rock:false,forest:false,...q})}return out}
 // 開始時：水や岩の上に出た地上ユニットを、自軍司令部から歩いて行ける空き地へ移す
-function tileSpawnFix(){buildNav();for(const t of[0,1]){const hq=bases[t*3],flood=[];for(const u of units){if(u.team!==t)continue;if(isAir(u)){Object.assign(u,clampPt(u));continue}if(cls(u)===4)continue;const L=cls(u)===1?1:0,gr=NAV.grid[L],C=NAV.cols;
+function tileSpawnFix(){buildNav();for(const t of TMS()){const hq=bases[t*3],flood=[];for(const u of units){if(u.team!==t)continue;if(isAir(u)){Object.assign(u,clampPt(u));continue}if(cls(u)===4)continue;const L=cls(u)===1?1:0,gr=NAV.grid[L],C=NAV.cols;
   if(!flood[L]){let s=cellIdx(hq.x,hq.y);if(!(gr[s]>0))s=nearestOpen(L,s);const seen=new Uint8Array(NAV_N),q=s<0?[]:[s];if(s>=0)seen[s]=1;for(let h=0;h<q.length;h++){const x=q[h]%C,y=q[h]/C|0;for(let k=0;k<4;k++){const nx=x+DX[k],ny=y+DY[k],j=ny*C+nx;if(nx<0||ny<0||nx>=C||ny>=NAV.rows||seen[j]||!(gr[j]>0))continue;seen[j]=1;q.push(j)}}flood[L]={seen,q}}
   const F=flood[L],free=p=>!units.some(v=>v!==u&&layI(v.i)===0&&dist(v,p)<v.r+u.r+6);if(u.x>20&&u.y>20&&u.x<W-20&&u.y<H-20&&F.seen[cellIdx(u.x,u.y)]&&free(u))continue;const i=F.q.find(i=>{const p=cellPt(i);return dist(p,hq)>70&&free(p)});if(i!=null){const p=cellPt(i);u.x=u.px=u.sx0=p.x;u.y=u.py=u.sy0=p.y}}}}
 const inShape=(sh,x,y)=>{if(sh.r)return x>=sh.r[0]&&x<=sh.r[2]&&y>=sh.r[1]&&y<=sh.r[3];if(sh.e){const a=(x-sh.e[0])/sh.e[2],b=(y-sh.e[1])/sh.e[3];return a*a+b*b<1}const P=sh.p,h=sh.w/2;for(let k=1;k<P.length;k++){const[ax,ay]=P[k-1],[bx,by]=P[k],vx=bx-ax,vy=by-ay,t=clamp(((x-ax)*vx+(y-ay)*vy)/(vx*vx+vy*vy||1),0,1);if(Math.hypot(ax+vx*t-x,ay+vy*t-y)<h)return true}return false};
@@ -1157,7 +1183,7 @@ const resEntry=(i,hp,cool=0,retreatAt,o,pl)=>({id:nextId++,i,hp,cool,retreatAt,o
 // 封鎖：敵の歩兵（歩兵・対戦車歩兵）が工場・空港の上（中心から45以内）にいる間、その施設からは生産・出撃・交代ができない
 const sealer=(b,e)=>e.team!==b.team&&b.team>=0&&T[e.i][8]===0&&e.hp>0&&dist(e,b)<45,sealed=b=>!!b&&isFac(b)&&units.some(e=>sealer(b,e));
 // 艦船の出口：桟橋から外側へ、空いている海面を探す
-function seaExit(b,i){const D=dockPt(b),r=unitR(i);if(!NAV.grid[2]||!(NAV.grid[2][cellIdx(D.x,D.y)]>0))return null;for(let ring=0;ring<8;ring++)for(let k=0;k<(ring?ring*6:1);k++){const a=k/(ring*6||1)*Math.PI*2+(b.x<W/2?0:Math.PI),p={x:D.x+Math.cos(a)*ring*50,y:D.y+Math.sin(a)*ring*50};if(p.x<40||p.y<40||p.x>W-40||p.y>H-40||!(NAV.grid[2][cellIdx(p.x,p.y)]>0))continue;if(units.some(v=>cls(v)===4&&dist(v,p)<v.r+r+8)||incoming.some(s=>shipI(s.i)&&dist(s,p)<unitR(s.i)+r+8))continue;return p}return null}
+function seaExit(b,i){const D=dockPt(b),r=unitR(i);if(!NAV.grid[2]||!(NAV.grid[2][cellIdx(D.x,D.y)]>0))return null;for(let ring=0;ring<(cfg.deploy>16?12:8);ring++)for(let k=0;k<(ring?ring*6:1);k++){const a=k/(ring*6||1)*Math.PI*2+(b.x<W/2?0:Math.PI),p={x:D.x+Math.cos(a)*ring*50,y:D.y+Math.sin(a)*ring*50};if(p.x<40||p.y<40||p.x>W-40||p.y>H-40||!(NAV.grid[2][cellIdx(p.x,p.y)]>0))continue;if(units.some(v=>cls(v)===4&&dist(v,p)<v.r+r+8)||incoming.some(s=>shipI(s.i)&&dist(s,p)<unitR(s.i)+r+8))continue;return p}return null}
 function exitPoint(b,i,team){if(sealed(b))return null;if(shipI(i))return seaExit(b,i);const sgn=b.x<W/2?1:-1,r=unitR(i),air=airI(i);for(const[x,y]of[[55,0],[55,-42],[55,42],[0,55],[0,-55],[-55,0],[40,75],[40,-75]]){const p={x:b.x+x*sgn,y:b.y+y};if(p.x<20||p.y<20||p.x>W-20||p.y>H-20)continue;if(!air&&(terrain.some(o=>o.hp>0&&!o.forest&&dist(o,p)<o.r+r)||(terrainSpeed(T[i][8],p.x,p.y)===0)))continue;if(units.some(v=>layI(v.i)===layI(i)&&dist(v,p)<v.r+r+4))continue;if(incoming.some(s=>layI(s.i)===layI(i)&&dist(s,p)<unitR(s.i)+r+4))continue;return p}return null}
 function clearExit(b,team){for(const v of units)if(v.team===team&&!isAir(v)&&dist(v,facPt(b,v))<90&&!v.moving&&!isDirect(v))bump(v,b)}
 function applyAfter(u,b,bid){const q=b.rally&&berth(u,b.rally),ra=q&&{x:q.x,y:q.y};let o;switch(b.after){case'defend':o={k:'defend',bid};break;case'front':{const F=front[u.team];o=F?{k:'attack',x:F.x,y:F.y,front:1}:{k:'free'};break}case'rally':o=b.rally?{k:'move',...ra}:{k:'free'};break;case'follow':{const S=selOf(u.team);o=S&&S.team===u.team&&S.hp>0?{k:'follow',uid:S.id}:{k:'free'};break}default:o={k:'free'}}
@@ -1221,14 +1247,53 @@ function autoPick(team,type,saveFor=false){const foe=units.filter(u=>u.team!==te
  // CPUは部隊がそろってから輸送役を1体ずつ加える
  if(cpuTeam(team)){const foot=has(0)+has(1),war=has(10)+has(11)+has(12)+has(13);if(type==='工場'&&foot>=2&&has(3)+has(4)+has(5)>=2&&!has(ENGINEER)&&has(SAM)+has(6)+has(8)>=eAir&&wallCount(team)<WALL.limit)wish.unshift(ENGINEER);if(type==='工場'&&foot>2&&!has(14)&&curMap().w)wish.unshift(14);if(type==='空港'&&foot>2&&!has(15)&&has(7)+has(8)>0)wish.unshift(15);if(type==='港'&&war>1&&!has(16))wish.unshift(16);if(type==='港'&&war>2&&has(7)+has(8)+has(9)>1&&!has(CV))wish.unshift(CV)}
  const ok=wish.filter(i=>unitOk(i)&&(saveFor||price(i,team)<=money[team]));return ok.length?ok[0]:-1}
-// 交代：自軍の工場（地上）・空港（航空）の上にいるユニットを倉庫のユニットと入れ替える
-function swapBase(u){if(!u||u.team!==0)return null;return bases.find(b=>b.team===0&&isFac(b)&&(cls(u)===4?b.type==='港'&&dist(dockPt(b),u)<DOCK_R:b.type!=='港'&&dist(b,u)<45)&&!sealed(b)&&!cargoN(u))||null}
-function swapPanel(){const u=selected,b=swapBase(u);if(!b){toast('自軍の工場・空港の上（艦船は港の前）で交代できます');return}const list=reserve[0].map((r,k)=>[r,k]).filter(([r])=>facType(r.i)===b.type);
- show(`<h2>交代（${b.type}）</h2><p>出撃中の<b>${T[u.i][0]}</b>（HP ${Math.ceil(u.hp)}/${T[u.i][2]}）を倉庫へ戻し、選んだユニットと入れ替えます。</p><div class="units">${list.map(([r,k])=>`<button class="ub" onclick="swapTo(${r.id})">${iconHTML(r.i,0,30)}<span>${T[r.i][0]}<br><small>HP ${Math.ceil(r.hp)}/${T[r.i][2]}</small></span></button>`).join('')||`<small>${b.type}から出撃できる倉庫のユニットがいません</small>`}</div><p><button onclick="hide()">戻る</button></p>`);paused=false}
-function swapTo(rid){const n=A('swap',rid);hide();if(n)toast(T[n.i][0]+'に交代しました')}
-function swapCore(rid){const u=selected,b=swapBase(u),k=reserve[0].findIndex(r=>r.id===rid),r=reserve[0][k];if(!u||!b||!r||r.cool>0||facType(r.i)!==b.type)return null;
+// 交代では出撃枠を消費しない。施設と両ユニットのIDを確定時にも検査する。
+function swapBase(u){
+ if(!u||u.team!==0||u.hp<=0||u.aboard||cargoN(u)||T[u.i].boss)return null;
+ return bases.find(b=>b.team===0&&isFac(b)&&(cls(u)===4?b.type==='港'&&dist(dockPt(b),u)<DOCK_R:b.type!=='港'&&dist(b,u)<45)&&!sealed(b))||null
+}
+function swapFocus(){if(mode==='direct')return selected;const sel=getSel();return sel.length===1?sel[0]:null}
+function swapChoice(u,r,b){
+ return `<button class="ub" data-swap-unit="${u.id}" data-swap-stock="${r.id}" onclick="swapTo(${r.id},${u.id},${bases.indexOf(b)})">`
+}
+function showSwap(html){
+ keys={};mouse.down=fire=touchFire=false;floatReset();joy=[0,0];uiBar=false;
+ show(html);panel.firstElementChild.classList.add('swapPanel')
+}
+function swapPanel(){
+ const u=swapFocus(),b=swapBase(u);
+ if(!b||takenByOther(u)){toast('自軍の施設にいる交代可能な部隊を選んでください');return}
+ const list=reserve[0].filter(r=>facType(r.i)===b.type&&r.cool<=0);
+ showSwap(`<h2>交代（${b.type}）</h2><p>出撃中の<b>${T[u.i][0]}</b>（HP ${Math.ceil(u.hp)}/${T[u.i][2]}）を倉庫へ戻します。代わりに出撃する部隊を選んでください。</p>
+ <div class="units">${list.map(r=>swapChoice(u,r,b)+`${iconHTML(r.i,0,30)}<span>${T[r.i][0]}<br><small>HP ${Math.ceil(r.hp)}/${T[r.i][2]}</small></span></button>`).join('')||`<small>${b.type}から出撃できる部隊が倉庫にありません。</small>`}</div><p><button onclick="hide()">戻る</button></p>`)
+}
+function stockSwap(rid){
+ const r=reserve[0].find(v=>v.id===rid);
+ if(!r){refreshProd();toast('この部隊は倉庫にいません');return}
+ const ty=facType(r.i),facs=bases.filter(b=>b.team===0&&b.type===ty);
+ const list=units.filter(u=>u.team===0&&!takenByOther(u)).map(u=>[u,swapBase(u)])
+  .filter(([,b])=>b?.type===ty).sort(([,a],[,b])=>Number(b===bases[prodBid])-Number(a===bases[prodBid]));
+ const hint=!facs.length?'自軍の'+ty+'がありません。':facs.every(sealed)?'自軍の'+ty+'は敵の歩兵に封鎖されています。':
+  (ty==='港'?'交代したい艦船を自軍の港の桟橋に近づけてください。':'交代したい部隊を自軍の'+ty+'の中心に移動してください。')+'輸送中や味方が直接操作中の部隊は交代できません。';
+ showSwap(`<h2>交代（${ty}）</h2><p>倉庫から<b>${T[r.i][0]}</b>を出撃させます。入れ替わりに倉庫へ戻す部隊を選んでください。</p>
+ <div class="units">${list.map(([u,b])=>swapChoice(u,r,b)+`${iconHTML(u.i,0,30)}<span>${T[u.i][0]}　HP ${Math.ceil(u.hp)}/${T[u.i][2]}<br><small>${prodName(b,bases.indexOf(b))}　部隊 #${u.id}</small></span></button>`).join('')||`<p>${hint}</p>`}</div>
+ <p><button onclick="prodView('stock',${prodPage})">戻る</button><button onclick="hide()">戦場へ</button></p>`)
+}
+const swapResult=n=>n?T[n.i][0]+'に交代しました':'交代できませんでした。施設と部隊の状態を確認してください';
+function swapTo(rid,uid=selected?.id,bid){
+ hide();
+ // 参加者はホストの結果を待つ。仮のIDで操作先を切り替えない。
+ if(net.role==='guest'){net.send({t:'a',n:'swap',a:[rid,uid,bid]});return}
+ const n=A('swap',rid,uid,bid);toast(swapResult(n))
+}
+function swapCore(rid,uid=selected?.id,bid){
+ const u=unitMap.get(uid),b=swapBase(u),k=reserve[0].findIndex(r=>r.id===rid),r=reserve[0][k];
+ if(!b||bid!=null&&b!==bases[bid]||!r||r.cool>0||facType(r.i)!==b.type||evStorm()&&airI(r.i))return null;
+ if(net.role==='host'&&[...PL].some(([seat,p])=>seat!==actorPl&&p.mode==='direct'&&p.sel===uid))return null;
  reserve[0].splice(k,1);reserve[0].push(resEntry(u.i,u.hp,0,u.retreatAt,u.retreating?u.savedOrder:u.order,u.pl));u.hp=0;units=units.filter(v=>v!==u);unitMap.delete(u.id);
- const n=spawn(r.i,0,u.x,u.y,r.hp);n.pl=r.pl;n.retreatAt=r.retreatAt??n.retreatAt;n.hull=n.a=u.a;if(r.order)n.order=r.order;selected=n;chosen=chosen.map(v=>v===u?n:v);return n}
+ const n=spawn(r.i,0,u.x,u.y,r.hp);n.pl=r.pl;n.retreatAt=r.retreatAt??n.retreatAt;n.hull=n.a=u.a;if(r.order)n.order=r.order;
+ if(selected===u)selected=n;chosen=chosen.map(v=>v===u?n:v);return n
+}
 // 生産・倉庫画面：1施設ずつ、タブとページ切替でスクロール不要
 let prodBid=-1,prodTab='build',prodPage=0;
 const isProdBase=b=>b?.team===0&&isFac(b);
@@ -1262,7 +1327,7 @@ function prodView(tab,page=0){prodTab=tab;prodPage=page;const b=bases[prodBid],h
  show(h);panel.firstElementChild.classList.add('prodPanel');panel.querySelector('.padhint').textContent=`${DN()}・${SN(0)} 選ぶ / ${PN('ok')} 決定 / ${PN('back')} 戻る`;paused=false;prodOpen=true;refreshProd();
 }
 function prodBuy(i,k){const r=A('buy',i,k);if(r!=='ok')toast({money:'資金が足りません',cap:'保有上限（'+capR(0)+'体）に達しています',nofac:'ここでは生産できません',locked:'この作戦では生産できません'}[r]||'生産できません');refreshProd()}
-function manualDeploy(rid){const r=A('deploy',rid);if(r!=='ok')toast({cool:'クールタイム中です',full:'出撃枠（'+capD(0)+'体）が埋まっています',nofac:'出撃できる施設がありません',blocked:'出口が塞がっています',storm:'嵐の間、航空機は出撃できません'}[r]);refreshProd()}
+function manualDeploy(rid){const r=A('deploy',rid);if(r!=='ok')toast({cool:'クールタイム中です',full:'出撃枠（'+capD(0)+'体）が満員です。「交代」で入れ替えられます',nofac:'出撃できる施設がありません',blocked:'出口が塞がっています',storm:'嵐の間、航空機は出撃できません'}[r]);refreshProd()}
 function pickRally(k){rallyPick=k;pendingCmd=null;hide();if(mode!=='command')switchMode();rallyPick=k;toast('集合地点をタップしてください')}
 function stopAutoProduction(){A('stopAuto');prodView('opts');toast('自動・繰り返し生産を停止しました')}
 function prodTime(q){return q.wait?(sealed(bases[q.bid])?'封鎖中':evStorm()&&airI(q.i)?'嵐で待機':'出口待機'):Math.ceil(q.left)+'秒'}
@@ -1280,9 +1345,9 @@ function refreshProd(){if(!prodOpen)return;
   host.innerHTML='<div class="prodRows">'+(shown.map(r=>{
    if(tab==='fac')return `<button data-fac="${r.id}" onclick="production(${r.id})"><b>${prodName(bases[r.id],r.id)}</b><small id="pf${r.id}"></small></button>`;
    const stock=tab==='stock';
-   return `<div class="prodRow" data-id="${r.id}">${iconHTML(r.i,0,24)}<span>${T[r.i][0]}<small id="pr${r.id}"></small></span><button onclick="${stock?`manualDeploy(${r.id})`:`A('cancel',${r.id});refreshProd()`}">${stock?'出撃':'取消'}</button></div>`;
+   return `<div class="prodRow" data-id="${r.id}">${iconHTML(r.i,0,24)}<span>${T[r.i][0]}<small id="pr${r.id}"></small></span>${stock?`<button class="swapStock" onclick="stockSwap(${r.id})">交代</button>`:''}<button onclick="${stock?`manualDeploy(${r.id})`:`A('cancel',${r.id});refreshProd()`}">${stock?'出撃':'取消'}</button></div>`;
   }).join('')||'<small>'+({stock:'倉庫は空です',queue:'予約なし',fac:'生産施設がありません'}[tab])+'</small>')+'</div>'+
-  (pages>1?`<div class="prodPager"><button onclick="prodView('${tab}',${page-1})" ${page===0?'disabled':''}>前へ</button><span>${page+1} / ${pages}</span><button onclick="prodView('${tab}',${page+1})" ${page+1===pages?'disabled':''}>次へ</button></div>`:'');
+  (pages>1?`<div class="prodPager"><button onclick="prodView('${tab}',${page-1})" ${page===0?'disabled':''}>前へ</button>${pages>5?`<select aria-label="ページ" onchange="prodView('${tab}',+this.value)">${Array.from({length:pages},(_,i)=>`<option value="${i}" ${i===page?'selected':''}>${i+1} / ${pages}</option>`).join('')}</select>`:`<span>${page+1} / ${pages}</span>`}<button onclick="prodView('${tab}',${page+1})" ${page+1===pages?'disabled':''}>次へ</button></div>`:'');
   paintIcons(host);
  }
  for(const r of shown){
@@ -1299,8 +1364,18 @@ function start(tr,picks,foe,forces){if(camp&&!camp.launch)campRestore();if(rnd&&
  configureBattleMap();cpuSave.clear();elapsed=income=enemyTimer=0;order='自由行動';mode='command';pendingCmd=null;rallyPick=-1;chosen=[];cmdView={x:W/2,y:H/2,zoom:1};
  bases=makeBases(cfg.map);if(rnd?.kind==='boss')bossField();
  if(forces){SEATS=TMS().map(()=>0);money=TMS().map(()=>cfg.funds);for(const f of forces){SEATS[f.team]++;money[f.team]=Math.max(0,money[f.team]-cost(f.picks))}}else{SEATS=TMS().map(()=>1);forces=[{team:0,picks},...cpus.map((a,k)=>({team:k+1,picks:a}))]}
- const nth=TMS().map(()=>0),spawnSlots=TMS().map(()=>[0,0]);for(const f of forces){const j=nth[f.team]++;f.picks.forEach((i,k)=>{if(!unitOk(i))return;if(shipI(i)){const port=curMap().front?oceanLaunchBase(f.team,i,j):bases.find(b=>b.type==='港'&&b.team===f.team);buildSea();const q=port&&seaExit(port,i);if(!q){reserve[f.team].push(resEntry(i,T[i][2],0,null,null,f.pl));return}spawn(i,f.team,q.x,q.y).pl=f.pl;return}const air=airI(i),t=f.team,b=air&&curMap().front?oceanLaunchBase(t,i,j):bases[t*3+(air?2:0)],multi=SEATS[t]>1,slot=spawnSlots[t][air?1:0]++,u=spawn(i,t,b.x+dirX(t,b.x)*(curMap().w?150+(slot%4)*45:air?150+j*45:150+(multi?(k%2)*28:0)),curMap().w?clamp(b.y-100+Math.floor(slot/4)*70,80,H-80):multi&&!air?250+j*170+k*40:(air?b.y:460)+k*48);u.pl=f.pl})}
- if(!MAPS[cfg.map])cfg.map='河川';terrain=genObstacles(cfg.map);if(curMap().tiles||curMap().islands)tileSpawnFix();
+ // 大編成は出撃地点ごとに6列で並べる。複数人で同じ拠点を使う場合も枠を共有。
+ const large=TMS().some(t=>forces.filter(f=>f.team===t).reduce((n,f)=>n+f.picks.length,0)>(curMap().w?16:8));
+ const grids=new Map();
+ const nth=TMS().map(()=>0),spawnSlots=TMS().map(()=>[0,0]);for(const f of forces){const j=nth[f.team]++;f.picks.forEach((i,k)=>{if(!unitOk(i))return;if(shipI(i)){const port=curMap().front?oceanLaunchBase(f.team,i,j):bases.find(b=>b.type==='港'&&b.team===f.team);buildSea();const q=port&&seaExit(port,i);if(!q){reserve[f.team].push(resEntry(i,T[i][2],0,null,null,f.pl));return}spawn(i,f.team,q.x,q.y).pl=f.pl;return}const air=airI(i),t=f.team,b=air&&curMap().front?oceanLaunchBase(t,i,j):bases[t*3+(air?2:0)];
+  if(large){
+   const slot=grids.get(b)||0,d=dirX(t,b.x);grids.set(b,slot+1);
+   const x=clamp(b.x+d*80,d>0?40:250,d>0?W-250:W-40)+d*(slot%6)*42;
+   const row=Math.floor(slot/6),y=clamp(b.y,210,H-210)+(row%2?-1:1)*Math.ceil(row/2)*42;
+   spawn(i,t,x,y).pl=f.pl;return
+  }
+  const multi=SEATS[t]>1,slot=spawnSlots[t][air?1:0]++,u=spawn(i,t,b.x+dirX(t,b.x)*(curMap().w?150+(slot%4)*45:air?150+j*45:150+(multi?(k%2)*28:0)),curMap().w?clamp(b.y-100+Math.floor(slot/4)*70,80,H-80):multi&&!air?250+j*170+k*40:(air?b.y:460)+k*48);u.pl=f.pl})}
+ if(!MAPS[cfg.map])cfg.map='河川';terrain=genObstacles(cfg.map);if(large||curMap().tiles||curMap().islands)tileSpawnFix();
  sgInit();buildNav();for(const i of curMap().sea?[0,3,11]:[0,3])coverGrid({i});/* 守りの場所の表は開始時に作り、戦闘中に引っかからないようにする */miniDirty=true;mapDirty=true;selected=units.find(u=>u.team===0)||null;if(NT>2)pickRivals();for(const t of TMS())computeFront(t);running=true;hide();spdHud()}
 // ---------- 8b ショーグン（producer-wars の指揮官システムをリアルタイム用に移植） ----------
 // 試合前に軍ごとに1人選ぶ。常時効果＋作戦ゲージ（最大10。与ダメージ・被ダメージ・時間で溜まる）を消費して特殊作戦を発動。
@@ -1675,7 +1750,7 @@ function mapThumb(name){if(mapThumbCache[name])return mapThumbCache[name];const 
 // ---------- 試合の設定（フリーバトル／トレーニング／部屋を作るの直後。ロビーのホストは「設定を変更」から） ----------
 // kind: free / train / host（部屋を作る前）/ lobby（部屋の中のホスト）。変更はすぐ cfg に保存し、ロビーでは参加者へ送る（rcfg）
 let setupKind='free',setupFromForm=false,setupStep=0,setupSgSide='shogun';
-const SETUP_OPTS=[['funds','初期資金',[5000,10000,20000,30000,50000],v=>v.toLocaleString()],['income','拠点収入',[500,1000,1500,2000,3000],v=>v.toLocaleString()],['interval','収入間隔',[30,60,90,120],v=>v+'秒'],['deploy','出撃上限',[4,6,8,12,16],v=>v+'体'],['cap','保有上限',[20,24,30,36],v=>v+'体'],['repair','修理速度',[1,2,4,6,10],v=>v+'%/秒']];
+const SETUP_OPTS=[['funds','初期資金',[5000,10000,20000,30000,50000,100000,150000,200000,300000,400000,500000],v=>v.toLocaleString()],['income','拠点収入',[500,1000,1500,2000,3000],v=>v.toLocaleString()],['interval','収入間隔',[30,60,90,120],v=>v+'秒'],['deploy','出撃上限',[4,6,8,12,16,20,24,32,36,40,48],v=>v+'体'],['cap','保有上限',[20,24,30,36,40,48,60,72,84,96,108],v=>v+'体'],['repair','修理速度',[1,2,4,6,10],v=>v+'%/秒']];
 function matchSetup(kind,fromForm){if(running&&!net.role)return;if(!MAPS[cfg.map]||MAPS[cfg.map].tiles&&!MAPS[cfg.map].ok)cfg.map='河川';setupKind=kind;setupFromForm=!!fromForm;setupStep=fromForm?2:0;setupSgSide='shogun';renderSetup()}
 function setupGo(step){setupStep=clamp(step,0,2);uiIdx=0;uiKey=null;renderSetup()}
 function renderSetup(){const tr=setupKind==='train',M=curMap(),title={free:'フリーバトル',train:'トレーニング（CPUは動きません）',host:'オンライン対戦：部屋を作る',lobby:'オンライン対戦：部屋 '+net.code}[setupKind];
@@ -1688,7 +1763,7 @@ function renderSetup(){const tr=setupKind==='train',M=curMap(),title={free:'フ�
  show(`<h2>試合の設定</h2><div class="setupMode">${title}</div><ol class="setupSteps">${['マップ','将軍','設定'].map((s,i)=>`<li class="${i===setupStep?'current':i<setupStep?'done':''}" ${i===setupStep?'aria-current="step"':''}>${i+1}. ${s}</li>`).join('')}</ol><div class="setupMain" data-step="${setupStep}">${setupStep===0?map:setupStep===1?sgSetupHTML(tr):sgRulesHTML()+rules}${setupStep===2?`<p class="setupReview"><small>マップ：${mapLabel(cfg.map)}　将軍：${sgName('shogun')}${tr?'':TMS(nT).slice(1).map(t=>' 対 '+sgName(SG_KEYS[t],setupKind==='host'||setupKind==='lobby')).join('')}</small></p>`:''}</div><div class="setupNav"><button onclick="setupBack()">戻る</button><button class="setupAdvance" onclick="setupNext()">${next}</button></div>`);
  if(old?.dataset.step===String(setupStep))panel.querySelector('.setupMain').scrollTop=scroll;
 }
-function setOpt(k,v){if(running||(net.role&&net.role!=='host'))return;if(SG_KEYS.includes(k)&&v!=='random'&&!sgCanChoose(k,v,!!net.role||setupKind==='host'||setupKind==='lobby'))return;const was=teamsN(),vs=cfg.map===RND_VS;cfg[k]=v;if(vs&&k==='funds')rndVsFunds=v;if(k==='shogunEffects')for(const m of[camp,rnd])if(m?.saved)m.saved[k]=v;if(k==='teams'&&mapSides(cfg.map)<v){cfg.map=MAP_NAMES.find(n=>mapSides(n)>=v);mapDirty=miniDirty=true}if(vs&&cfg.map!==RND_VS)rndVsFundsBack();if(k==='deploy'||k==='cap')cfg.cap=Math.max(cfg.cap,cfg.deploy);save();if(k==='map')mapDirty=miniDirty=true;if(net.role==='host'){const c=roomCfg();for(const q of net.conns.keys())net.to(q,{t:'rcfg',cfg:c});if(was!==teamsN())reseat()}if(uiScreen==='試合の設定')renderSetup();else if(lobbyUp())renderFormation()}
+function setOpt(k,v){if(running||(net.role&&net.role!=='host'))return;if(SG_KEYS.includes(k)&&v!=='random'&&!sgCanChoose(k,v,!!net.role||setupKind==='host'||setupKind==='lobby'))return;const was=teamsN(),vs=cfg.map===RND_VS;cfg[k]=v;if(vs&&k==='funds')rndVsFunds=v;if(k==='shogunEffects')for(const m of[camp,rnd])if(m?.saved)m.saved[k]=v;if(k==='teams'&&mapSides(cfg.map)<v){cfg.map=MAP_NAMES.find(n=>mapSides(n)>=v);mapDirty=miniDirty=true}if(vs&&cfg.map!==RND_VS)rndVsFundsBack();if(k==='deploy')cfg.cap=Math.max(cfg.cap,cfg.deploy);if(k==='cap')cfg.deploy=Math.min(cfg.deploy,v);save();if(k==='map')mapDirty=miniDirty=true;if(net.role==='host'){const c=roomCfg();for(const q of net.conns.keys())net.to(q,{t:'rcfg',cfg:c});if(was!==teamsN())reseat()}if(uiScreen==='試合の設定')renderSetup();else if(lobbyUp())renderFormation()}
 function pickMap(n){if(MAPS[n]&&(!MAPS[n].tiles||MAPS[n].ok))setOpt('map',n)}
 // マップ選択の下に並ぶ自作マップ（未完成のものは出さない）と、作成画面への入口
 function myMapCardsHTML(){return myMaps.map(d=>'my:'+d.id).filter(k=>MAPS[k]?.ok).map(k=>`<button class="mapCard myMap${k===cfg.map?' on':''}" onclick="pickMap('${k}')" aria-pressed="${k===cfg.map}"><img src="${mapThumb(k)}" alt=""><span>${mapLabel(k)}</span></button>`).join('')+(typeof shUsedCards==='function'?shUsedCards():'')+(net.role?'':`<button class="mapCard mapNew" onclick="mapMenu('setup')"><b>＋</b><span>マップを作る</span></button>${typeof shOpen==='function'?`<button class="mapCard mapNew" onclick="shOpen('setup')"><b>🌐</b><span>みんなのマップ</span></button>`:''}`)}
@@ -1852,7 +1927,7 @@ function draw(){let w=c.clientWidth,h=c.clientHeight;if(c.width!==w||c.height!==
  const gt=guideText();if(guide.textContent!==gt)guide.textContent=gt;const open=panel.style.display!=='none';
  document.querySelector('#touch').style.display=device==='touch'&&mode==='direct'&&!paused?'flex':'none';
  const cb=running&&mode==='command'&&!open?'flex':'none';if(cmdbar.style.display!==cb){cmdbar.style.display=cb;refreshCmdbar();layoutUI();cmdWasSel=false}if(cb==='flex'){const has=getSel().length>0;if(has!==cmdWasSel||has===cmdbar.classList.contains('idle')){cmdWasSel=has;if(!has)pendingCmd=null;refreshCmdbar();layoutUI();if(has)revealChosen()}if(has)setCmdSel()}showMini();
- const sw=running&&mode==='direct'&&swapBase(selected)?'':'none';if(swapBtn.style.display!==sw)swapBtn.style.display=sw;const dm=running&&mode==='direct'?'':'none';for(const id of['modeBtn','cycleBtn']){const e=document.getElementById(id);if(e.style.display!==dm){e.style.display=dm;layoutUI()}}cargoHud()}
+ const focus=running&&!open&&swapFocus(),sw=focus&&swapBase(focus)&&!takenByOther(focus)?'':'none';if(swapBtn.style.display!==sw){swapBtn.style.display=sw;layoutUI()}const dm=running&&mode==='direct'?'':'none';for(const id of['modeBtn','cycleBtn']){const e=document.getElementById(id);if(e.style.display!==dm){e.style.display=dm;layoutUI()}}cargoHud()}
 function guideText(){if(uiBar&&device==='pad')return`ボタン操作中：${DN()}・左スティック 選ぶ / ${PN('ok')} 決定 / ${PN('back')}・${PN('ui')} 戻る`;if(rallyPick>=0)return`集合地点をクリック／タップ（Esc・${PN('back')}で取消）`;
  if(mode==='command'){if(device==='touch'&&touchRange)return'指で枠を描いて範囲選択 / 選択後は画面移動に戻ります';if(pendingCmd==='wall')return '防壁 '+wallCount(0)+'/3　地面で設置・味方の防壁で撤去';if(pendingCmd){const o=ORDER_BY[pendingCmd];return`【${o.n}】`+(!o.needs?PN('ok')+'で実行':o.needs==='any'?'敵ユニットか地点を指定':o.needs==='base'?'拠点を指定':o.needs==='friend'?'追従する味方を指定':o.needs==='carrier'?'乗る輸送ユニット・空母を指定':'地点を指定')+(device==='pad'?`（${PN('ok')}決定 ${PN('back')}取消）`:'（Escで取消）')}
   return device==='pc'?'クリック 選択・移動 / ドラッグ 範囲選択 / 右クリック 状況に応じた命令 / 1〜8 命令 / WASD・ホイール カメラ / Space 直接操作':device==='pad'?`${SN(0)} カーソル / ${PN('ok')} 決定 / ${PN('back')} 取消 / ${PN('prevc')}・${PN('next')} 命令選択 / ${SN(1)} カメラ / ${PN('mode')} 直接操作 / ${PN('ui')} ボタン操作 / ${PN('orders')} 全体指示 / ${PN('menu')} メニュー`:getSel().length?'1本指 画面移動 / 2本指 拡大縮小 / タップ 命令':'1本指 画面移動 / 2本指 拡大縮小 / 長押し 部隊一覧'}
@@ -1955,7 +2030,7 @@ window.onkeydown=e=>{if(padKeyEcho(e))return;if(unitPickerState){if(e.key==='Esc
  if(e.key.toLowerCase()==='m'&&!/^(INPUT|SELECT|TEXTAREA)$/.test(e.target&&e.target.tagName||'')){cfg.mute=!cfg.mute;save();toast(cfg.mute?'消音しました（M で解除）':'消音を解除しました');return}
  if(running&&!paused&&!tut&&!/^(INPUT|SELECT|TEXTAREA)$/.test(e.target&&e.target.tagName||'')){const d=e.key==='-'?-1:'+=;'.includes(e.key)?1:0;if(e.key.toLowerCase()==='p'){toggleStop();return}if(d){setSpeed(SPEEDS[clamp(SPEEDS.indexOf(speed)+d,0,SPEEDS.length-1)]);return}}
  if(prodOpen){delete keys[e.key.toLowerCase()];return}
- if(!running||paused)return;if(e.key==='Enter'&&tutInfo()){tutNext();return}if(e.key==='Tab')cycle();if(e.key===' ')switchMode();if(e.key.toLowerCase()==='b')production();if(e.key.toLowerCase()==='q')orders();if(e.key.toLowerCase()==='f')A('skill');if(e.key.toLowerCase()==='g')loadUse();if(e.key.toLowerCase()==='r')unloadUse();if(e.key==='Enter')mode='direct';if(e.key.toLowerCase()==='e'&&mode==='direct'&&swapBase(selected))swapPanel();if(mode==='command'&&/^[0-9]$/.test(e.key)){const o=ORDERS[(+e.key+9)%10];if(o&&orderOk(o.k))cmdButton(o.k)}};
+ if(!running||paused)return;if(e.key==='Enter'&&tutInfo()){tutNext();return}if(e.key==='Tab')cycle();if(e.key===' ')switchMode();if(e.key.toLowerCase()==='b')production();if(e.key.toLowerCase()==='q')orders();if(e.key.toLowerCase()==='f')A('skill');if(e.key.toLowerCase()==='g')loadUse();if(e.key.toLowerCase()==='r')unloadUse();if(e.key==='Enter')mode='direct';if(e.key.toLowerCase()==='e'&&swapBase(swapFocus()))swapPanel();if(mode==='command'&&/^[0-9]$/.test(e.key)){const o=ORDERS[(+e.key+9)%10];if(o&&orderOk(o.k))cmdButton(o.k)}};
 window.onkeyup=e=>keys[e.key.toLowerCase()]=false;window.onblur=()=>{closeUnitPicker();keys={};mouse.down=false;fire=false;touchFire=false;document.querySelector("#right").classList.remove("firing");joy=[0,0]};
 // スマホ操作（v0.34.0 フリック式）：画面の左半分は触れた所が移動スティックの中心、右半分は触れた所を中心にスワイプした方向へ照準（近い=照準のみ、遠い=照準＋射撃）。押している間だけ薄いスティックを表示
 const floatSt=new Map();
@@ -2145,7 +2220,7 @@ function drawParts(ctx,i,team,hull,a,u){const bm=BEAM[i]||1,L=ART.img[i],sc=ART.
 
 // ---------- 16 オンライン対戦（WebRTC P2P・ホスト権威・最大4対4） ----------
 // 席は8つ（0〜3=Aチーム=軍0、4〜7=Bチーム=軍1）。部屋を作った人（ホスト）は席0。空席にはCPUを置ける。
-// 同じチームのプレイヤーは1つの軍を共有する（資金・拠点・倉庫・視界・全体指示を共有。出撃枠と保有上限は席の数×設定値）。各自が自分の編成で出撃し、自分のユニットを直接操作する（他の人が直接操作中のユニットは選べない）。命令は味方のどのユニットにも出せる。
+// 同じチームのプレイヤーは1つの軍を共有する（資金・拠点・倉庫・視界・全体指示を共有。出撃枠と保有上限も陣営で共有）。各自が自分の編成で出撃し、自分のユニットを直接操作する（他の人が直接操作中のユニットは選べない）。命令は味方のどのユニットにも出せる。
 // ホストが全シミュレーションを実行し、参加者は入力（直接操作 20回/秒）と操作を送ってスナップショット（2人なら15回/秒、3人以上は10回/秒）を受け取って描画する。
 // Bチームの参加者の画面では軍番号を入れ替えて受け取るので、UIや描画は「自軍=0」のまま動く（mirror）。その操作はホスト側で同様に入れ替えて実行する（withRemote）。
 // 接続は PeerJS（WebRTC）。初めて「オンライン対戦」を開いたときだけ CDN から読み込む。?net=local を付けると同じブラウザのタブ間（BroadcastChannel）で通信する（テスト用）。
@@ -2172,7 +2247,7 @@ const ACT={
  cancel(id){const q=queue.find(q=>q.id===id);if(q&&q.team===0)cancelQ(id)},
  deploy(rid){return deployEntry(0,reserve[0].findIndex(r=>r.id===rid))},
  stopAuto(){for(const b of bases)if(b.team===0){b.repeat=-1;b.auto=false}},
- swap(rid){return swapCore(rid)},
+ swap(rid,uid,bid){return swapCore(rid,uid,bid)},
  skill(){return sgUse(0)},
  load(id){const u=unitMap.get(id);if(!running||!u||u.team!==0)return 0;let n=0;if(isLoader(u))for(const v of loadables(u))n+=board(u,v);if(!n&&!isLoader(u)){const c=rideFor(u);if(c)n=+board(c,u)}return n},
  unload(id){const u=unitMap.get(id);return running&&u&&u.team===0&&cargoN(u)?unload(u):0}};
@@ -2260,6 +2335,11 @@ function hostOnMsg(seat,m){if(!m||typeof m!=='object')return;const S=net.seats[s
  if(m.t==='ready'&&S){if(rnd&&(rnd.offer||rnd.over)){S.ready=false;lobbyBroadcast();return}const lim=teamBudget(seat),picks=Array.isArray(m.picks)?m.picks.filter(i=>Number.isInteger(i)&&unitOk(i)):[];if(picks.length>lim.slots||picks.reduce((s,i)=>s+T[i][1],0)>lim.funds){S.ready=false;net.to(seat,{t:'toast',s:'チームの残り出撃枠・資金を超えています'});lobbyBroadcast();return}S.picks=picks;S.ready=true;lobbyBroadcast();netTryStart();return}
  if(m.t==='unready'&&S){S.ready=false;lobbyBroadcast();return}
  if(m.t==='in'){const p=PL.get(seat);if(!p)return;const oldSel=p.sel,oldMode=p.mode;const u=unitMap.get(m.sel);if(u&&u.team===p.team&&!(u===selected&&mode==='direct')&&![...PL].some(([k,q])=>k!==seat&&q.mode==='direct'&&q.sel===u.id))p.sel=u.id;p.mode=m.mode==='command'?'command':'direct';if(oldSel!==p.sel||oldMode!==p.mode)p.aimLock=null;p.in=m;return}
+ if(m.t==='a'&&m.n==='swap'&&running&&Array.isArray(m.a)){
+  const [rid,uid,bid]=m.a;
+  const n=Number.isInteger(uid)&&!(mode==='direct'&&selected?.id===uid)&&withRemote(seat,()=>swapCore(rid,uid,bid));
+  net.to(seat,{t:'toast',s:swapResult(n)});return
+ }
  if(m.t==='a'){if(running&&ACT[m.n]&&Array.isArray(m.a))withRemote(seat,()=>ACT[m.n](...m.a));return}
  if(m.t==='bye'){hostDrop(seat,'が退出しました');return}}
 function hostDrop(seat,why){const c=net.conns.get(seat);net.conns.delete(seat);try{c&&c.close()}catch{}const S=net.seats[seat];if(!S||S.kind!=='guest')return;PL.delete(seat);

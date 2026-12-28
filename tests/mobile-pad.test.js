@@ -9,14 +9,14 @@ for(const [name,w,h] of [['スマホ横',844,390],['スマホ縦',390,844]]){
  await pg.goto('file://'+path.resolve(__dirname,'..','index.html'));await pg.waitForTimeout(300);
  const st=()=>pg.evaluate(()=>({device,touchScreen,joy,fire,touch:getComputedStyle(document.getElementById('touch')).display,camz:cam.z,wake:__wl,hist:history.length,toast:document.getElementById('toast')?.textContent||'',guide:guide.textContent,padhint:document.body.classList.contains('pad')}));
  let s=await st();ck(name+' タッチ画面として認識・初期はタッチ操作',s.touchScreen&&s.device==='touch');
- await pg.evaluate(()=>{cfg.fog=false;cfg.map='平原';cpuBuy=()=>{};start(false,[0,3],[0,3]);paused=false;mode='direct'});await pg.waitForTimeout(300);
+ await pg.evaluate(()=>{cfg.fog=false;cfg.map='平原';cpuBuy=()=>{};start(false,[0,3],[0,3]);if(stopped())toggleStop();paused=false;mode='direct'});await pg.waitForTimeout(300);
  s=await st();ck(name+' タッチ操作中は仮想スティック欄を表示',s.touch==='flex');const zTouch=s.camz;
  const press=async k=>{await pg.evaluate(k=>{__pad.buttons[k].pressed=true},k);await pg.waitForTimeout(80);await pg.evaluate(k=>{__pad.buttons[k].pressed=false},k);await pg.waitForTimeout(80)};
  // 何も押さない・トリガーを軽く触れた程度ではパッドに切り替わらない
  await pg.evaluate(()=>{__pad.axes=[.1,-.1,0,0]});await pg.waitForTimeout(150);s=await st();ck(name+' スティックの遊び程度ではタッチのまま',s.device==='touch');
  // 左スティックを倒す → パッド操作へ。仮想スティック非表示・移動入力
  const u0=await pg.evaluate(()=>({x:selected.x,y:selected.y}));
- await pg.evaluate(()=>{__pad.axes=[1,0,0,0]});await pg.waitForTimeout(400);s=await st();
+ await pg.evaluate(()=>{__pad.axes=[1,0,0,0]});await pg.waitForFunction(x=>selected.x>x+5,u0.x,{timeout:4000});s=await st();
  ck(name+' 左スティックでパッド操作に切替',s.device==='pad'&&s.padhint);ck(name+' パッド操作中は仮想スティックを隠す',s.touch==='none');
  const u1=await pg.evaluate(()=>({x:selected.x,y:selected.y}));ck(name+' 左スティックで右へ移動',u1.x-u0.x>5);
  ck(name+' スマホ画面のカメラ倍率を維持',Math.abs(s.camz-zTouch)<.02);

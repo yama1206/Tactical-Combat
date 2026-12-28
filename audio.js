@@ -3,6 +3,7 @@
    サウンド（効果音・BGM）  audio.js
    - 効果音は OpenGameArt の CC0 素材、BGM は PeriTune の曲（CC BY 4.0）と、りょうさん作の将軍5人の曲。出どころは assets/audio/SOURCES.md
      （「音楽：PeriTune」の表示と設定の「音のクレジット」は消さない。2026年3月以降の PeriTune の曲は規約が違うので、足す前に確かめる）
+   - 戦闘機の捕捉・ロック完了は短いオリジナル電子音を合成し、操作中の本人にだけ鳴らす
    - 音声ファイルが読めないとき（通信の失敗・file:// で開いたとき）だけ、Web Audio API の合成音とオリジナル曲で代わりに鳴らす
    - ゲーム本体には手を入れず、毎フレーム SND.frame(dt) で状態を見て鳴らす：
        射撃 = ユニットの攻撃待ち時間 cd が増えた瞬間 / 爆発 = effects に新しい爆発（自軍が大物を倒したら exXL） / 占領 = 拠点の持ち主の変化 / 警報 = 自軍拠点が占領されそうな間（capAlarms） / 収入 = 収入間隔の区切り
@@ -97,13 +98,15 @@ const SND=(()=>{
   alarm:()=>tone(.72,[[0,932,.17],[.18,698,.17],[.36,932,.17],[.54,698,.17]],'sq',3), // 拠点が占領されそう（高低2音のサイレン）
   event:()=>tone(1,[[0,659.3,.16],[.16,880,.16],[.32,1174.7,.5]],'sq',3), // 試合中のイベントの予告
   income:()=>tone(.4,[[0,987.8,.12],[.08,1318.5]],'bell',9),
+  lockScan:()=>tone(.055,[[0,850,.055]],'sin',24), // 照準の捕捉中：短い電子音（オリジナル）
+  lockReady:()=>tone(.24,[[0,1600,.09],[.12,1600,.1]],'sin',7), // ロック完了：高い二連音
   ready:()=>tone(.3,[[0,784,.1],[.1,1175]],'bell',12)
  };
- const VOL={rifle:.32,mg:.3,aa:.36,rocket:.5,heli:.42,missile:.45,cannon:.72,heavy:.9,artillery:.9,bomb:.35,exS:.45,exM:.75,exL:.95,exXL:1.15,click:.22,move:.12,capture:.5,lost:.45,alarm:.55,event:.4,income:.32,ready:.35};
+ const VOL={lockScan:.18,lockReady:.3,rifle:.32,mg:.3,aa:.36,rocket:.5,heli:.42,missile:.45,cannon:.72,heavy:.9,artillery:.9,bomb:.35,exS:.45,exM:.75,exL:.95,exXL:1.15,click:.22,move:.12,capture:.5,lost:.45,alarm:.55,event:.4,income:.32,ready:.35};
  // 音声ファイルの大きさ合わせ（VOL は合成音に合わせた値なので、同じくらいに聞こえるように掛ける）
  const FILE_GAIN={aa:1.9,alarm:2,artillery:1.5,bomb:2.2,cannon:1.7,capture:.8,click:2.5,event:1.5,exL:1.8,exM:1.3,exS:1.5,exXL:1.4,heavy:1.6,income:.9,lost:1.6,mg:1.5,missile:1.2,move:2.2,ready:.8,rifle:1.2};
- const PRIO={cannon:2,heavy:2,artillery:2,exM:2,exL:3,exXL:4,exS:1,capture:3,lost:3,alarm:3,event:3,income:3,click:3,move:3,ready:3,bomb:1};
- const GAP={rifle:.035,mg:.035,aa:.04,move:.02};
+ const PRIO={lockScan:3,lockReady:3,cannon:2,heavy:2,artillery:2,exM:2,exL:3,exXL:4,exS:1,capture:3,lost:3,alarm:3,event:3,income:3,click:3,move:3,ready:3,bomb:1};
+ const GAP={lockScan:.12,lockReady:.2,rifle:.035,mg:.035,aa:.04,move:.02};
  // 兵種ごとの発射音（T の並び：歩兵,対戦車歩兵,偵察車,軽戦車,重戦車,自走砲,対空車両,戦闘ヘリ,戦闘機,爆撃機）
  const WEAPON=['rifle','rocket','mg','cannon','heavy','artillery','aa','heli','missile','bomb','mg','cannon','heavy','missile','rifle','rifle','rifle','aa'];
  function getBuf(name){if(fileBuf[name])return fileBuf[name];if(FILES[name]&&ac&&want(name)==='loading')return null;if(buf[name])return buf[name];if(!GEN[name]||!ac)return null;const t0=performance.now();const d=GEN[name]();const b=ac.createBuffer(1,d.length,sr);b.copyToChannel?b.copyToChannel(d,0):b.getChannelData(0).set(d);buf[name]=b;stats.genMs+=performance.now()-t0;return b}
@@ -187,6 +190,9 @@ const SND=(()=>{
   if(typeof ev!=='undefined'){const k=ev?ev.k+(ev.on?1:0):'';if(k!==evWas){evWas=k;if(k&&!fresh)play('event',{rate:ev.on?1.25:1})}}
   // 収入：収入間隔の区切り
   const n=Math.floor(elapsed/Math.max(1,cfg.interval||60));if(fresh||incomeN<0||n<incomeN)incomeN=n;else if(n>incomeN){incomeN=n;play('income')}}
+ // 操作中の戦闘機だけに通知。消音中も状態を追い、過去の完了音を鳴らさない。
+ let lockKey='',lockDone=false,lockWait=0;
+ function watchFighterLock(dt){const s=typeof fighterLock!=='undefined'?fighterLock:null;if(!s||s.target==null||!running||paused||mode!=='direct'||!selected||selected.i!==8||s.owner!==selected.id||typeof stopped==='function'&&stopped()){lockKey='';lockDone=false;lockWait=0;return}const key=s.rev+':'+s.owner+':'+s.target;if(key!==lockKey){lockKey=key;lockDone=false;lockWait=0}if(s.ready){if(!lockDone)play('lockReady');lockDone=true;return}lockDone=false;if((lockWait-=dt)<=0){play('lockScan');lockWait=.18}}
  // パッドでのフォーカス移動音
  function watchFocus(){const f=typeof padF!=='undefined'?padF:null;if(f!==focusEl){if(f)play('move');focusEl=f}}
  // クリック音（ボタン・選択肢。パッドの×決定も click として届く）
@@ -338,7 +344,7 @@ const SND=(()=>{
   if(scr==='VICTORY'||scr==='DEFEAT'){const j=scr==='VICTORY'?'victory':'defeat';return story&&jingleDone===j?story:j}jingleDone='';return story||'menu'}
 
  return{
-  frame(dt){if(!ac){if(typeof device!=='undefined'&&device==='pad'&&(padTry-=dt)<=0){padTry=1;unlock()}return}
+  frame(dt){watchFighterLock(dt);if(!ac){if(typeof device!=='undefined'&&device==='pad'&&(padTry-=dt)<=0){padTry=1;unlock()}return}
    if(ac.state!=='running'){if(typeof device!=='undefined'&&device==='pad'&&(padTry-=dt)<=0){padTry=1;unlock()}return}
    unlocked=true;applyVol();try{watch(dt);watchFocus();setTrack(wantTrack())}catch(e){if(!SND._err){SND._err=1;console.warn('SND',e)}}},
   play,unlock,stats,

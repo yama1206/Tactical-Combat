@@ -10,8 +10,8 @@ const until=(pg,name)=>pg.waitForFunction(n=>SND.track===n&&SND.fromFile,name,{t
 const pg=await open({width:1280,height:720});
 ck('タイトルの曲',await until(pg,'menu'));
 // 効果音：全種類がファイルから鳴る・撃った瞬間に鳴る（頭の無音は飛ばす）
-const se=await pg.evaluate(()=>Object.keys(SND._gen).map(n=>{const x=SND._buf(n);if(!x)return n+':none';const d=x.getChannelData(0);let pk=0,k=0;for(const v of d)pk=Math.max(pk,Math.abs(v));while(Math.abs(d[k])<.02)k++;const wait=k/x.sampleRate-(x._lead??-9);return x._lead!=null&&wait<.003&&pk>.5&&pk<1.2?null:n+':'+pk.toFixed(2)+'/'+wait}).filter(Boolean));
-ck('効果音22種がファイルから鳴る',!se.length,se.join(' '));
+const se=await pg.evaluate(()=>Object.keys(SND._gen).map(n=>{const x=SND._buf(n);if(!x)return n+':none';const d=x.getChannelData(0);let pk=0,k=0;for(const v of d)pk=Math.max(pk,Math.abs(v));while(Math.abs(d[k])<.02)k++;const lead=x._lead??(['lockScan','lockReady'].includes(n)?0:-9),wait=k/x.sampleRate-lead;return lead>=0&&wait<.003&&pk>.5&&pk<1.2?null:n+':'+pk.toFixed(2)+'/'+wait}).filter(Boolean));
+ck('既存の効果音ファイルとロック電子音',!se.length,se.join(' '));
 // 曲：1周の長さの後ろと頭がつながっているか（loopStart と loopEnd の前後が同じ波形）
 const list=[...fs.readFileSync(root+'/audio.js','utf8').matchAll(/'(bgm_\w+\.mp3)':\[([\d.]+)/g)].map(m=>[m[1],+m[2]]);
 const seam=[];for(const[f,len]of list){const r=await pg.evaluate(async([f,len])=>{const ac=new OfflineAudioContext(2,1,32000),x=await ac.decodeAudioData(await(await fetch('assets/audio/'+f)).arrayBuffer());if(!len)return x.duration;
@@ -24,9 +24,10 @@ for(const id of['victor','klaus','allen','frederica','veronica','alicia','vargas
 await pg.waitForTimeout(4000);ck('曲のメモリが上限内',await pg.evaluate(()=>SND.bgmBytes)<=100e6,await pg.evaluate(()=>Math.round(SND.bgmBytes/1e6)+'MB'));
 await pg.evaluate(()=>{campMenu();campSelect(0);campBrief(0);formPicks=[0];campStart();window.cpuBuy=()=>{}});await pg.waitForTimeout(500);await pg.evaluate(()=>campEnd(true));
 ck('勝利の曲',await until(pg,'victory'));ck('勝利の曲は1回で終わり章の曲へ',await until(pg,'ch1'));
-// 読めないとき：合成音で代わりに鳴る
-const p2=await open({width:800,height:600},true);await p2.waitForTimeout(1500);
-ck('読めないときは合成音',await p2.evaluate(()=>SND.track==='menu'&&!SND.fromFile&&SND.stats.bgmNotes>0&&SND.play('cannon')));
+// 読めないとき：合成音で代わりに鳴る。前の検査用ページは閉じ、音声コンテキストを解放する。
+await pg.close();
+const p2=await open({width:800,height:600},true);await p2.waitForFunction(()=>SND.track==='menu'&&!SND.fromFile&&SND.stats.bgmNotes>0&&SND._buf('cannon'),null,{timeout:10000}).catch(()=>{});
+const fallback=await p2.evaluate(()=>({track:SND.track,file:SND.fromFile,notes:SND.stats.bgmNotes,state:SND.state,play:SND.play('cannon')}));ck('読めないときは合成音',fallback.track==='menu'&&!fallback.file&&fallback.notes>0&&fallback.play,JSON.stringify(fallback));
 await p2.evaluate(()=>{cfg.shogun='gouka';start(false,[0])});await p2.waitForTimeout(1500);ck('自作曲も読めないとき',await p2.evaluate(()=>SND.track==='battle'));await p2.close();
 // 表示
 for(const[w,h]of[[1280,720],[390,844],[844,390]]){const q=await open({width:w,height:h});const over=()=>q.evaluate(()=>{const p=document.querySelector('#panel>div');return p.scrollWidth<=p.clientWidth+1&&[...p.querySelectorAll('.musicBy,.musicBy *,.songList li>*')].every(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.height>0})});

@@ -2,6 +2,7 @@
 Playwright（Chromium）でゲームを読み込み、`update()` を直接回して機能を検証する。画面確認はしない。
 
 ```
+node tests/fighter-lock.test.js # 戦闘機の追尾着弾・PC/パッド/タッチのロック・捕捉/完了音・解除・通信（PC・スマホ縦横）
 node tests/combat-response.test.js # ヘリ追尾の実着弾・弾速・空軍速度・同期・被弾索敵・退避距離と命令優先
 node tests/touch-command.test.js # 1本指の画面移動・2本指の拡大縮小・範囲選択の1回切替・取消と割込み（スマホ縦横）
 node tests/command-tools.test.js # 長押しの周辺選択・HP更新・ジェスチャー・味方の撃破位置と通信（PC・スマホ縦横、VIEW=portrait などで限定可能）

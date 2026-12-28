@@ -6,10 +6,11 @@ const DAY={col:'tcDaily',top:50,min:100,max:99999,ms:86400000,jst:32400000},DAY_
 const dayNo=()=>Math.floor((Date.now()+DAY.jst)/DAY.ms),dayDate=no=>{const d=new Date(no*DAY.ms);return`${d.getUTCMonth()+1}月${d.getUTCDate()}日`};
 const dayFmt=t=>`${Math.floor(t/600)}:${String(Math.floor(t%600/10)).padStart(2,'0')}.${t%10}`;// t は 0.1秒単位
 const dayLeft=()=>{const m=Math.ceil((DAY.ms-(Date.now()+DAY.jst)%DAY.ms)/60000);return m>=60?`${Math.floor(m/60)}時間${m%60}分`:`${m}分`};
-const dayCache=new Map(),DAY_NEW=20816;// この日（12月29日）から地形の種類が増えた。前の日の戦場とランキングを変えないため、それより前は古い種類だけを使う
+const dayCache=new Map(),DAY_NEW=20816;// この日（12月29日）から地形の種類が増え、自軍の初期資金も日替わりになった。前の日の戦場とランキングを変えないため、それより前は古い種類と資金10000を使う
 // その日の戦場と印。印は中身から作るので、更新で戦場の作り方が変わったときは別のランキングになる（違う戦場の記録を混ぜない）
-function dayStage(no=dayNo()){if(!dayCache.has(no)){const R=rndRng(Math.imul(no,2654435761)>>>0),st=rndStage({old:no<DAY_NEW,seed:Math.floor(R()*4294967296),all:true,sz:rndOf(R,['m','m','l']),diff:rndOf(R,['中級','中級','上級']),funds:9000+1000*Math.floor(R()*6),cap:6+Math.floor(R()*3)}),own=rndOf(R,SHOGUN_IDS.filter(id=>id!==st.sg));
-  let h=2166136261;for(const c of JSON.stringify([st,own]))h=Math.imul(h^c.codePointAt(0),16777619);dayCache.set(no,{no,st,shogun:own,key:no+'-'+(h>>>0).toString(16).padStart(8,'0')})}return dayCache.get(no)}
+function dayStage(no=dayNo()){if(!dayCache.has(no)){const R=rndRng(Math.imul(no,2654435761)>>>0),st=rndStage({old:no<DAY_NEW,seed:Math.floor(R()*4294967296),all:true,sz:rndOf(R,['m','m','l']),diff:rndOf(R,['中級','中級','上級']),funds:9000+1000*Math.floor(R()*6),cap:6+Math.floor(R()*3)}),own=rndOf(R,SHOGUN_IDS.filter(id=>id!==st.sg)),
+  funds=no<DAY_NEW?10000:7000+1000*(no%2)+2000*Math.floor(R()*7);// 自軍の初期資金 7000〜20000。偶数日と奇数日で候補を分け、前の日と必ず違う額にする
+  let h=2166136261;for(const c of JSON.stringify(no<DAY_NEW?[st,own]:[st,own,funds]))h=Math.imul(h^c.codePointAt(0),16777619);dayCache.set(no,{no,st,shogun:own,funds,key:no+'-'+(h>>>0).toString(16).padStart(8,'0')})}return dayCache.get(no)}
 
 // ---------- 端末の記録 {on:登録したか, key:鍵の元, b:{戦場の印:{t:最速, s:送信済みの記録, n:送信済みの名前}}} ----------
 function dayMe(){let o=null;try{o=JSON.parse(localStorage.tcDaily||'null')}catch{}const b={};for(const[k,v]of Object.entries(o?.b||{}))if(/^\d{5}-[0-9a-f]{8}$/.test(k)&&Number.isInteger(v?.t)&&v.t>=DAY.min)b[k]={t:v.t,s:+v.s||0,n:String(v.n||'')};const ok=/^[0-9a-f]{64}$/.test(o?.key);return{on:!!o?.on&&ok,key:ok?o.key:'',b}}
@@ -32,7 +33,7 @@ function dayJoin(){const D=dayStage(),o=dayMe();if(o.on||!o.b[D.key])return;if(!
 
 // ---------- 画面 ----------
 function dailyOpen(){if(running||net.role)return;const D=dayStage();if(rnd?.kind!=='daily'||rnd.day.key!==D.key)rndEnter({kind:'daily',n:1,perks:{},shogun:D.shogun,picks:[],day:D,st:D.st});
- const best=dayBest(D);show(`<h2>${DAY_TITLE}</h2><p><b class="rndBest">${dayDate(D.no)}の戦場</b>　次の戦場まで あと${dayLeft()}</p><p>全国のみんなが、同じ地形・敵・ショーグンで挑みます。勝つまでの速さを競い、何度でも挑戦できます。</p><p>今日の自己ベスト <b class="rndBest">${best?dayFmt(best):'まだクリアしていません'}</b></p><p><button class="on" onclick="rndForm()">編成へ</button><button onclick="dayRankOpen()">${DAY_RANK}</button><button onclick="menu()">戻る</button></p>${rndBriefHTML()}<p><small>速さは試合の中の時間で測ります。ゲームスピードを変えても、停止しても、記録には影響しません。ショーグンは、まだ解放していない人でも使えます。</small></p>`)}
+ const best=dayBest(D);show(`<h2>${DAY_TITLE}</h2><p><b class="rndBest">${dayDate(D.no)}の戦場</b>　次の戦場まで あと${dayLeft()}</p><p>全国のみんなが、同じ地形・敵・ショーグン・初期資金で挑みます。勝つまでの速さを競い、何度でも挑戦できます。</p><p>今日の自己ベスト <b class="rndBest">${best?dayFmt(best):'まだクリアしていません'}</b></p><p><button class="on" onclick="rndForm()">編成へ</button><button onclick="dayRankOpen()">${DAY_RANK}</button><button onclick="menu()">戻る</button></p>${rndBriefHTML()}<p><small>速さは試合の中の時間で測ります。ゲームスピードを変えても、停止しても、記録には影響しません。ショーグンは、まだ解放していない人でも使えます。</small></p>`)}
 function dayRankOpen(back){dayBack=typeof back==='function'?back:dailyOpen;dayTab=0;dayRankShow()}
 function dayRankClose(){const b=dayBack||dailyOpen;dayBack=null;b()}
 const dayTabD=()=>dayStage(dayNo()-dayTab);

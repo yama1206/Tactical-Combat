@@ -38,7 +38,7 @@ try{
  const offer=await p.evaluate(()=>rnd.offer.join());await p.reload();await ready(p);await p.click('[onclick="rndMenu()"]');await p.click('[onclick="rndResume()"]');assert.equal(await p.evaluate(()=>rnd.offer.join()),offer);await p.locator('.rndPerks button').first().click();
  assert.deepEqual(await p.evaluate(()=>[rnd.n,Object.values(rnd.perks).join(),rnd.st.diff,localStorage.tcRunBest]),[2,'1','中級','1']);
  // 1勝ごとに自軍の初期資金 +1,000（途中保存から続けても同じ）。今日の戦場は増えない
- assert.deepEqual(await p.evaluate(()=>{const P=rnd.perks,o=[];rnd.perks={};rndApply();o.push(cfg.funds);rndBrief();o.push(panel.innerText.includes('初期資金 11,000'));const n=rnd.n;rnd.n=5;o.push(rndOwn().funds);rnd.kind='daily';o.push(rndOwn().funds);rnd.kind='run';rnd.n=n;rnd.perks=P;rndApply();return o}),[11000,true,14000,10000]);
+ assert.deepEqual(await p.evaluate(()=>{const P=rnd.perks,o=[];rnd.perks={};rndApply();o.push(cfg.funds);rndBrief();o.push(panel.innerText.includes('初期資金 11,000'));const n=rnd.n;rnd.n=5;o.push(rndOwn().funds);rnd.kind='daily';rnd.day={funds:12000};o.push(rndOwn().funds);delete rnd.day;rnd.kind='run';rnd.n=n;rnd.perks=P;rndApply();return o}),[11000,true,14000,12000]);
  // 戦闘中に閉じても、同じ戦場の最初から
  const map2=await p.evaluate(()=>{formPicks=[0];rndStart();return rnd.st.def.t});await p.reload();await ready(p);assert.equal(await p.evaluate(()=>cfg.map),'峠');await p.evaluate(()=>{rndMenu();rndResume()});assert.equal(await p.evaluate(()=>rnd.st.def.t),map2);
  // 強化の効果

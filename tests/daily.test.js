@@ -23,14 +23,16 @@ try{
  if(EMU){const R=n=>fs.readFileSync(path.join(__dirname,n),'utf8'),A={Authorization:'Bearer owner'};for(const[p,m,b]of[['/.settings/rules','PUT','{"rules":{'+R('daily.rules.txt')+R('ranking.rules.txt')+'"worlds":{".read":false}}}'],['/','DELETE']])assert.equal((await fetch(EMU+p+'.json'+NS,{method:m,headers:A,body:b})).status,200)}
  const p=await open({viewport:{width:1280,height:800}}),before=await p.evaluate(()=>JSON.stringify(ROOM_KEYS.map(k=>cfg[k])));
  // ---- 全員が同じ戦場：解放状況・個人の設定・端末が違っても一致し、日が変わると変わる ----
- const days=q=>q.evaluate(()=>{const n=dayNo(),a=[];for(let k=0;k<40;k++){const D=dayStage(n+k),s=D.st;a.push([D.key,D.shogun,s.sg,s.theme,s.army,s.diff,s.fog,s.funds,s.def.sz,rndMapOk(s.def)])}return a}),A=await days(p),q0=await open({viewport:{width:390,height:844}});
+ const days=q=>q.evaluate(()=>{const n=dayNo(),a=[];for(let k=0;k<40;k++){const D=dayStage(n+k),s=D.st;a.push([D.key,D.shogun,s.sg,s.theme,s.army,s.diff,s.fog,s.funds,s.def.sz,rndMapOk(s.def),D.funds])}return a}),A=await days(p),q0=await open({viewport:{width:390,height:844}});
  await q0.evaluate(()=>{localStorage.tcCampaign='99';Object.assign(cfg,{funds:50000,cap:40,deploy:20,income:5000,interval:10,repair:9,difficulty:'初級',fog:true,teams:4})});const custom=await q0.evaluate(()=>JSON.stringify(ROOM_KEYS.map(k=>cfg[k])));
  assert.deepEqual(await days(q0),A);assert.equal(new Set(A.map(x=>x[0])).size,40);assert(A.every(x=>x[9]&&x[1]!==x[2]));assert(new Set(A.map(x=>x[1])).size>5);
  // 地形が増える日（DAY_NEW）より前は、v0.86.1 と同じ戦場のまま（その日のランキングを分けない）。以後は新しい地形も出る
  assert.deepEqual(await p.evaluate(()=>[dayStage(20814).key,dayStage(20815).key]),['20814-c61032a6','20815-172f07b0']);assert.deepEqual(await p.evaluate(()=>{let a=0,b=0;for(let k=1;k<=60;k++){if(!RND_OLD.includes(dayStage(DAY_NEW-k).st.theme))a++;if(!RND_OLD.includes(dayStage(DAY_NEW+k-1).st.theme))b++}return[a,b>15]}),[0,true]);
+ // 自軍の初期資金：DAY_NEW から日替わり（7000〜20000、前の日と必ず違う）。前の日までは10000
+ {const F=await p.evaluate(()=>Array.from({length:401},(_,k)=>dayStage(DAY_NEW-1+k).funds));assert.equal(F[0],10000);const G=F.slice(1);assert(G.every((f,i)=>f>=7000&&f<=20000&&f%1000===0&&f!==G[i-1]));assert.equal(new Set(G).size,14)}
  // 出撃した直後の状態も同じ（資金・枠・両軍のショーグン・配置・建物）
  const begin=q=>q.evaluate(()=>{dailyOpen();formPicks=[0,2,3];rndStart();const r=JSON.stringify([cfg.funds,cfg.cap,cfg.deploy,cfg.income,cfg.interval,cfg.repair,cfg.fog,cfg.difficulty,cfg.map,teamsN(),money,shog.map(s=>s.id),units.map(u=>[u.i,u.team,u.x,u.y]),bases.map(b=>[b.x,b.y,b.type,b.team]),terrain.map(o=>[o.x,o.y,o.r,o.hp]),seed]);exitBattle();return r});
- const a=await begin(p);assert.equal(a,await begin(q0));const D0=await p.evaluate(()=>dayStage());const g=JSON.parse(a);assert.deepEqual(g.slice(0,6),[10000,20,8,1000,60,2]);assert.deepEqual(g[11],[D0.shogun,D0.st.sg]);
+ for(const q of[p,q0])await q.evaluate(()=>{const N=Date.now;Date.now=()=>N()+864e5;try{dailyOpen();const f=dayStage().funds;if(cfg.funds!==f||!panel.innerText.includes('初期資金 '+f.toLocaleString()))throw Error('翌日の初期資金 '+cfg.funds+'/'+f);formPicks=[0];rndStart();if(money[0]!==f-1000)throw Error('出撃後の資金 '+money[0]);exitBattle()}finally{Date.now=N}});const a=await begin(p);assert.equal(a,await begin(q0));const D0=await p.evaluate(()=>dayStage());const g=JSON.parse(a);assert.deepEqual(g.slice(0,6),[D0.funds,20,8,1000,60,2]);assert.deepEqual(g[11],[D0.shogun,D0.st.sg]);
  // 終わったら元の設定に戻る
  assert.equal(await p.evaluate(()=>JSON.stringify(ROOM_KEYS.map(k=>cfg[k]))),before);assert.equal(await q0.evaluate(()=>JSON.stringify(ROOM_KEYS.map(k=>cfg[k]))),custom);await q0.context().close();
  // 日本時間の0時に切り替わる

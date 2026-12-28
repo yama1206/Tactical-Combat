@@ -10,8 +10,8 @@ const R=await page.evaluate(names=>{const out={},R0={};window.R0=R0;cfg.fog=fals
  const step=(sec,f)=>{for(let k=0;k<sec*30&&running;k++){update(1/30);if(f)f(k)}};
  out.tempo=T[10][4]===110*.8&&T[12][6]===4/.8;out.art=[[10,'radar'],[10,'turret'],[11,'radar'],[11,'tubes'],[11,'turret'],[12,'turret'],[12,'bridge'],[12,'mast'],[12,'radar'],[12,'secondary'],[13,'periscope'],[14,'wheel'],[15,'rotor'],[15,'tail_rotor'],[16,'ramp'],[17,'radar']].every(([i,n])=>ART.img[i].main&&(i>=15||ART.img[i].mark)&&ART.img[i][n])&&!!BGART.base.port&&!!BGART.base.port_team;
  // 港の無いマップでは編成・生産できない
- cfg.map='平原';formation(false);out.noShipForm=panel.querySelectorAll('.units .ub').length===12;start(false,[12,0]);out.noShipStart=units.filter(u=>u.team===0).length===1&&units[0].i===0;running=false;
- for(const n of names){const r=out[n]={};cfg.map=n;formation(false);r.form=panel.querySelectorAll('.units .ub').length===18;
+ cfg.map='平原';formation(false);out.noShipForm=panel.querySelectorAll('.units .ub').length===14;start(false,[12,0]);out.noShipStart=units.filter(u=>u.team===0).length===1&&units[0].i===0;running=false;
+ for(const n of names){const r=out[n]={};cfg.map=n;formation(false);r.form=panel.querySelectorAll('.units .ub').length===20;
   start(false,[10,11,12,13,12,12,0,3,3]);paused=true;buildNav();
   r.spawnSea=units.filter(u=>shipI(u.i)&&u.team===0).length===6&&units.filter(u=>shipI(u.i)).every(u=>seaOk(u.x,u.y,u.r));
   r.noOverlap=units.every((u,i)=>units.slice(i+1).every(v=>layI(u.i)!==layI(v.i)||dist(u,v)>=u.r+v.r));

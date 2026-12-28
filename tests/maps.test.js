@@ -10,8 +10,8 @@ const R=await pg.evaluate(()=>{const out={};
  for(const name of MAP_NAMES){cfg.map=name;start(false,[3,3,1,0]);paused=true;mode='command';buildNav();const r={};
   // 地形の通行
   r.basesPassable=bases.every(b=>terrainSpeed(1,b.x,b.y)>0);
-  // 車両の経路：両軍の工場の出口から全拠点へ
-  const ends=bases.map(b=>({x:b.x,y:b.y}));let miss=[];for(const t of[0,1]){const f=bases[t*3+1],s=exitPoint(f,3,t)||{x:f.x,y:f.y};for(const e of ends){const p=findPath(1,s.x,s.y,e.x,e.y);if(!p){miss.push(t+'>'+e.x+','+e.y);continue}let a=s,bad=false;for(const q of p){for(let k=0;k<=10;k++){const x=a.x+(q.x-a.x)*k/10,y=a.y+(q.y-a.y)*k/10;if(terrainSpeed(1,x,y)===0)bad=true}a=q}if(bad)r.pathCornerCut=(r.pathCornerCut||0)+1}}r.vehPaths=miss.join()||'ok';
+  // 車両の経路：両軍の工場の出口から全拠点へ（離島戦の本島外は ocean-maps で別途検証）
+  const ends=bases.map(b=>({x:b.x,y:b.y}));let miss=[];for(const t of[0,1]){const f=bases[t*3+1],s=exitPoint(f,3,t)||{x:f.x,y:f.y};for(const e of (curMap().islands?ends.slice(t*3,t*3+3):ends)){const p=findPath(1,s.x,s.y,e.x,e.y);if(!p){miss.push(t+'>'+e.x+','+e.y);continue}let a=s,bad=false;for(const q of p){for(let k=0;k<=10;k++){const x=a.x+(q.x-a.x)*k/10,y=a.y+(q.y-a.y)*k/10;if(terrainSpeed(1,x,y)===0)bad=true}a=q}if(bad)r.pathCornerCut=(r.pathCornerCut||0)+1}}r.vehPaths=miss.join()||'ok';
   r.objClear=terrain.every(o=>groundAt(o.x,o.y)===0||MAPS[name].legacy)&&terrain.every(o=>bases.every(b=>dist(b,o)>o.r+40));r.objs=terrain.length;
   // CPU同士の戦闘
   let wet=0,stuck=0,lastPos=new Map(),maxStuck=0;const sim=sec=>{for(let k=0;k<sec*30&&running;k++){update(1/30);if(k%30===0){for(const u of units){if(T[u.i][8]!==1)continue;if(terrainSpeed(1,u.x,u.y)===0)wet++;const lp=lastPos.get(u.id);if(u.dest&&lp&&Math.hypot(lp.x-u.x,lp.y-u.y)<3){lp.n++;maxStuck=Math.max(maxStuck,lp.n)}else lastPos.set(u.id,{x:u.x,y:u.y,n:0})}}}};

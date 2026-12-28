@@ -1,4 +1,4 @@
-// 選択時の範囲表示と全18兵種の弾速（PC・スマホ縦横）
+// 選択時の範囲表示と全19兵種の弾速（PC・スマホ縦横）
 const {chromium}=require('playwright'),path=require('node:path'),assert=require('node:assert/strict');
 (async()=>{const browser=await chromium.launch();try{
  for(const [name,width,height,touch] of [['pc',1280,720,false],['portrait',390,844,true],['landscape',844,390,true]]){
@@ -26,7 +26,7 @@ const {chromium}=require('playwright'),path=require('node:path'),assert=require(
    const foe=units.find(u=>u.team===1);chosen=[foe];out.enemy=record().length===0;
    // 両軍の全兵種で実際に発射。直射は speed × life が射程を維持し、曲射と爆弾は時間だけ短縮する。
    out.projectiles=true;out.cooldowns=true;
-   for(const team of [0,1])for(let i=0;i<18;i++){
+   for(const team of [0,1])for(let i=0;i<19;i++){
     const u={...U,i,team,cd:0,hp:T[i][2]};shots=[];shoot(u,0,{x:u.x+300,y:u.y});const p=shots[0];
     out.cooldowns&&=close(u.cd,T[i][6]*sgMul(team,'cd'));
     if(isArc(i)){const old=i===12?300/485:2;out.projectiles&&=p.kind==='shell'&&close(p.dur,old/1.2/(i===5?1.5:1))}

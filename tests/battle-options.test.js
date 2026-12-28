@@ -13,8 +13,8 @@ const {chromium}=require('playwright'),path=require('node:path'),assert=require(
   assert.deepEqual(await page.evaluate(()=>[stopped(),elapsed,unit0.x===x0,queue[0].left,document.querySelector('#hud .stopBtn').textContent]),[true,0,true,6.4,'再開'],name+' 開始から時間・移動・生産が停止');
   const tests=await page.evaluate(()=>{
    const out={},close=(a,b)=>Math.abs(a-b)<1e-8;
-   const oldProd=[8,15,15,22,45,30,22,30,45,52,18,34,60,38,15,20,28,60];
-   out.production=T.slice(0,18).every((t,i)=>close(t[7],oldProd[i]*.8));
+   const oldProd=[8,15,15,22,45,30,22,30,45,52,18,34,60,38,15,20,28,60,35];
+   out.production=T.slice(0,19).every((t,i)=>close(t[7],oldProd[i]*.8));
    out.noEffects=SHOGUN_IDS.every(id=>{shog[0]={id,g:10,t:20,n:0};return ['atk','def','spd','range','cd','cost','cap','rep','flank'].every(k=>sgMul(0,k)===1)&&[0,3,7].every(i=>sgUnit(0,'atk',i)===1&&sgUnit(0,'spd',i)===1)&&!sgActive(0)&&!sgUse(0)});
    cfg.fog=true;shog[0].id='binwan';out.noVision=sgVision(0)===1;cfg.fog=false;
    shog[0].g=0;sgCharge(0,2);sgTick(1);out.noGauge=shog[0].g===0;
@@ -29,7 +29,7 @@ const {chromium}=require('playwright'),path=require('node:path'),assert=require(
    out.skillOn=sgMul(0,'cd')<1;
    // 生産予約そのものも全兵種・両軍で短縮済み。完了するまでの実時間を施設ごとに確認。
    cfg.map='海岸線の攻防';cfg.shogunEffects=false;start(true,[0]);cfg.cap=100;cfg.deploy=1;money=[1e7,1e7];autoDeploy=false;
-   out.queue=true;for(const team of[0,1])for(let i=0;i<18;i++){queue=[];if(buy(i,team)!=='ok'){out.queue=false;continue}const q=queue[0];out.queue&&=close(q.total,oldProd[i]*.8)&&q.left===q.total;const total=q.left;tickProduction(total-.01);out.queue&&=queue.includes(q);tickProduction(.02);out.queue&&=!queue.includes(q)}
+   out.queue=true;for(const team of[0,1])for(let i=0;i<19;i++){queue=[];if(buy(i,team)!=='ok'){out.queue=false;continue}const q=queue[0];out.queue&&=close(q.total,oldProd[i]*.8)&&q.left===q.total;const total=q.left;tickProduction(total-.01);out.queue&&=queue.includes(q);tickProduction(.02);out.queue&&=!queue.includes(q)}
    net.role='host';start(false,[0],[0]);out.online=!stopped()&&!frozen;net.role=null;
    tutStart();out.tutorial=!stopped();tutEnd();running=false;
    settings();out.cutinReachable=uiItems([panel]).includes(panel.querySelector('input[onchange="setSgCutin(this.checked)"]'));

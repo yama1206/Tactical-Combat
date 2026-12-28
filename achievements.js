@@ -2,7 +2,7 @@
 // 記録は localStorage.tcAch。試合中の集計は achRun（index.html で宣言。トレーニングとチュートリアルは null で対象外）。
 // オンラインはホストが席ごとに集計し、end メッセージの ac で配る（net.to で付ける）。実績を増やすときは ACH に1行足すだけでよい
 'use strict';
-const ACH_UNITS=18,ACH_TANK=[3,4],ACH_AIR=[7,8,9,15],ACH_SHIP=[10,11,12,13,16,17];
+const ACH_UNITS=19,ACH_TANK=[3,4],ACH_AIR=[7,8,9,15],ACH_SHIP=[10,11,12,13,16,17];
 const ACH_CATS=['戦歴','戦い方','兵種','挑戦'];
 // s=保存データ。by が null なら全兵種による撃破を数える
 const achKills=(s,by,vic)=>{let n=0;for(const k in s.p){const[a,b]=k.split('_').map(Number);if((!by||by.includes(a))&&(!vic||vic.includes(b)))n+=s.p[k]}return n};
@@ -37,10 +37,10 @@ const ACH={
  at:[2,'戦車殺し','対戦車歩兵で戦車を合計20両倒す',2,{v:s=>achKills(s,[1],ACH_TANK),max:20}],
  giant:[2,'大物食い','歩兵で重戦車を倒す',2,{v:s=>achKills(s,[0],[4]),max:1}],
  ace:[2,'撃墜王','戦闘機で航空機を合計20機落とす',3,{v:s=>achKills(s,[8],ACH_AIR),max:20}],
- aa:[2,'空の門番','対空車両で航空機を合計20機落とす',2,{v:s=>achKills(s,[6],ACH_AIR),max:20}],
+ aa:[2,'空の門番','対空車両か対空ミサイル車両で航空機を合計20機落とす',2,{v:s=>achKills(s,[6,SAM],ACH_AIR),max:20}],
  bomb:[2,'絨毯爆撃','爆撃機で敵を合計30体倒す',2,{v:s=>achKills(s,[9]),max:30}],
  art:[2,'遠雷','自走砲で敵を合計30体倒す',2,{v:s=>achKills(s,[5]),max:30}],
- types:[2,'兵器博士','全18種類のユニットを出撃させる',3,{v:s=>{let n=0;for(let i=0;i<ACH_UNITS;i++)n+=s.use>>>i&1;return n},max:ACH_UNITS}],
+ types:[2,'兵器博士','全19種類のユニットを出撃させる',3,{v:s=>{let n=0;for(let i=0;i<ACH_UNITS;i++)n+=s.use>>>i&1;return n},max:ACH_UNITS}],
  top:[3,'頂点','「最上級」のCPUに勝つ',2,{w:f=>f.cpu&&!camp&&cfg.difficulty==='最上級'}],
  four:[3,'乱世の覇者','4陣営の戦いで最後まで残る',2,{w:()=>NT===4}],
  ch1:[3,'若き英雄','キャンペーン第1章をすべて攻略する',1,{v:()=>achCamp(0,4),max:4}],

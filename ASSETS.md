@@ -302,3 +302,9 @@ ChatGPT に見本（`panel-style-reference.png`）を添付し、シート1、�
 
 - ファイル名（切り出し後、`assets/terrain/`）：`sea.png` `ford.png` `sand.png` `mountain.png` `mountain2.png` `reef.png`
 - 切り出し・マゼンタの透過・つなぎ目の補正はレムが行います。山と岩礁は 384px の透過PNG。
+
+### 対空ミサイル車両（v0.90.0） `sam/`
+
+透過PNG、512×512、真上視点・右向き。車体と発射台の縮尺は共通。
+- `hull.png` は8輪を含む車体。軍色を適用する。
+- `turret.png` は白いミサイル4本と中央のセンサーを載せた旋回台。センサー中心が回転軸。車体の中心から左8pxに取り付け、先端まで117px。ミサイルの白と黄帯を残すため軍色を重ねない。

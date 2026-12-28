@@ -108,7 +108,7 @@ const SND=(()=>{
  const PRIO={lockScan:3,lockReady:3,cannon:2,heavy:2,artillery:2,exM:2,exL:3,exXL:4,exS:1,capture:3,lost:3,alarm:3,event:3,income:3,click:3,move:3,ready:3,bomb:1};
  const GAP={lockScan:.12,lockReady:.2,rifle:.035,mg:.035,aa:.04,move:.02};
  // 兵種ごとの発射音（T の並び：歩兵,対戦車歩兵,偵察車,軽戦車,重戦車,自走砲,対空車両,戦闘ヘリ,戦闘機,爆撃機）
- const WEAPON=['rifle','rocket','mg','cannon','heavy','artillery','aa','heli','missile','bomb','mg','cannon','heavy','missile','rifle','rifle','rifle','aa'];
+ const WEAPON=['rifle','rocket','mg','cannon','heavy','artillery','aa','heli','missile','bomb','mg','cannon','heavy','missile','rifle','rifle','rifle','aa','missile'];
  function getBuf(name){if(fileBuf[name])return fileBuf[name];if(FILES[name]&&ac&&want(name)==='loading')return null;if(buf[name])return buf[name];if(!GEN[name]||!ac)return null;const t0=performance.now();const d=GEN[name]();const b=ac.createBuffer(1,d.length,sr);b.copyToChannel?b.copyToChannel(d,0):b.getChannelData(0).set(d);buf[name]=b;stats.genMs+=performance.now()-t0;return b}
 
  // ---------- 初期化・解除（最初の操作で） ----------
@@ -192,7 +192,7 @@ const SND=(()=>{
   const n=Math.floor(elapsed/Math.max(1,cfg.interval||60));if(fresh||incomeN<0||n<incomeN)incomeN=n;else if(n>incomeN){incomeN=n;play('income')}}
  // 操作中の戦闘機だけに通知。消音中も状態を追い、過去の完了音を鳴らさない。
  let lockKey='',lockDone=false,lockWait=0;
- function watchFighterLock(dt){const s=typeof fighterLock!=='undefined'?fighterLock:null;if(!s||s.target==null||!running||paused||mode!=='direct'||!selected||selected.i!==8||s.owner!==selected.id||typeof stopped==='function'&&stopped()){lockKey='';lockDone=false;lockWait=0;return}const key=s.rev+':'+s.owner+':'+s.target;if(key!==lockKey){lockKey=key;lockDone=false;lockWait=0}if(s.ready){if(!lockDone)play('lockReady');lockDone=true;return}lockDone=false;if((lockWait-=dt)<=0){play('lockScan');lockWait=.18}}
+ function watchFighterLock(dt){const s=typeof fighterLock!=='undefined'?fighterLock:null;if(!s||s.target==null||!running||paused||mode!=='direct'||!selected||!manualLock(selected.i)||s.owner!==selected.id||typeof stopped==='function'&&stopped()){lockKey='';lockDone=false;lockWait=0;return}const key=s.rev+':'+s.owner+':'+s.target;if(key!==lockKey){lockKey=key;lockDone=false;lockWait=0}if(s.ready){if(!lockDone)play('lockReady');lockDone=true;return}lockDone=false;if((lockWait-=dt)<=0){play('lockScan');lockWait=.18}}
  // パッドでのフォーカス移動音
  function watchFocus(){const f=typeof padF!=='undefined'?padF:null;if(f!==focusEl){if(f)play('move');focusEl=f}}
  // クリック音（ボタン・選択肢。パッドの×決定も click として届く）

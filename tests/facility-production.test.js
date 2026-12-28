@@ -30,7 +30,7 @@ const server=http.createServer((req,res)=>{
    bases[2].team=1;tickProduction(1);
    return {result,first,second,third,refund:money[0]-before===paid,gone:!queue.some(q=>q.id===id),built:reserve[0].map(r=>r.i)};
   });
-  assert.deepEqual(logic,{result:['ok','ok','ok','ok','nofac'],first:[[0,6],[0,15],[1,6],[2,28]],second:[[0,15],[2,22]],third:[[0,14],[2,21]],refund:true,gone:true,built:[0,0]});
+  assert.deepEqual(logic,{result:['ok','ok','ok','ok','nofac'],first:[[0,4.4],[0,12],[1,4.4],[2,22]],second:[[0,12],[2,16]],third:[[0,11],[2,15]],refund:true,gone:true,built:[0,0]});
   const mobile=await open(await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true}));
   const fit=async (p,label)=>assert.deepEqual(await p.evaluate(()=>{
    const card=document.querySelector('.prodPanel'),outer=panel.getBoundingClientRect(),r=card.getBoundingClientRect();
@@ -55,7 +55,7 @@ const server=http.createServer((req,res)=>{
    }
    await mobile.touchscreen.tap(x,y);
    await mobile.locator('.prodPanel').waitFor();assert.equal(await mobile.evaluate(()=>prodBid),factory);
-   assert.equal(await mobile.locator('.prodUnits button').count(),8);await fit(mobile,'factory '+width);
+   assert.equal(await mobile.locator('.prodUnits button').count(),9);await fit(mobile,'factory '+width);
    for(let n=0;n<4;n++)await mobile.locator('.prodUnits [data-unit="0"]').tap();
    assert.match(await mobile.locator('#prodStatus').innerText(),/生産中：歩兵/);
    await mobile.getByRole('button',{name:'予約',exact:true}).tap();await fit(mobile,'queue '+width);

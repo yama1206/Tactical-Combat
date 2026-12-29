@@ -38,6 +38,15 @@ const RND_ARMY={歩兵部隊:[0,0,1,0,1,2],機動部隊:[2,3,14,0,2],機甲部�
 const RND_THEME={river:{n:['渡河点','大橋','川岸']},twin:{n:['中州','双子川','三角州']},ridge:{n:['峠','関門','尾根']},lakes:{n:['湖畔','沼地','水郷']},forest:{n:['樹海','深い森','木立']},town:{n:['市街','廃都','工業地帯']},plain:{n:['平原','草原','丘']},coast:{n:['海岸','入り江','湾岸'],sea:1,big:1},inland:{n:['内海','環礁湖','海峡'],sea:1,big:1},
  wide:{n:['大河','長江','大川']},peak:{n:['霊峰','独立峰','火山']},riverTown:{n:['水の都','橋の街','川辺の街'],p:['river','town']},riverForest:{n:['密林の川','渓流','清流の森'],p:['river','forest']},riverRidge:{n:['渓谷','峡谷','谷川'],p:['river','ridge']},twinTown:{n:['運河の街','中州の街','水路街'],p:['twin','town']},twinForest:{n:['湿地林','緑の中州','川辺林'],p:['twin','forest']},lakesForest:{n:['湿原','隠れ湖','森の湖'],p:['lakes','forest']},lakesRidge:{n:['高原湖','火口湖','山上湖'],p:['lakes','ridge']},ridgeForest:{n:['山林','深山','樹林帯'],p:['ridge','forest']},ridgeTown:{n:['鉱山町','山城','砦の街'],p:['ridge','town']},peakForest:{n:['神域','聖なる山','山麓'],p:['peak','forest']},wideTown:{n:['大橋の街','川向こうの街','両岸の街'],p:['wide','town']},
  bay:{n:['湾','浦','船だまり'],sea:1},strait:{n:['水道','瀬戸','海の門'],sea:1},isthmus:{n:['地峡','半島','海の回廊'],sea:1,big:1},atoll:{n:['孤島の海','多島海','離れ小島'],p:['inland','isle'],sea:1,big:1},estuary:{n:['河口','河口港','汽水域'],p:['river','coast'],sea:1,big:1},lagoon:{n:['潟','干潟','潟湖'],p:['lakes','coast'],sea:1,big:1},cliff:{n:['断崖','岬','岩壁の海'],p:['ridge','coast'],sea:1,big:1},coastTown:{n:['港町','軍港','貿易港'],p:['coast','town'],sea:1,big:1},coastForest:{n:['海辺の森','防風林','緑の海岸'],p:['coast','forest'],sea:1,big:1},inlandTown:{n:['湾岸都市','内海の港町','環状港'],p:['inland','town'],sea:1,big:1},bayTown:{n:['港湾都市','湾口の街','造船所'],p:['bay','town'],sea:1},bayForest:{n:['隠れ港','静かな湾','森の入り江'],p:['bay','forest'],sea:1},straitTown:{n:['海峡都市','海橋の街','関所の港'],p:['strait','town'],sea:1}};
+const RND_CLASSIC=Object.keys(RND_THEME); // v0.92までの日替わり戦場を再現
+Object.assign(RND_THEME,{
+ airRelay:{front:'air',n:['空の中継地','飛行場列島','空輸航路']},
+ airFort:{front:'air',n:['孤立工業島','洋上要塞','空挺作戦']},
+ airWings:{front:'air',n:['双翼諸島','南北飛行場','二つの滑走路']},
+ navyChain:{front:'navy',sea:1,n:['群島航路','泊地群','中継港']},
+ navyFort:{front:'navy',sea:1,n:['要塞島海戦','封鎖海峡','軍港島']},
+ navyGulf:{front:'navy',sea:1,n:['大湾海戦','外洋航路','大艦隊戦']}
+});
 const RND_OLD=['river','twin','ridge','lakes','forest','town','plain','coast','inland'],rndParts=k=>RND_THEME[k]?.p||[k];
 const RND_WORD=['暁の','嵐の','霧の','名もなき','北風の','赤土の','静かな','忘れられた','夕映えの','鉄の','白銀の','遠雷の'];
 const rndSeed=()=>(Math.random()*4294967296)>>>0;
@@ -46,9 +55,115 @@ const rndOf=(R,a)=>a[Math.floor(R()*a.length)];
 
 // ---------- 地形の生成 ----------
 // 大きさは TILE_SIZES から読むので、広いサイズが増えてもそのまま使える（道・拠点・森の数は面積に比例）
-function rndMapDef(seed,sz,theme){for(let k=0;k<40;k++){const d=rndTry(rndRng(seed+k*7919),sz,k<30?theme:'plain');if(rndMapOk(d)&&d.b.filter(b=>b[2]<0).length>=4&&(k>=30||!RND_THEME[theme].sea||d.b.some(b=>b[3]===4)))return d}return null}
-// 全拠点へ車両で行けて、注意も出ないものだけ使う（中立拠点は4か所以上、海の地形は港が必ずある）
-function rndMapOk(d){const c=mapCheck(d);if(c.err.length||c.warn.length)return false;const[cw]=TILE_SIZES[d.sz],hq=d.b.find(b=>b[2]===0&&b[3]===0),seen=new Set([hq[1]*cw+hq[0]]),q=[...seen];for(const i of q){const x=i%cw;for(const j of[x?i-1:-1,x<cw-1?i+1:-1,i-cw,i+cw])if(j>=0&&j<d.t.length&&!seen.has(j)&&!'sxkhwm'.includes(d.t[j])){seen.add(j);q.push(j)}}return d.b.every(b=>seen.has(b[1]*cw+b[0]))}
+// 離島戦は陸路の代わりに、本島内の移動・全島への上陸・港間の航路を検査する。
+function rndIslandOk(d){
+ const [w,h]=TILE_SIZES[d.sz],navy=d.front==='navy',ports=d.b.filter(q=>q[3]===4);
+ if(navy?ports.length<4:ports.length)return false;
+ const around=i=>[i-w,i+w,i%w?i-1:-1,i%w<w-1?i+1:-1].filter(j=>j>=0&&j<w*h);
+ const sea=i=>d.t[i]==='s',land=i=>'.rt'.includes(d.t[i]),idx=([x,y])=>x+w*y;
+ function flood(i,ok){
+  const seen=new Set([i]);for(const p of seen)for(const j of around(p))if(ok(j))seen.add(j);
+  return seen
+ }
+ const water=flood(d.t.indexOf('s'),sea);
+ if(water.size<w*h*.45)return false;
+ if(navy){
+  // 1マスの水路では船体の余裕がない。2×2の海をずらして全港を結べること。
+  const block=i=>[i,i+1,i+w,i+w+1],wide=i=>i%w<w-1&&block(i).every(sea);
+  const start=[...water].find(wide);
+  if(start===undefined)return false;
+  const lanes=new Set();
+  for(const i of flood(start,wide))for(const j of block(i))lanes.add(j);
+  if(ports.some(b=>!around(idx(b)).some(i=>lanes.has(i))))return false
+ }
+ for(const t of [0,1]){
+  const own=d.b.filter(b=>b[2]===t),home=flood(idx(own.find(b=>b[3]===0)),land);
+  if(d.b.some(b=>b[2]!==t&&home.has(idx(b)))||own.some(b=>b[3]===1&&!home.has(idx(b))))return false;
+  if(!own.some(b=>b[3]===2&&home.has(idx(b)))||navy&&!own.some(b=>b[3]===4&&home.has(idx(b))))return false;
+ }
+ // 輸送船を寄せられる海岸と陸続きかを確認する。
+ const beach=new Set();
+ for(const i of water)for(const j of around(i))if(land(j))beach.add(j);
+ for(const i of beach)for(const j of around(i))if(land(j))beach.add(j);
+ return d.b.every(b=>beach.has(idx(b)))
+}
+function rndIslands(R,sz,theme){
+ const [w,h]=TILE_SIZES[sz],spec=RND_THEME[theme],navy=spec.front==='navy',half=w/2;
+ const int=(a,b)=>a+Math.floor(R()*(b-a+1)),rot=R()<.5,my=y=>rot?h-1-y:y;
+ const t=Array(w*h).fill('s'),gd=Array(w*h).fill('g'),b=[];
+ const pair=(x,y,fn)=>{fn(x,y,0);fn(w-1-x,my(y),1)};
+ const put=(x,y,v)=>pair(x,y,(a,c)=>t[c*w+a]=v);
+ const base=(x,y,k,owned=false)=>{put(x,y,'r');pair(x,y,(a,c,m)=>b.push([a,c,owned?m:-1,k]))};
+ const small=w===18,mid=(h>>1)+int(-1,1),edge=small?3:w>=30?5:4;
+ // 両岸の本島。輸送用の空港・工場と、海戦なら南北の港が陸続きになる。
+ const sign=R()<.5?1:-1,reach=Math.max(3,Math.floor(h*.27));
+ for(let y=mid-reach;y<=mid+reach;y++){
+  const dy=Math.abs(y-mid),right=edge-(dy<=2?0:int(0,1)+Math.floor((dy-2)/3));
+  for(let x=dy<=2?0:int(0,1);x<=right;x++)put(x,y,'.')
+ }
+ for(let y=mid-2;y<=mid+2;y++)put(2,y,'r');
+ base(1,mid,0,true);base(2,mid-2*sign,1,true);base(2,mid+2*sign,2,true);
+ if(navy)for(const dy of [-1,1]){
+  for(let x=2;x<edge;x++)put(x,mid+dy,'r');
+  base(edge,mid+dy,4,true)
+ }
+ // 島ごとに海岸の凹凸を変え、港は本島に向いた浜に置く。中央以外は本島から海を2マス空ける。
+ const margin=navy?2:1;
+ const isle=(x,y,rx,ry,k,owned=false)=>{
+  const left=Math.max(edge+3,x-rx);
+  for(let a=left;a<=Math.min(half-1,x+rx);a++)for(let c=Math.max(margin,y-ry);c<=Math.min(h-1-margin,y+ry);c++){
+   if(((a-x)/(rx+.35))**2+((c-y)/(ry+.35))**2<.85+R()*.55)put(a,c,'.')
+  }
+  if(k===4){for(let a=left;a<=x;a++)put(a,y,'r');base(left,y,k,owned)}
+  else base(x,y,k,owned)
+ };
+ const north=int(margin,Math.max(2,Math.floor(h*.23))),south=h-1-int(margin,Math.max(2,Math.floor(h*.23)));
+ const a=int(edge+3,Math.max(edge+3,Math.floor(w*.34))),c=half-2;
+ const r=small?1:int(1,Math.floor(w/12)),dy=small?1:int(1,h>=20?3:2);
+ switch(theme){
+  case 'airRelay': // 前進飛行場から中央の空港へ
+   isle(a,north,r,1,2,true);isle(c,h>>1,1,dy,2);isle(a,south,r,dy,3);break;
+  case 'airFort': // 細長い大島に工場、両端に飛行場
+   isle(c,h>>1,Math.min(half-edge-5,3),Math.floor(h*.29),1);
+   isle(c,2,r,1,2);isle(c,h-3,r,1,3);break;
+  case 'airWings': // 南北に分かれた二正面
+   isle(c,north,r,dy,2);isle(c,south,r,dy,2);isle(a,h>>1,1,1,3);break;
+  case 'navyChain': // 島伝いに中継港を奪う
+   isle(a,north,r,1,4);isle(c,h>>1,1,1,3);isle(a,south,1,dy,4);break;
+  case 'navyFort': // 要塞島の両側を回る
+   isle(c,h>>1,Math.min(half-edge-5,3),Math.floor(h*.25),4);
+   isle(c,2,1,1,1);isle(c,h-3,r,1,3);break;
+  case 'navyGulf': // 外洋を横切る広い航路
+   isle(c,north,r,dy,4);isle(a,south,r,dy,1);break
+ }
+ if(w>=30){
+  for(const y of [north,south]){
+   const x=half-2;
+   if(b.every(q=>Math.hypot(x-q[0],y-q[1])>=4))isle(x,y,int(1,2),1,3)
+  }
+  if(!navy&&theme!=='airRelay')base(2,mid+4*sign,2,true);
+ }
+ // 森・岩礁・地表も左右対称にする。
+ for(let y=0;y<h;y++)for(let x=0;x<half;x++){
+  const v=t[y*w+x];
+  if(v==='.'&&R()<.25)put(x,y,'t');
+  if(v!=='s'&&R()<.24)pair(x,y,(a,c)=>gd[c*w+a]='o');
+  if(v==='s'&&x>edge+2&&y>1&&y<h-2&&R()<.035&&b.every(q=>Math.hypot(x-q[0],y-q[1])>3))put(x,y,'x')
+ }
+ return mapNormalize({id:'rnd',n:rndOf(R,RND_WORD)+rndOf(R,spec.n),sz,front:spec.front,g:'grass',gd:gd.join(''),t:t.join(''),b})
+}
+function rndMapDef(seed,sz,theme){
+ if(RND_THEME[theme].front){
+  for(let k=0;k<40;k++){
+   const d=rndIslands(rndRng(seed+k*7919),sz,theme);
+   if(rndMapOk(d))return d
+  }
+  // 全サイズで検査済みの同じ主役・地形を予備にする。
+  return rndIslands(rndRng(0),sz,theme)
+ }
+ for(let k=0;k<40;k++){const d=rndTry(rndRng(seed+k*7919),sz,k<30?theme:'plain');if(rndMapOk(d)&&d.b.filter(b=>b[2]<0).length>=4&&(k>=30||!RND_THEME[theme].sea||d.b.some(b=>b[3]===4)))return d}return null}
+// 通常戦は全拠点へ車両で行けて、注意も出ないものだけ使う（中立拠点は4か所以上、海の地形は港が必ずある）
+function rndMapOk(d){const c=mapCheck(d);if(c.err.length)return false;if(d.front)return rndIslandOk(d);if(c.warn.length)return false;const[cw]=TILE_SIZES[d.sz],hq=d.b.find(b=>b[2]===0&&b[3]===0),seen=new Set([hq[1]*cw+hq[0]]),q=[...seen];for(const i of q){const x=i%cw;for(const j of[x?i-1:-1,x<cw-1?i+1:-1,i-cw,i+cw])if(j>=0&&j<d.t.length&&!seen.has(j)&&!'sxkhwm'.includes(d.t[j])){seen.add(j);q.push(j)}}return d.b.every(b=>seen.has(b[1]*cw+b[0]))}
 function rndTry(R,sz,theme){const P=rndParts(theme),has=k=>P.includes(k),shore=has('coast')||has('isthmus'),ring=has('inland')||has('strait')||has('peak'),[cw,ch]=TILE_SIZES[sz],area=cw*ch/198,half=cw>>1,int=(a,b)=>a+Math.floor(R()*(b-a+1)),rot=!shore&&!has('bay')&&R()<.5,t=Array(cw*ch).fill('.'),b=[],at=(x,y)=>x<0||y<0||x>=cw||y>=ch?'':t[y*cw+x];
  // 必ず反対側にも同じ物を置く（左右対称、または180度回した対称）ので、両軍の条件は同じになる
  const py=y=>rot?ch-1-y:y,put=(x,y,v,on)=>{if(!at(x,y)||on&&!on.includes(at(x,y)))return;t[y*cw+x]=v;t[py(y)*cw+cw-1-x]=v},road=(x,y)=>{const v=at(x,y);if(v)put(x,y,v==='w'||v==='s'||v==='b'?'b':v==='f'?'f':'r')},vroad=(x,a,z)=>{for(let y=Math.min(a,z);y<=Math.max(a,z);y++)road(x,y)};
@@ -116,9 +231,33 @@ function rndForce(R,army,budget,max){max=Math.max(0,Math.floor(max));if(max<1||b
   const weight=i=>1/(1+out.filter(j=>j===i).length)**2,total=choices.reduce((s,i)=>s+weight(i),0);let roll=R()*total,i=choices[choices.length-1];for(const j of choices){roll-=weight(j);if(roll<0){i=j;break}}out.push(i);left-=T[i][1]
  }return out}
 // 前と同じ部品を含む地形は続けて出さない。old=v0.86 までの9種類だけ（今日の戦場の切り替え日より前の日に使う）
-const rndThemes=(sz,prev,old)=>{const[cw,ch]=TILE_SIZES[sz],sea=cw>=24&&ch>=16,was=prev?rndParts(prev):[];return(old?RND_OLD:Object.keys(RND_THEME)).filter(k=>(sea||!RND_THEME[k].big)&&!rndParts(k).some(q=>was.includes(q)))};
+const rndMinFunds=front=>front?T[0][1]+T[front==='navy'?16:15][1]:0;
+const rndThemes=(sz,prev,old,front='',budget=Infinity)=>{
+ const [cw,ch]=TILE_SIZES[sz],sea=cw>=24&&ch>=16,was=prev?rndParts(prev):[];
+ const all=old===true?RND_OLD:old==='classic'?RND_CLASSIC:Object.keys(RND_THEME);
+ return all.filter(k=>(sea||!RND_THEME[k].big)&&(!front||RND_THEME[k].front===front)&&
+  rndMinFunds(RND_THEME[k].front)<=budget&&!rndParts(k).some(q=>was.includes(q)))
+};
+// 離島への第一便を必ず用意し、残った予算で護衛・増援を選ぶ。
+function rndLandingForce(R,front,funds,cap){
+ const navy=front==='navy',f=[0,navy?16:15],pool=navy?[10,11,13,12,10]:[7,8,9,7];
+ let left=funds-rndMinFunds(front);
+ while(f.length<cap){
+  const choices=pool.filter(i=>T[i][1]<=left&&f.filter(v=>v===i).length<2);
+  const i=choices.length?rndOf(R,choices):0;
+  if(T[i][1]>left||i===0&&f.filter(v=>v===0).length>=2)break;
+  f.push(i);left-=T[i][1]
+ }
+ return f
+}
 // o={seed:省略時はランダム,all:未解放のショーグンも出す,sz,diff,funds:敵の資金,cap:敵の出撃枠,prev:前の地形,old:古い9種類だけ}
-function rndStage(o){const seed=o.seed??rndSeed(),R=rndRng(seed),theme=rndOf(R,rndThemes(o.sz,o.prev,o.old)),def=rndMapDef(seed,o.sz,theme),port=def.b.some(b=>b[3]===4),openingBudget=o.funds*rndOf(R,[.75,.85,1]);
+function rndStage(o){
+ const seed=o.seed??rndSeed(),R=rndRng(seed),budget=o.cap<2?0:Math.min(o.funds,o.own??Infinity);
+ const front=rndMinFunds(o.front)<=budget?o.front:'';
+ const theme=rndOf(R,rndThemes(o.sz,o.prev,o.old,front,budget)),def=rndMapDef(seed,o.sz,theme);
+ const port=def.b.some(b=>b[3]===4),openingBudget=o.funds*rndOf(R,[.75,.85,1]);
+ if(def.front)return{def,theme,diff:o.diff,fog:R()<.25,sg:rndOf(R,o.all?SHOGUN_IDS:SHOGUN_IDS.filter(sgUnlocked)),
+  army:def.front==='air'?'航空部隊':'海上部隊',force:rndLandingForce(R,def.front,o.funds,o.cap),funds:o.funds,cap:o.cap};
  const army=rndOf(R,Object.keys(RND_ARMY).filter(k=>k==='海上部隊'?port&&openingBudget>=6000:k==='航空部隊'?openingBudget>=13000:k==='機甲部隊'?openingBudget>=8000:k==='砲兵部隊'?openingBudget>=10000:true));
  return{def,theme:port||!RND_THEME[theme].sea?theme:'plain',diff:o.diff,fog:R()<.25,sg:rndOf(R,o.all?SHOGUN_IDS:SHOGUN_IDS.filter(sgUnlocked)),army,force:rndForce(R,army,openingBudget,o.cap),funds:o.funds,cap:o.cap}}
 function rndSize(big){const k=Object.keys(TILE_SIZES);return k[Math.floor(Math.random()*(big?k.length:Math.min(2,k.length)))]}
@@ -139,7 +278,9 @@ const RND_GROW=1000;// 連戦で1勝するごとに増える自軍の初期資�
 function rndOwn(){const p=k=>rnd.perks[k]||0,add=f=>rndCards().reduce((s,k)=>s+(RND_PERKS[k][f]||0),0);return{funds:(rnd.kind==='daily'?rnd.day.funds:10000)+(rnd.kind==='run'?RND_GROW*(rnd.n-1):0)+3000*p('funds')+add('funds'),deploy:8+p('slot')+add('deploy'),cap:20+2*p('slot')+add('cap')}}
 
 // ---------- 状態・保存 ----------
-let rndOpt={sz:'',diff:'',sg:''};
+let rndOpt={sz:'',diff:'',sg:'',front:''};
+const rndFronts=[['air','空軍'],['navy','海軍']];
+const rndFrontHint=front=>front==='navy'?'海軍向け・輸送船で歩兵を上陸':front==='air'?'空軍向け・輸送ヘリで歩兵を空輸':'';
 function rndRestore(){if(rnd){Object.assign(cfg,rnd.saved);rnd=null;mapDirty=miniDirty=true}}
 function rndEnter(o){rndRestore();rnd={...o,saved:Object.fromEntries(ROOM_KEYS.map(k=>[k,cfg[k]]))};rndApply()}
 function rndApply(){const s=rnd.st,M=mapRegister(RND_MAP,s.def);M.d=rnd.kind==='boss'?BOSS[s.boss].d:'';Object.assign(cfg,{map:RND_MAP,fog:s.fog,difficulty:s.diff,shogun:rnd.shogun,foeShogun:s.sg});if(rnd.kind==='boss')Object.assign(cfg,bossRules(0));else if(rnd.kind==='once')cfg.funds=s.own;else Object.assign(cfg,{...rndOwn(),income:1000,interval:60,repair:2});rndScale();mapDirty=miniDirty=true}
@@ -158,12 +299,16 @@ const rndSgInfo=(id,face)=>{const d=SHOGUN[id];return d?`${sgPortrait(id,face)}<
 let rndSgBack='rndMenu()';// ショーグン選びから戻る画面（ボス戦と共用）
 function rndSgMenu(back='rndMenu()'){rndSgBack=back;const ids=SHOGUN_IDS.filter(sgUnlocked),lock=SHOGUN_IDS.length-ids.length;show(`<h2>ショーグンを選ぶ</h2><div class="rndSgList">${['',...ids].map(id=>`<button class="rndSg${rndOpt.sg===id?' on':''}" aria-pressed="${rndOpt.sg===id}" onclick="rndOpt.sg='${id}';${rndSgBack}">${rndSgInfo(id)}</button>`).join('')}</div>${lock?`<p><small>あと${lock}人は、キャンペーンを進めると選べるようになります。</small></p>`:''}<button onclick="${rndSgBack}">戻る</button>`)}
 function rndMenu(){if(running||net.role)return;rndRestore();if(!rndOpt.sg&&rndOpt.sg0===undefined){rndOpt.sg0=1;if(sgCanChoose('shogun',cfg.shogun,false))rndOpt.sg=cfg.shogun}const s=rndLoad(),best=rndBest(),sel=(k,n,a)=>`<label class="rndOpt">${n} <select onchange="rndOpt.${k}=this.value"><option value="">おまかせ</option>${a.map(([v,l])=>`<option value="${v}" ${rndOpt[k]===v?'selected':''}>${l}</option>`).join('')}</select></label>`;
- show(`<h2>ランダム戦場</h2><p>地形も敵も、挑むたびに変わります。ランダム戦は初期資金も変わります。</p><button class="rndSg" onclick="rndSgMenu()" aria-label="ショーグンを変更">${rndSgInfo(rndOpt.sg)}<i>変更</i></button><div class="rndModes"><section><h3>ランダム戦</h3><p>1戦ごとに遊び切り。気に入らなければ何度でも引き直せます。</p>${sel('sz','広さ',Object.entries(TILE_SIZES).map(([k,[w,h,n]])=>[k,`${n}（${w}×${h}）`]))}${sel('diff','敵の強さ',DIFF_KEYS.map(k=>[k,k]))}<button class="on" onclick="rndOnce()">戦場を決める</button></section><section><h3>連戦モード</h3><p>勝つたびに敵が強くなります。1勝ごとに自軍の初期資金が${RND_GROW.toLocaleString()}増え、部隊の強化も1つ選べます。負けるまで何連勝できるかに挑みます。</p><p>最高記録 <b class="rndBest">${best}連勝</b></p>${s?`<button class="on" onclick="rndResume()">続きから（${s.n}戦目）</button><button onclick="rndRunAsk()">最初から</button>`:'<button class="on" onclick="rndRunNew()">連戦を始める</button>'}<button onclick="rankOpen()">全国ランキング</button></section>${rndTeamHTML()}</div><button onclick="menu()">戻る</button>`)}
+ show(`<h2>ランダム戦場</h2><p>地形も敵も、挑むたびに変わります。ランダム戦は初期資金も変わります。</p><button class="rndSg" onclick="rndSgMenu()" aria-label="ショーグンを変更">${rndSgInfo(rndOpt.sg)}<i>変更</i></button><div class="rndModes"><section><h3>ランダム戦</h3><p>1戦ごとに遊び切り。気に入らなければ何度でも引き直せます。</p>${sel('sz','広さ',Object.entries(TILE_SIZES).map(([k,[w,h,n]])=>[k,`${n}（${w}×${h}）`]))}${sel('front','主役',rndFronts)}${sel('diff','敵の強さ',DIFF_KEYS.map(k=>[k,k]))}<button class="on" onclick="rndOnce()">戦場を決める</button></section><section><h3>連戦モード</h3><p>勝つたびに敵が強くなります。1勝ごとに自軍の初期資金が${RND_GROW.toLocaleString()}増え、部隊の強化も1つ選べます。負けるまで何連勝できるかに挑みます。</p><p>最高記録 <b class="rndBest">${best}連勝</b></p>${s?`<button class="on" onclick="rndResume()">続きから（${s.n}戦目）</button><button onclick="rndRunAsk()">最初から</button>`:'<button class="on" onclick="rndRunNew()">連戦を始める</button>'}<button onclick="rankOpen()">全国ランキング</button></section>${rndTeamHTML()}</div><button onclick="menu()">戻る</button>`)}
 const rndOptSize=()=>TILE_SIZES[rndOpt.sz]?rndOpt.sz:rndSize(true);
 // ランダム戦・対戦のランダム戦場の初期資金：7000〜20000 の1000刻み。直前の額 prev とは必ず違う額にする
-const rndFunds=prev=>rndOf(Math.random,Array.from({length:14},(_,i)=>7000+1000*i).filter(v=>v!==prev));
+const rndFunds=(prev,front)=>rndOf(Math.random,Array.from({length:14},(_,i)=>7000+1000*i).filter(v=>v!==prev&&v>=rndMinFunds(front)));
 // own=自軍の初期資金。戦場と一緒に決まり、同じ戦場でもう一度戦うときは変わらない。敵の資金はその80〜140%
-function rndOnceStage(){const base=rnd?rnd.saved:cfg,own=rndFunds(rnd?.st.own);return{...rndStage({sz:rndOptSize(),diff:rndOpt.diff||rndOf(Math.random,DIFF_KEYS),funds:Math.round(own*(.8+Math.random()*.6)/1000)*1000,cap:base.deploy,prev:rnd?.st.theme}),own}}
+function rndOnceStage(){
+ const base=rnd?rnd.saved:cfg,front=rndOpt.front,own=rndFunds(rnd?.st.own,front);
+ const funds=Math.max(rndMinFunds(front),Math.round(own*(.8+Math.random()*.6)/1000)*1000);
+ return{...rndStage({sz:rndOptSize(),diff:rndOpt.diff||rndOf(Math.random,DIFF_KEYS),funds,own,front,cap:base.deploy,prev:rnd?.st.theme}),own}
+}
 function rndOnce(){const st=rndOnceStage();rndEnter({kind:'once',n:1,perks:{},shogun:rnd?.shogun||sgPick(rndOpt.sg),picks:rnd?.picks||[],st});rndBrief()}
 function rndRunNew(){rndEnter({kind:'run',n:1,perks:{},shogun:sgPick(rndOpt.sg),picks:[],offer:null,st:rndRunStage(1)});rndStore();rndBrief()}
 function rndRunAsk(coop){show('<h2>最初から始めますか？</h2><p>途中の'+(coop?'協力の':'')+'連戦は消えます。最高記録は残ります。</p><button onclick="'+(coop?"rndCoop('run')":'rndRunNew()')+'">最初から始める</button><button onclick="rndMenu()">キャンセル</button>')}
@@ -172,7 +317,7 @@ const rndPerkText=q=>`<span>${q.d}</span>${q.b?`<span class="rndCost">代償：$
 const rndPerkList=()=>Object.entries(rnd.perks).map(([k,v])=>RND_PERKS[k].card?`<span class="rndTag rndCard"><b>秘策 ${RND_PERKS[k].n}</b>${rndPerkText(RND_PERKS[k])}</span>`:`<span class="rndTag" title="${RND_PERKS[k].d}">${RND_PERKS[k].n}${v>1?' ×'+v:''}</span>`).join('')||'<small>まだありません</small>';
 // 戦場・両軍・強化の説明（ソロの確認画面と、協力の部屋のロビーで共通）
 function rndBriefHTML(){if(rnd.kind==='boss')return bossBriefHTML();const s=rnd.st,run=rnd.kind==='run',f=SHOGUN[s.sg],[w,h,n]=TILE_SIZES[s.def.sz];
- return`<div class="rndBrief"><img src="${mapThumb(cfg.map)}" alt="今回の戦場の配置図"><div><h3>${escName(s.def.n)}</h3><p><small>広さ ${n}（${w}×${h}）・拠点${s.def.b.length}か所${s.fog?'・<b>夜モード</b>':''}<br>青：自軍　赤：敵軍　白：中立拠点</small></p></div></div><div class="rndSides"><div class="rndFoe rndOwn">${sgPortrait(rnd.shogun)}<div><small>自軍</small><b>${SHOGUN[rnd.shogun].name}</b><p>初期資金 <b>${cfg.funds.toLocaleString()}</b><br><small>常時：${SHOGUN[rnd.shogun].passive}<br>特殊作戦「${SHOGUN[rnd.shogun].skill}」：${SHOGUN[rnd.shogun].sdesc}</small></p></div></div><div class="rndFoe">${sgPortrait(s.sg,'serious')}<div><small>敵軍</small><b>${f.name}</b><p>${s.army}・強さ <b>${s.diff}</b>・資金 ${(s.funds+RND_JOIN.funds*(rnd.x||0)).toLocaleString()}<br><small>${CPU_DOCTRINES[s.sg]?'作戦「'+CPU_DOCTRINES[s.sg].label+'」・':''}${f.passive}</small></p></div></div></div>${run?`<p>部隊の強化 ${rndPerkList()}</p>`:''}`}
+ return`<div class="rndBrief"><img src="${mapThumb(cfg.map)}" alt="今回の戦場の配置図"><div><h3>${escName(s.def.n)}</h3><p><small>${s.def.front?`<b class="rndBest">${rndFrontHint(s.def.front)}</b><br>`:""}広さ ${n}（${w}×${h}）・拠点${s.def.b.length}か所${s.fog?'・<b>夜モード</b>':''}<br>青：自軍　赤：敵軍　白：中立拠点</small></p></div></div><div class="rndSides"><div class="rndFoe rndOwn">${sgPortrait(rnd.shogun)}<div><small>自軍</small><b>${SHOGUN[rnd.shogun].name}</b><p>初期資金 <b>${cfg.funds.toLocaleString()}</b><br><small>常時：${SHOGUN[rnd.shogun].passive}<br>特殊作戦「${SHOGUN[rnd.shogun].skill}」：${SHOGUN[rnd.shogun].sdesc}</small></p></div></div><div class="rndFoe">${sgPortrait(s.sg,'serious')}<div><small>敵軍</small><b>${f.name}</b><p>${s.army}・強さ <b>${s.diff}</b>・資金 ${(s.funds+RND_JOIN.funds*(rnd.x||0)).toLocaleString()}<br><small>${CPU_DOCTRINES[s.sg]?'作戦「'+CPU_DOCTRINES[s.sg].label+'」・':''}${f.passive}</small></p></div></div></div>${run?`<p>部隊の強化 ${rndPerkList()}</p>`:''}`}
 function rndBrief(){if(rnd.kind==='boss'){bossMenu();return}if(rnd.kind==='daily'){dailyOpen();return}const run=rnd.kind==='run';show(`<h2>${run?`連戦モード　${rnd.n}戦目`:'ランダム戦'}</h2>${rndBriefHTML()}<p><button class="on" onclick="rndForm()">編成へ</button>${run?'':'<button onclick="rndOnce()">引き直す</button>'}<button onclick="rndMenu()">戻る</button></p>`)}
 function rndForm(){formTraining=false;formPicks=(rnd.picks||[]).slice(0,cfg.deploy);renderFormation()}
 function rndStart(){if(rnd.kind==='boss'){bossStart();return}rnd.picks=formPicks.slice();rndStore();const s=rnd.st;rnd.launch=true;try{start(false,rnd.picks,s.force)}finally{rnd.launch=false}money[1]=Math.max(0,s.funds-s.force.reduce((a,i)=>a+T[i][1],0));shog[0].g=Math.min(GAUGE_MAX,2*(rnd.perks.gauge||0));if(rnd.kind==='daily')seed=rnd.day.no;if(rnd.kind==='run')toast(`連戦 ${rnd.n}戦目`)}
@@ -195,7 +340,7 @@ function rndPick(k){if(net.role==='guest'||!rnd?.offer||k&&!rnd.offer.includes(k
 // 進み方：ロビー →（全員準備完了）→ 戦闘 → 勝敗 → offer（強化選び）→ 次のロビー。over=連戦が終わった・1戦が終わった
 const RND_JOIN={funds:3000,deploy:2,cap:4},RND_WAIT=['部隊の強化','ホストを待っています'];// 味方が1人増えるごとに、両軍の資金と出撃枠（自軍は保有上限も）へ足す
 let rndMine=null;// この端末で前に使った編成
-function rndTeamHTML(){const s=rndLoad(true),best=rndBest(true);return`<section class="rndTeam"><h3>みんなで遊ぶ（オンライン）</h3><p>協力は味方が最大4人で、敵はCPUです。1人増えるごとに、両軍の資金が3,000、出撃枠が2体ずつ増えます。対戦はチームに分かれて、ランダムな戦場で戦います。広さ・敵の強さ・ショーグンは、この画面で選んだものを使います。</p>${best?`<p>協力の最高記録 <b class="rndBest">${best}連勝</b></p>`:''}<div>${s?`<button class="on" onclick="rndCoopResume()">協力の連戦を続ける（${s.n}戦目）</button><button onclick="rndRunAsk(1)">協力の連戦を最初から</button>`:`<button class="on" onclick="rndCoop('run')">協力で連戦</button>`}<button onclick="rndCoop('once')">協力でランダム戦</button><button onclick="rndVsStart()">ランダム戦場で対戦</button><button onclick="onlineMenu()">部屋コードで参加</button></div></section>`}
+function rndTeamHTML(){const s=rndLoad(true),best=rndBest(true);return`<section class="rndTeam"><h3>みんなで遊ぶ（オンライン）</h3><p>協力は味方が最大4人で、敵はCPUです。1人増えるごとに、両軍の資金が3,000、出撃枠が2体ずつ増えます。対戦はチームに分かれて、ランダムな戦場で戦います。ランダム戦と対戦では、ここで選んだ広さと主役を使います。</p>${best?`<p>協力の最高記録 <b class="rndBest">${best}連勝</b></p>`:''}<div>${s?`<button class="on" onclick="rndCoopResume()">協力の連戦を続ける（${s.n}戦目）</button><button onclick="rndRunAsk(1)">協力の連戦を最初から</button>`:`<button class="on" onclick="rndCoop('run')">協力で連戦</button>`}<button onclick="rndCoop('once')">協力でランダム戦</button><button onclick="rndVsStart()">ランダム戦場で対戦</button><button onclick="onlineMenu()">部屋コードで参加</button></div></section>`}
 function rndCoop(kind){if(running||net.role)return;rndRestore();const st=kind==='run'?rndRunStage(1):rndOnceStage();rndEnter({kind,room:true,n:1,perks:{},shogun:sgPick(rndOpt.sg),picks:[],offer:null,votes:{},st});rndStore();rndMine=null;netHost()}
 function rndCoopResume(){if(running||net.role)return;const s=rndLoad(true);if(!s){rndMenu();return}rndEnter({...s,room:true,votes:{}});rndMine=null;netHost().then(()=>{if(rnd?.offer&&net.role==='host')rndNetGo()})}
 // 人数に合わせて自軍の資金・出撃枠・保有上限を決め直す（戦闘中は変えない）
@@ -236,6 +381,6 @@ function rndNetEnd(win,rows,report){running=false;const host=net.role==='host',r
 const rndVsUp=()=>setupKind==='host'||setupKind==='lobby';
 let rndVsTheme='';
 function rndVsStart(){if(running||net.role)return;rndRestore();matchSetup('host');rndVsRoll()}
-function rndVsRoll(){if(running||net.role==='guest'||rnd)return;const seed=rndSeed(),sz=rndOptSize();rndVsTheme=rndOf(rndRng(seed),rndThemes(sz,rndVsTheme));mapRegister(RND_VS,rndMapDef(seed,sz,rndVsTheme)).d='1試合ごとに、戦場と初期資金が新しく変わります';if(cfg.map!==RND_VS){rndVsPrev=cfg.map;rndVsFunds=cfg.funds}cfg.funds=rndFunds(cfg.map===RND_VS?cfg.funds:0);if(net.role==='host')coopUnready();setOpt('map',RND_VS);if(net.role==='host')lobbyBroadcast()}
+function rndVsRoll(){if(running||net.role==='guest'||rnd)return;const seed=rndSeed(),sz=rndOptSize();rndVsTheme=rndOf(rndRng(seed),rndThemes(sz,rndVsTheme,false,rndOpt.front));const m=mapRegister(RND_VS,rndMapDef(seed,sz,rndVsTheme));m.d=rndFrontHint(m.front)||'1試合ごとに、戦場と初期資金が新しく変わります';if(cfg.map!==RND_VS){rndVsPrev=cfg.map;rndVsFunds=cfg.funds}cfg.funds=rndFunds(cfg.map===RND_VS?cfg.funds:0,m.front);if(net.role==='host')coopUnready();setOpt('map',RND_VS);if(net.role==='host')lobbyBroadcast()}
 const rndVsCard=()=>rndVsUp()?`<button class="mapCard rndVs${cfg.map===RND_VS?' on':''}" onclick="rndVsRoll()" aria-pressed="${cfg.map===RND_VS}">${cfg.map===RND_VS?`<img src="${mapThumb(RND_VS)}" alt="">`:'<b>？</b>'}<span>ランダム戦場</span></button>`:'';
-const rndVsBar=()=>rndVsUp()&&cfg.map===RND_VS?`<div class="rndVsBar"><label class="rndOpt">広さ <select onchange="rndOpt.sz=this.value;rndVsRoll()"><option value="">おまかせ</option>${Object.entries(TILE_SIZES).map(([k,[w,h,n]])=>`<option value="${k}" ${rndOpt.sz===k?'selected':''}>${n}（${w}×${h}）</option>`).join('')}</select></label><span>初期資金 <b class="rndBest">${cfg.funds.toLocaleString()}</b>（両チーム同じ）</span><button onclick="rndVsRoll()">引き直す</button></div>`:'';
+const rndVsBar=()=>rndVsUp()&&cfg.map===RND_VS?`<div class="rndVsBar"><label class="rndOpt">広さ <select onchange="rndOpt.sz=this.value;rndVsRoll()"><option value="">おまかせ</option>${Object.entries(TILE_SIZES).map(([k,[w,h,n]])=>`<option value="${k}" ${rndOpt.sz===k?'selected':''}>${n}（${w}×${h}）</option>`).join('')}</select></label><label class="rndOpt">主役 <select onchange="rndOpt.front=this.value;rndVsRoll()"><option value="">おまかせ</option>${rndFronts.map(([k,n])=>`<option value="${k}" ${rndOpt.front===k?'selected':''}>${n}</option>`).join('')}</select></label><span>初期資金 <b class="rndBest">${cfg.funds.toLocaleString()}</b>（両チーム同じ）</span><button onclick="rndVsRoll()">引き直す</button></div>`:'';

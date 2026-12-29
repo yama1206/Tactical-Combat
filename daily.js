@@ -6,10 +6,13 @@ const DAY={col:'tcDaily',top:50,min:100,max:99999,ms:86400000,jst:32400000},DAY_
 const dayNo=()=>Math.floor((Date.now()+DAY.jst)/DAY.ms),dayDate=no=>{const d=new Date(no*DAY.ms);return`${d.getUTCMonth()+1}月${d.getUTCDate()}日`};
 const dayFmt=t=>`${Math.floor(t/600)}:${String(Math.floor(t%600/10)).padStart(2,'0')}.${t%10}`;// t は 0.1秒単位
 const dayLeft=()=>{const m=Math.ceil((DAY.ms-(Date.now()+DAY.jst)%DAY.ms)/60000);return m>=60?`${Math.floor(m/60)}時間${m%60}分`:`${m}分`};
+const DAY_ISLAND=20817;// 12月30日から離島戦を抽選に加える
 const dayCache=new Map(),DAY_NEW=20816;// この日（12月29日）から地形の種類が増え、自軍の初期資金も日替わりになった。前の日の戦場とランキングを変えないため、それより前は古い種類と資金10000を使う
 // その日の戦場と印。印は中身から作るので、更新で戦場の作り方が変わったときは別のランキングになる（違う戦場の記録を混ぜない）
-function dayStage(no=dayNo()){if(!dayCache.has(no)){const R=rndRng(Math.imul(no,2654435761)>>>0),st=rndStage({old:no<DAY_NEW,seed:Math.floor(R()*4294967296),all:true,sz:rndOf(R,['m','m','l']),diff:rndOf(R,['中級','中級','上級']),funds:9000+1000*Math.floor(R()*6),cap:6+Math.floor(R()*3)}),own=rndOf(R,SHOGUN_IDS.filter(id=>id!==st.sg)),
-  funds=no<DAY_NEW?10000:7000+1000*(no%2)+2000*Math.floor(R()*7);// 自軍の初期資金 7000〜20000。偶数日と奇数日で候補を分け、前の日と必ず違う額にする
+function dayStage(no=dayNo()){if(!dayCache.has(no)){const R=rndRng(Math.imul(no,2654435761)>>>0),st=rndStage({old:no<DAY_NEW?true:no<DAY_ISLAND?'classic':false,seed:Math.floor(R()*4294967296),all:true,sz:rndOf(R,['m','m','l']),diff:rndOf(R,['中級','中級','上級']),funds:9000+1000*Math.floor(R()*6),cap:6+Math.floor(R()*3)}),own=rndOf(R,SHOGUN_IDS.filter(id=>id!==st.sg)),
+  // 12月30日以降の離島戦も前日と重ならない偶奇を保ち、初手で輸送できる額にする。
+  baseFunds=no<DAY_NEW?10000:7000+1000*(no%2)+2000*Math.floor(R()*7),
+  funds=baseFunds+2000*Math.max(0,Math.ceil((rndMinFunds(st.def.front)-baseFunds)/2000));// 自軍の初期資金 7000〜20000。偶数日と奇数日で候補を分け、前の日と必ず違う額にする
   let h=2166136261;for(const c of JSON.stringify(no<DAY_NEW?[st,own]:[st,own,funds]))h=Math.imul(h^c.codePointAt(0),16777619);dayCache.set(no,{no,st,shogun:own,funds,key:no+'-'+(h>>>0).toString(16).padStart(8,'0')})}return dayCache.get(no)}
 
 // ---------- 端末の記録 {on:登録したか, key:鍵の元, b:{戦場の印:{t:最速, s:送信済みの記録, n:送信済みの名前}}} ----------

@@ -57,6 +57,8 @@ node tests/online.test.js       # オンライン対戦：4タブを ?net=local 
 node tests/factions.test.js     # 最大4陣営：設定画面・4陣営用マップ・脱落と順位・CPU戦・4タブのオンライン・観戦・席の組み直し（SHOT=出力先 で画像保存）
 node tests/maps.test.js         # マップと地形：全マップの地形判定・車両経路・CPU同士の戦闘で水や山に入らない・編成画面の選択・オンラインのマップ同期
 node tests/mapeditor.test.js    # 自作マップ：配置（マウス・タッチ・仮想パッド）・保存・検査・対戦・オンライン同期・はみ出し（SHOT=出力先 で画像保存）
+node tests/random-islands.test.js # 離島6種×4サイズ、主役選択、港間の航路、CPU輸送・占領、日替わりの互換性
+node tests/random-online.test.js # 協力・対戦の地形、主役、資金、引き直しと再戦の同期（ローカル通信）
 node tests/randommode.test.js   # ランダム戦・連戦モード：地形の公平さと通行・自動戦闘・強化・保存と再開・設定の復元・スマホ縦横・パッド（SHOT=出力先 で画像保存）
 node tests/boss.test.js         # ボス戦：戦場・弱点の仕組みと3段階・負けの条件・予告とよけ・記録・設定の復元・スマホ縦横・パッド・協力2人（SHOT=出力先 で画像保存）
 node tests/ranking.test.js      # 連戦の全国ランキング：登録・自動更新・名前変更・送り直し・同順位・表示の無害化・スマホ縦横・パッド（EMU=http://127.0.0.1:9099 で Realtime Database エミュレーターを使い、ルールごと確認。SHOT=出力先 で画像保存）

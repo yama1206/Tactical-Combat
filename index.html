@@ -130,7 +130,7 @@ body.stopped::after{content:'';position:fixed;inset:0;border:3px solid #ffdf70cc
 #unitPicker{position:fixed;z-index:12;width:min(360px,calc(100vw - 16px));margin:0;overflow:hidden;background:#17271ff5;border:1px solid #d8d4a8;border-radius:10px;box-shadow:0 5px 24px #0009;flex-direction:column;color:#fff}#unitPicker[hidden]{display:none!important}#unitPicker:not([hidden]){display:flex}#unitPicker header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 6px 0 12px;flex:none}#unitPicker h2{margin:0;font-size:15px}#unitPicker button{min-height:44px;margin:0;touch-action:manipulation}#unitPicker header button{min-width:44px}#unitPicker .pickerBody{padding:0 6px 6px;min-height:0;overflow:auto;overscroll-behavior:contain;display:grid;gap:4px}#unitPicker .pickerBody button{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;padding:6px 10px;min-width:0}#unitPicker .pickerBody small{font-size:12px;white-space:nowrap;color:#c7e8b8}#unitPicker .pickerBody p{margin:6px}#unitPicker button[aria-pressed=true]{border-color:#ffe45c;background:#655529}
 </style></head><body><canvas id="c"></canvas><div id="hud"><span id="stats"><span>資金 <b id="hudMoney"></b></span><span id="hudCount"></span><span id="hudTime"></span><span id="hudMode"></span></span><button id="modeBtn" onclick="switchMode()" style="display:none">指揮へ</button><button id="cycleBtn" onclick="cycle()" style="display:none">切替</button><button class="stopBtn" onclick="toggleStop()" style="display:none">停止</button><button id="spdBtn" onclick="toggleSpdPick()" style="display:none" aria-label="ゲームスピード">1倍</button><button onclick="orders()">全体指示</button><button onclick="menu()">メニュー</button><button id="swapBtn" onclick="swapPanel()" style="display:none">交代</button><button id="loadBtn" class="cargoBtn" onclick="loadUse()" style="display:none">乗せる</button><button id="unloadBtn" class="cargoBtn" onclick="unloadUse()" style="display:none">降ろす</button><button id="skillBtn" onclick="A('skill')" style="display:none"><span id="skillTxt"></span></button></div><canvas id="mini"></canvas><div id="miniWrap"><button id="rangeBtn" onclick="toggleTouchRange()" aria-pressed="false">範囲選択</button><button id="squadBtn" onclick="openUnitPicker()" aria-haspopup="dialog" aria-controls="unitPicker">周辺の部隊</button><button id="miniBtn" onclick="setMini(!miniOpen)" aria-label="ミニマップを開く" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="m"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></g><path class="x" d="M5 5l14 14M19 5L5 19"/></svg></button></div><div id="capWrap"><div id="spdPick" role="group" aria-label="ゲームスピード"></div><button id="capBtn" onclick="capGo()"><i>!</i><span><b id="capName"></b><small id="capPct"></small></span></button><button id="evBtn" onclick="evGo()"><i></i><span><b id="evName"></b><small id="evSub"></small></span></button></div><div id="bossBar" role="status"></div><div id="cmdbar"></div><div id="guide"></div><div id="touch"><div class="stick" id="left"><i></i></div><div class="stick" id="right"><i></i></div></div><div id="panel"></div><section id="unitPicker" role="dialog" aria-label="部隊を選択" hidden></section><div id="sgFace" aria-hidden="true"></div><div id="sgBanner" role="status"></div><div id="toast"></div><div id="tut"></div><script>
 // バージョン：更新（プッシュ）のたびに VERSION と BUILD を上げ、CHANGELOG の見出しにも同じ番号を書く。画像URLにも付けてキャッシュを避ける
-const VERSION='0.92.0',BUILD='2026-12-29',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
+const VERSION='0.93.0',BUILD='2026-12-29',VER_LABEL='v'+VERSION+'（'+BUILD+'）';
 'use strict';
 /* =====================================================================
    TACTICAL COMBAT v0.2  (単一ファイル構成)
@@ -431,7 +431,8 @@ Object.assign(MAPS,{
 // 島に渡る手段を初期予算内で選ぶ。1万円なら空軍は輸送ヘリ、海軍は巡視艇を先発にする。
 function oceanOpening(budget){
  const navy=curMap().front==='navy',picks=[];
- for(const i of (navy?[10,0,0,16,11,15,12,8]:[15,0,0,7,8,9,15,0])){
+ const fleet=curMap().tiles&&budget>=T[16][1]+T[0][1]?[16,0,10,0,11,15,12,8]:[10,0,0,16,11,15,12,8];
+ for(const i of (navy?fleet:[15,0,0,7,8,9,15,0])){
   if(picks.length>=cfg.deploy)break;
   if(T[i][1]<=budget){budget-=T[i][1];picks.push(i)}
  }
@@ -450,7 +451,7 @@ const TILE=100,TILE_SIZES={s:[18,11,'小'],m:[24,16,'中'],l:[30,20,'大'],xl:[4
 // 外から来たデータ（保存・通信）を検査して作り直す。形が違えば null
 function mapNormalize(d){if(!d||typeof d!=='object'||!Object.hasOwn(TILE_SIZES,d.sz)||typeof d.t!=='string')return null;const[cw,ch]=TILE_SIZES[d.sz];if(d.t.length!==cw*ch||/[^.rwbfmsxtkh]/.test(d.t)||!Array.isArray(d.b))return null;const t=[...d.t],used=new Set(),b=[],hq=new Set();
  for(const q of d.b.slice(0,MAP_BASE_MAX)){if(!Array.isArray(q))continue;const[x,y,m,k]=q;if(![x,y,m,k].every(Number.isInteger)||x<0||y<0||x>=cw||y>=ch||m<-1||m>1||k<0||k>=TILE_BASES.length)continue;const i=y*cw+x;if(used.has(i)||k===0&&(m<0||hq.has(m)))continue;if(k===0)hq.add(m);used.add(i);if(TILE_BLOCK.includes(t[i]))t[i]='.';b.push([x,y,m,k])}
- return{id:/^[a-z0-9]{1,16}$/.test(d.id)?d.id:Math.random().toString(36).slice(2,10),n:String(d.n??'').replace(/\s+/g,' ').trim().slice(0,16)||'マイマップ',sz:d.sz,g:GROUND[groundKey(d.g)][0],gd:typeof d.gd==='string'&&d.gd.length===cw*ch&&!/[^gop]/.test(d.gd)?d.gd:groundKey(d.g).repeat(cw*ch),t:t.join(''),b}}
+ return{...(d.id==='rnd'&&['air','navy'].includes(d.front)?{front:d.front}:{}),id:/^[a-z0-9]{1,16}$/.test(d.id)?d.id:Math.random().toString(36).slice(2,10),n:String(d.n??'').replace(/\s+/g,' ').trim().slice(0,16)||'マイマップ',sz:d.sz,g:GROUND[groundKey(d.g)][0],gd:typeof d.gd==='string'&&d.gd.length===cw*ch&&!/[^gop]/.test(d.gd)?d.gd:groundKey(d.g).repeat(cw*ch),t:t.join(''),b}}
 // 遊べる形か調べる。err=直すまで遊べない warn=遊べるが注意
 function mapCheck(d){const[cw,ch]=TILE_SIZES[d.sz],err=[],warn=[],nm=['自軍','敵軍'],at=(x,y)=>x<0||y<0||x>=cw||y>=ch?'':d.t[y*cw+x];
  for(const m of[0,1])for(const k of[0,1,2])if(!d.b.some(b=>b[2]===m&&b[3]===k))err.push(nm[m]+'の'+TILE_BASES[k]+'がありません');
@@ -459,7 +460,7 @@ function mapCheck(d){const[cw,ch]=TILE_SIZES[d.sz],err=[],warn=[],nm=['自軍','
   if(!foot.has(goal))warn.push('司令部どうしが陸でつながっていません（輸送ユニットが必要）');else if(!car.has(goal))warn.push('車両が敵の司令部へ行けません（川には橋か浅瀬を置いてください）')}
  return{err,warn}}
 function mapRegister(key,d){const[cw,ch]=TILE_SIZES[d.sz],ord=[];for(const m of[0,1])for(const k of[0,1,2]){const i=d.b.findIndex(b=>b[2]===m&&b[3]===k);if(i>=0)ord.push(i)}d.b.forEach((_,i)=>ord.includes(i)||ord.push(i));// 先頭6つは 司令部・工場・空港 ×2軍（開始位置の計算が番号で参照する）
- delete mapThumbCache[key];return MAPS[key]={w:cw*TILE,h:ch*TILE,n:d.n,def:d,d:'自作マップ',g:d.g,obj:null,roads:[],sea:d.t.includes('s')?[]:null,tiles:d.t,gd:d.gd,cols:cw,rows:ch,ok:!mapCheck(d).err.length,bases:ord.map(i=>{const[x,y,m,k]=d.b[i];return[(x+.5)*TILE,(y+.5)*TILE,m,TILE_BASES[k]]})}}
+ delete mapThumbCache[key];return MAPS[key]={front:d.front,w:cw*TILE,h:ch*TILE,n:d.n,def:d,d:'自作マップ',g:d.g,obj:null,roads:[],sea:d.t.includes('s')?[]:null,tiles:d.t,gd:d.gd,cols:cw,rows:ch,ok:!mapCheck(d).err.length,bases:ord.map(i=>{const[x,y,m,k]=d.b[i];return[(x+.5)*TILE,(y+.5)*TILE,m,TILE_BASES[k]]})}}
 const mapThumbCache={};
 let myMaps=(()=>{try{const a=JSON.parse(localStorage.tcMaps||'[]');return Array.isArray(a)?a.map(mapNormalize).filter(Boolean).slice(0,MY_MAP_MAX):[]}catch{return[]}})();
 for(const d of myMaps)mapRegister('my:'+d.id,d);
@@ -498,7 +499,7 @@ const NAV={cs:25,cols:Math.ceil(W/25),rows:Math.ceil(H/25),grid:[null,null,null]
 let nG=new Float32Array(NAV_N),nCame=new Int32Array(NAV_N),nStamp=new Uint32Array(NAV_N),nClosed=new Uint32Array(NAV_N);const HK=[],HI=[],DX=[1,-1,0,0,1,1,-1,-1],DY=[0,0,1,-1,1,-1,1,-1];let nGen=0;
 function resetNav(){NAV.regions=null;NAV.wallGrids=null;NAV.cols=Math.ceil(W/NAV.cs);NAV.rows=Math.ceil(H/NAV.cs);NAV_N=NAV.cols*NAV.rows;NAV.grid=[null,null,null];NAV.cover=null;NAV.seaN=null;NAV.dirty=true;nG=new Float32Array(NAV_N);nCame=new Int32Array(NAV_N);nStamp=new Uint32Array(NAV_N);nClosed=new Uint32Array(NAV_N);nGen=0;HK.length=HI.length=pathQ.length=0}
 function buildNav(){NAV.wallGrids=null;NAV.dirty=false;for(let L=0;L<2;L++){const cl=L?15:8,gr=NAV.grid[L]||(NAV.grid[L]=new Float32Array(NAV_N));for(let r=0;r<NAV.rows;r++)for(let q=0;q<NAV.cols;q++){const x=(q+.5)*NAV.cs,y=(r+.5)*NAV.cs;let cost=0;if(x>=cl&&x<=W-cl&&y>=cl&&y<=H-cl){const s=terrainSpeed(L,x,y);if(s>0){cost=1/s;for(const o of terrain)if(o.hp>0&&!o.forest&&Math.abs(o.x-x)<o.r+cl&&Math.hypot(o.x-x,o.y-y)<o.r+cl){cost=0;break}}}gr[r*NAV.cols+q]=cost}}
- NAV.regions=curMap().islands?[islandRegions(0),islandRegions(1)]:null;buildSea()}
+ NAV.regions=curMap().front?[islandRegions(0),islandRegions(1)]:null;buildSea()}
 // 直交移動でつながる陸地を記録。海を隔てた目的地には毎回A*を走らせない。
 function islandRegions(L){
  const C=NAV.cols,gr=NAV.grid[L],ids=new Uint16Array(NAV_N),q=[];let id=0;
@@ -663,7 +664,7 @@ function carryBehavior(u,F,flee){const cg=u.cargo||[],cpu=isCpuUnit(u),ship=cls(
  const danger=nearestEnemy(u,e=>canHit(e.i,u.i)>=.25,ship?240:190);
  if(cg.length){if((danger&&elapsed-(u.loadAt||0)>2||u.transportRecover)&&unload(u))return;if(transportRecovery(u))return;
   if(!ship&&cg.length<2&&elapsed-(u.loadAt||0)<6){const v=near(u,carryClients(u,260));if(v){if(loadNear(u,v)){const at=u.loadAt;board(u,v);u.loadAt=at}else setDest(u,v.x,v.y,15);return}}
-  let b;if(ship&&curMap().islands){
+  let b;if(ship&&curMap().front){
    b=near(u,bases.filter(b=>b.team!==u.team&&seaNear(b)));
    if(b)for(const f of cg)if(f.i===0)f.capBid=bases.indexOf(b);
   }else if(ship)b=near(u,bases.filter(b=>b.team!==u.team&&b.type!=='司令部'&&dist(b,seaNear(b)||{x:-9e3,y:0})<300).sort((a,b)=>(b.team>=0)-(a.team>=0)));else{const f=cg[0];if(f.capBid!=null&&bases[f.capBid]?.team===u.team)f.capBid=null;const k=assignCapture(f);b=bases[k]}
@@ -671,9 +672,9 @@ function carryBehavior(u,F,flee){const cg=u.cargo||[],cpu=isCpuUnit(u),ship=cls(
  if(danger&&!ship){flee(danger);return}
  if(transportRecovery(u)||leaveUnloadPoint(u,F))return;
  if(ship){
-  if(cpu&&curMap().islands&&islandPickup(u))return;
+  if(cpu&&curMap().front&&islandPickup(u))return;
   const port=near(u,bases.filter(b=>b.type==='港'&&b.team===u.team));if(!port)return clearDest(u);const D=dockPt(port);
-  if(cpu&&!curMap().islands&&dist(u,D)<200&&elapsed>(u.callT||0)){u.callT=elapsed+15;units.filter(v=>autoCarryAllowed(u,v)&&v.i!==14&&v.order.k==='free'&&!v.retreating&&!isDirect(v)&&dist(v,D)<600).sort((a,b)=>dist(a,D)-dist(b,D)).slice(0,2).forEach(v=>{v.order={k:'board',uid:u.id,t:elapsed+40,auto:true}})}
+  if(cpu&&!curMap().front&&dist(u,D)<200&&elapsed>(u.callT||0)){u.callT=elapsed+15;units.filter(v=>autoCarryAllowed(u,v)&&v.i!==14&&v.order.k==='free'&&!v.retreating&&!isDirect(v)&&dist(v,D)<600).sort((a,b)=>dist(a,D)-dist(b,D)).slice(0,2).forEach(v=>{v.order={k:'board',uid:u.id,t:elapsed+40,auto:true}})}
   setDest(u,D.x,D.y,60);return}
  let v=unitMap.get(u.client);const L=carryClients(u,1100);if(!L.includes(v))v=near(u,L);u.client=v?v.id:null;if(v){if(loadNear(u,v))board(u,v);else setDest(u,v.x,v.y,15);return}
  const s=slot(u.id,40),p=clampPt({x:F.x-F.dx*170+s.x,y:F.y-F.dy*170+s.y});setDest(u,p.x,p.y,30)}
@@ -697,7 +698,11 @@ function islandPickup(u){
  return true
 }
 // 運ぶ価値のある歩兵：自由行動で、まだ遠い拠点へ占領に向かっている味方
-function carryClients(c,R){return units.filter(v=>autoCarryAllowed(c,v)&&v.order.k==='free'&&!v.retreating&&!isDirect(v)&&!takenByOther(v)&&dist(c,v)<R&&v.capBid!=null&&bases[v.capBid]&&bases[v.capBid].team!==v.team&&dist(v,bases[v.capBid])>420&&!units.some(o=>o!==c&&o.team===c.team&&o.client===v.id))}
+function carryClients(c,R){
+ // 近くても別の島へは歩けないので、短距離でも輸送を引き受ける。
+ const ids=curMap().front&&NAV.regions?.[0];
+ const needsLift=(v,b)=>dist(v,b)>420||ids&&ids[cellIdx(v.x,v.y)]!==ids[cellIdx(b.x,b.y)];
+ return units.filter(v=>autoCarryAllowed(c,v)&&v.order.k==='free'&&!v.retreating&&!isDirect(v)&&!takenByOther(v)&&dist(c,v)<R&&v.capBid!=null&&bases[v.capBid]&&bases[v.capBid].team!==v.team&&needsLift(v,bases[v.capBid])&&!units.some(o=>o!==c&&o.team===c.team&&o.client===v.id))}
 
 // ---------- 5 指揮命令 ----------
 const getSel=()=>chosen.filter(u=>u&&u.team===0&&u.hp>0);
